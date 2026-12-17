@@ -1466,33 +1466,45 @@
       .addWashingRug(payload);
   }
 
-  function openAddTaskModal() {
+  function isHomeTrialTask(t) {
+    return String((t && t.Category) || '').trim().toLowerCase() === 'home trial';
+  }
+
+  function getLocalTodayIso() {
+    if (STATE.data && STATE.data.todayIso) return String(STATE.data.todayIso).slice(0, 10);
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function openAddTaskModal(defaultCategory) {
+    var isTrial = String(defaultCategory || '').toLowerCase() === 'home trial';
+    var selCat = isTrial ? 'Home Trial' : 'Follow-up';
     openModal(
       '<div class="flex items-center justify-between mb-4">' +
-        '<h3 class="font-serif-kl text-lg font-semibold text-[#2C2824]">Add Task</h3>' +
+        '<h3 class="font-serif-kl text-lg font-semibold text-[#2C2824]">' + (isTrial ? 'Add Home Trial' : 'Add Task') + '</h3>' +
         '<button onclick="closeModal()" class="text-[#9B9184] hover:text-[#2C2824] text-xl leading-none">&times;</button>' +
       '</div>' +
       '<div class="space-y-3">' +
-        '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Task Title *</label>' +
-        '<input id="nt-title" type="text" placeholder="e.g. Follow up with client on trial" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
+        '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">' + (isTrial ? 'Client / Trial Title *' : 'Task Title *') + '</label>' +
+        '<input id="nt-title" type="text" placeholder="' + (isTrial ? 'e.g. Mrs. Mona — 3 rugs trial (New Cairo)' : 'e.g. Follow up with client') + '" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
         '<div class="grid grid-cols-2 gap-2">' +
           '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Category</label>' +
           '<select id="nt-cat" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm bg-white">' +
-            '<option value="Follow-up">Follow-up</option><option value="Showroom">Showroom</option><option value="Factory">Factory</option><option value="Finance">Finance</option><option value="Washing">Washing</option><option value="Personal">Personal</option>' +
+            selOpt('Home Trial', selCat) + selOpt('Follow-up', selCat) + selOpt('Showroom', selCat) + selOpt('Factory', selCat) + selOpt('Finance', selCat) + selOpt('Washing', selCat) + selOpt('Personal', selCat) +
           '</select></div>' +
           '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Priority</label>' +
           '<select id="nt-prio" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm bg-white">' +
-            '<option value="Normal">Normal</option><option value="High">High</option><option value="Low">Low</option>' +
+            selOpt('Normal', isTrial ? 'High' : 'Normal') + selOpt('High', isTrial ? 'High' : 'Normal') + selOpt('Low', isTrial ? 'High' : 'Normal') +
           '</select></div>' +
         '</div>' +
-        '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Due Date (Optional)</label>' +
-        '<input id="nt-due" type="date" value="' + esc(STATE.data.todayIso) + '" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
+        '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">' + (isTrial ? 'Trial Date * (shows in Today automatically)' : 'Due Date (Optional)') + '</label>' +
+        '<input id="nt-due" type="date" value="' + esc(getLocalTodayIso()) + '" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
         '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Notes</label>' +
-        '<input id="nt-notes" type="text" placeholder="Details, phone number, sizes..." class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
+        '<input id="nt-notes" type="text" placeholder="' + (isTrial ? 'Address, rug SKUs, time, phone...' : 'Details, phone number, sizes...') + '" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm" /></div>' +
       '</div>' +
       '<div class="flex gap-2 mt-5">' +
         '<button onclick="closeModal()" class="flex-1 py-2.5 kl-btn-outline">Cancel</button>' +
-        '<button onclick="submitAddTask()" class="flex-1 py-2.5 kl-btn-bronze">Save Task</button>' +
+        '<button onclick="submitAddTask()" class="flex-1 py-2.5 kl-btn-bronze">' + (isTrial ? 'Save Home Trial' : 'Save Task') + '</button>' +
       '</div>'
     );
   }
@@ -1796,7 +1808,7 @@
         '<div class="grid grid-cols-2 gap-2">' +
           '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Category</label>' +
           '<select id="et-cat" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm bg-white">' +
-            selOpt('Follow-up', t.Category) + selOpt('Showroom', t.Category) + selOpt('Factory', t.Category) + selOpt('Finance', t.Category) + selOpt('Washing', t.Category) + selOpt('Personal', t.Category) +
+            selOpt('Home Trial', t.Category) + selOpt('Follow-up', t.Category) + selOpt('Showroom', t.Category) + selOpt('Factory', t.Category) + selOpt('Finance', t.Category) + selOpt('Washing', t.Category) + selOpt('Personal', t.Category) +
           '</select></div>' +
           '<div><label class="block text-xs font-semibold text-[#5E564D] mb-1">Priority</label>' +
           '<select id="et-prio" class="w-full rounded-xl border border-[#DFD6C9] px-3 py-2 text-sm bg-white">' +
@@ -1959,12 +1971,21 @@
       (num(o.Remaining_EGP) > 0
         ? '<div class="mt-2.5"><span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-xl bg-[#F5EFE6] text-[#8F6D48] border border-[#E8D9C3]">💳 Remaining: ' + moneySpan(o.Remaining_EGP, ' EGP') + '</span></div>'
         : '') +
-      '<div class="flex gap-2 mt-3.5 pt-3 border-t border-[#F0EAE0]">' +
-        '<button onclick="openEditOrderModal(\'' + esc(o.ID) + '\')" class="px-3 py-2 kl-btn-outline">✏️ Edit</button>' +
-        (isSamehLate ? '<button onclick="doMarkSamehReceived(\'' + esc(o.ID) + '\')" class="flex-1 py-2 kl-btn-outline">✓ Photoshop Rcvd</button>' : '') +
-        (!isDelivered ? '<button onclick="doMarkQalyubDelivered(\'' + esc(o.ID) + '\')" class="flex-1 py-2 kl-btn-bronze">✓ Delivered</button>' : '') +
-        (o.WhatsApp_Draft ? '<a href="' + waLink(o.WhatsApp_Draft) + '" target="_blank" class="px-3 py-2 text-center kl-btn-outline text-[#2E7D5B] border-[#CFE6DA]">WhatsApp</a>' : '') +
-      '</div>' +
+      (function() {
+        var btns = [];
+        btns.push('<button onclick="openEditOrderModal(\'' + esc(o.ID) + '\')" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline">✏️ Edit</button>');
+        if (isSamehLate) {
+          btns.push('<button onclick="doMarkSamehReceived(\'' + esc(o.ID) + '\')" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline">✓ Photoshop Rcvd</button>');
+        }
+        if (!isDelivered) {
+          btns.push('<button onclick="doMarkQalyubDelivered(\'' + esc(o.ID) + '\')" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline text-[#8F6D48] border-[#DEC9AE] bg-[#FAF6F0]">Mark Delivered</button>');
+        }
+        if (o.WhatsApp_Draft) {
+          btns.push('<a href="' + waLink(o.WhatsApp_Draft) + '" target="_blank" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline text-[#2E7D5B] border-[#CFE6DA] bg-[#F4FAF6]">WhatsApp</a>');
+        }
+        var cols = btns.length === 3 ? 'grid-cols-3' : (btns.length === 1 ? 'grid-cols-1' : 'grid-cols-2');
+        return '<div class="grid ' + cols + ' gap-2 mt-3.5 pt-3 border-t border-[#F0EAE0]">' + btns.join('') + '</div>';
+      })() +
     '</div>';
   }
 
@@ -1995,11 +2016,18 @@
       '</div>' +
       renderSpecChips(o.Rugs, o.Specs) +
       (o.Status_Detail ? '<p class="text-xs text-[#5E564D] mt-2.5 leading-relaxed">' + esc(o.Status_Detail) + '</p>' : '') +
-      '<div class="flex gap-2 mt-3.5 pt-3 border-t border-[#F0EAE0]">' +
-        '<button onclick="openEditOrderModal(\'' + esc(o.ID) + '\')" class="px-3 py-2 kl-btn-outline">✏️ Edit</button>' +
-        (!isReceived ? '<button onclick="doMarkSamehReceived(\'' + esc(o.ID) + '\')" class="flex-1 py-2 kl-btn-outline">✓ Received</button>' : '') +
-        (o.WhatsApp_Draft ? '<a href="' + waLink(o.WhatsApp_Draft) + '" target="_blank" class="flex-1 text-center py-2 kl-btn-outline text-[#2E7D5B] border-[#CFE6DA]">WhatsApp</a>' : '') +
-      '</div>' +
+      (function() {
+        var btns = [];
+        btns.push('<button onclick="openEditOrderModal(\'' + esc(o.ID) + '\')" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline">✏️ Edit</button>');
+        if (!isReceived) {
+          btns.push('<button onclick="doMarkSamehReceived(\'' + esc(o.ID) + '\')" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline">✓ Received</button>');
+        }
+        if (o.WhatsApp_Draft) {
+          btns.push('<a href="' + waLink(o.WhatsApp_Draft) + '" target="_blank" class="h-10 px-3 flex items-center justify-center gap-1.5 whitespace-nowrap kl-btn-outline text-[#2E7D5B] border-[#CFE6DA] bg-[#F4FAF6]">WhatsApp</a>');
+        }
+        var cols = btns.length === 3 ? 'grid-cols-3' : (btns.length === 1 ? 'grid-cols-1' : 'grid-cols-2');
+        return '<div class="grid ' + cols + ' gap-2 mt-3.5 pt-3 border-t border-[#F0EAE0]">' + btns.join('') + '</div>';
+      })() +
     '</div>';
   }
 
@@ -2129,23 +2157,34 @@
   function buildTaskCard(t) {
     var isDone = String(t.Status || 'Open').toLowerCase() === 'done';
     var isHigh = String(t.Priority || '').toLowerCase() === 'high';
-    var isOverdue = !isDone && t.Due_Date && STATE.data.todayIso && String(t.Due_Date) < String(STATE.data.todayIso);
-    var accent = isDone ? 'kl-accent-stone opacity-75' : (isHigh || isOverdue ? 'kl-accent-crimson' : 'kl-accent-bronze');
+    var isTrial = isHomeTrialTask(t);
+    var todayIso = getLocalTodayIso();
+    var dueStr = t.Due_Date ? String(t.Due_Date).slice(0, 10) : '';
+    var isOverdue = !isDone && dueStr && dueStr < todayIso;
+    var isTodayDue = !isDone && dueStr && dueStr === todayIso;
+    var accent = isDone ? 'kl-accent-stone opacity-75' : (isOverdue ? 'kl-accent-crimson' : (isTrial ? 'kl-accent-emerald' : (isHigh ? 'kl-accent-crimson' : 'kl-accent-bronze')));
+
+    var dateBadge = '';
+    if (dueStr) {
+      if (isOverdue) dateBadge = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF0F0] text-[#B94A4A]">Overdue · ' + esc(dueStr) + '</span>';
+      else if (isTodayDue) dateBadge = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EDF6F1] text-[#2E7D5B]">Today · ' + esc(dueStr) + '</span>';
+      else dateBadge = '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EFE6] text-[#8F6D48]">' + esc(dueStr) + '</span>';
+    }
 
     return '<div class="kl-card ' + accent + ' p-3.5 flex items-start gap-3">' +
       '<button onclick="doToggleTask(\'' + esc(t.Task_ID) + '\')" class="mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition ' +
-        (isDone ? 'bg-[#2E7D5B] border-[#2E7D5B] text-white' : (isHigh ? 'border-[#C95B5B]' : 'border-[#C9B9A3]')) + '">' +
+        (isDone ? 'bg-[#2E7D5B] border-[#2E7D5B] text-white' : (isTrial ? 'border-[#2E7D5B]' : (isHigh ? 'border-[#C95B5B]' : 'border-[#C9B9A3]'))) + '">' +
         (isDone ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : '') +
       '</button>' +
       '<div class="min-w-0 flex-1">' +
         '<div class="flex items-start justify-between gap-2">' +
           '<div onclick="openEditTaskModal(\'' + esc(t.Task_ID) + '\')" class="text-[14px] font-semibold cursor-pointer leading-snug ' + (isDone ? 'line-through text-[#9B9184]' : 'text-[#2C2824]') + '">' + esc(t.Title) + '</div>' +
-          '<button onclick="openEditTaskModal(\'' + esc(t.Task_ID) + '\')" class="shrink-0 px-2 py-0.5 kl-btn-outline text-[11px]">✏️ Edit</button>' +
+          '<button onclick="openEditTaskModal(\'' + esc(t.Task_ID) + '\')" class="shrink-0 px-2.5 py-1 kl-btn-outline text-[11px]">✏️ Edit</button>' +
         '</div>' +
         '<div onclick="openEditTaskModal(\'' + esc(t.Task_ID) + '\')" class="flex flex-wrap items-center gap-1.5 mt-1.5 cursor-pointer">' +
-          (t.Category ? '<span class="kl-chip">' + esc(t.Category) + '</span>' : '') +
-          (isHigh && !isDone ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF0F0] text-[#B94A4A]">High</span>' : '') +
-          (t.Due_Date ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ' + (isOverdue ? 'bg-[#FDF0F0] text-[#B94A4A]' : 'bg-[#F5EFE6] text-[#8F6D48]') + '">' + esc(t.Due_Date) + '</span>' : '') +
+          (isTrial ? '<span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EDF6F1] text-[#2E7D5B] border border-[#CFE6DA]">🏠 Home Trial</span>' : (t.Category ? '<span class="kl-chip">' + esc(t.Category) + '</span>' : '')) +
+          (isHigh && !isDone && !isTrial ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FDF0F0] text-[#B94A4A]">High</span>' : '') +
+          dateBadge +
         '</div>' +
         (t.Notes ? '<p onclick="openEditTaskModal(\'' + esc(t.Task_ID) + '\')" class="text-xs text-[#6B6359] mt-1.5 leading-relaxed cursor-pointer">' + esc(t.Notes) + '</p>' : '') +
       '</div>' +
@@ -2183,8 +2222,18 @@
       return st !== 'released' && st !== 'sold';
     });
     var activeWash = washing.filter(function(w) { return String(w.Factory_Status || '').toLowerCase() !== 'delivered'; });
+    var todayIso = getLocalTodayIso();
     var openTasks = tasks.filter(function(t) { return String(t.Status || 'Open').toLowerCase() !== 'done'; });
-    var highTasks = openTasks.filter(function(t) { return String(t.Priority || '').toLowerCase() === 'high'; });
+    var dueHomeTrials = openTasks.filter(function(t) {
+      if (!isHomeTrialTask(t)) return false;
+      var d = t.Due_Date ? String(t.Due_Date).slice(0, 10) : '';
+      return !d || d <= todayIso;
+    });
+    var highTasks = openTasks.filter(function(t) {
+      if (isHomeTrialTask(t)) return false;
+      var d = t.Due_Date ? String(t.Due_Date).slice(0, 10) : '';
+      return String(t.Priority || '').toLowerCase() === 'high' || (d && d <= todayIso);
+    });
 
     var html = '<div class="kl-card p-3.5">' +
       '<div class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8F6D48] mb-2.5">TODAY AT A GLANCE</div>' +
@@ -2195,6 +2244,17 @@
         '<button onclick="switchTab(\'tasks\')" class="bg-[#EDF6F1] border border-[#CFE6DA] rounded-xl py-2 px-1"><div class="text-base font-semibold text-[#2E7D5B]">' + openTasks.length + '</div><div class="text-[10px] font-medium text-[#787066]">Open Tasks</div></button>' +
       '</div>' +
     '</div>';
+
+    if (dueHomeTrials.length > 0) {
+      html += '<section class="space-y-2.5">' +
+        '<div class="flex items-center justify-between gap-2 px-1">' +
+          '<h2 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#2E7D5B]">🏠 Home Trials Today (' + dueHomeTrials.length + ')</h2>' +
+          '<button onclick="STATE.taskFilter=\'trials\';switchTab(\'tasks\')" class="text-[11px] font-semibold text-[#8F6D48]">All Trials →</button>' +
+        '</div>' +
+        '<div class="kl-grid-2">';
+      dueHomeTrials.forEach(function(t) { html += buildTaskCard(t); });
+      html += '</div></section>';
+    }
 
     if (samehOverdue.length > 0) {
       html += '<section class="space-y-2.5">' +
@@ -2252,7 +2312,7 @@
       html += '</div></section>';
     }
 
-    if (!samehOverdue.length && !qalyubAlerts.length && !pendingSync.length && !highTasks.length && !activeStock.length && !activeWash.length) {
+    if (!dueHomeTrials.length && !samehOverdue.length && !qalyubAlerts.length && !pendingSync.length && !highTasks.length && !activeStock.length && !activeWash.length) {
       html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">All clear for today!</div>';
     }
     return html;
@@ -2534,25 +2594,28 @@
 
   function renderTasks() {
     var tasks = STATE.data.tasks || [];
-    var f = STATE.taskFilter;
-    var openCount = tasks.filter(function(t) { return String(t.Status || 'Open').toLowerCase() !== 'done'; }).length;
-    var doneCount = tasks.length - openCount;
-    var filtered = tasks.filter(function(t) {
-      var isDone = String(t.Status || 'Open').toLowerCase() === 'done';
-      if (f === 'open') return !isDone;
-      if (f === 'done') return isDone;
-      return true;
+    var f = STATE.taskFilter || 'open';
+    var openAll = tasks.filter(function(t) { return String(t.Status || 'Open').toLowerCase() !== 'done'; });
+    var openTrials = openAll.filter(isHomeTrialTask).sort(function(a, b) {
+      return String(a.Due_Date || '9999-12-31').localeCompare(String(b.Due_Date || '9999-12-31'));
     });
+    var openRegular = openAll.filter(function(t) { return !isHomeTrialTask(t); });
+    var doneTasks = tasks.filter(function(t) { return String(t.Status || 'Open').toLowerCase() === 'done'; });
 
     var filters = [
-      { id: 'open', label: 'Open (' + openCount + ')' },
-      { id: 'all', label: 'All (' + tasks.length + ')' },
-      { id: 'done', label: 'Done (' + doneCount + ')' }
+      { id: 'open', label: 'Open (' + openAll.length + ')' },
+      { id: 'trials', label: '🏠 Home Trials (' + openTrials.length + ')' },
+      { id: 'regular', label: 'My Tasks (' + openRegular.length + ')' },
+      { id: 'done', label: 'Done (' + doneTasks.length + ')' },
+      { id: 'all', label: 'All (' + tasks.length + ')' }
     ];
 
-    var html = '<div class="flex items-center justify-between">' +
-      '<h2 class="font-serif-kl text-base font-semibold text-[#2C2824]">Tasks (' + openCount + ' Open)</h2>' +
-      '<button onclick="openAddTaskModal()" class="px-3.5 py-2 kl-btn-bronze shadow-sm">+ Add Task</button>' +
+    var html = '<div class="flex items-center justify-between gap-2">' +
+      '<h2 class="font-serif-kl text-base font-semibold text-[#2C2824]">Tasks (' + openAll.length + ' Open)</h2>' +
+      '<div class="flex items-center gap-1.5">' +
+        '<button onclick="openAddTaskModal(\'Home Trial\')" class="px-3 py-2 kl-btn-outline text-[#2E7D5B] border-[#CFE6DA] bg-[#F4FAF6] whitespace-nowrap">+ Home Trial</button>' +
+        '<button onclick="openAddTaskModal()" class="px-3 py-2 kl-btn-bronze shadow-sm whitespace-nowrap">+ Add Task</button>' +
+      '</div>' +
     '</div><div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">';
 
     filters.forEach(function(item) {
@@ -2560,10 +2623,43 @@
       html += '<button onclick="STATE.taskFilter=\'' + item.id + '\';render();" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ' +
         (active ? 'bg-[#B49068] text-white shadow-sm' : 'bg-white border border-[#E5DCCF] text-[#5E564D]') + '">' + item.label + '</button>';
     });
-    html += '</div><div class="kl-grid-2">';
-    filtered.forEach(function(t) { html += buildTaskCard(t); });
-    if (!filtered.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No tasks here. Tap <strong>+ Add Task</strong> above to add one.</div>';
     html += '</div>';
+
+    if (f === 'open') {
+      if (openTrials.length > 0) {
+        html += '<section class="space-y-2.5">' +
+          '<div class="flex items-center justify-between px-1"><h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#2E7D5B]">🏠 Home Trials (' + openTrials.length + ')</h3></div>' +
+          '<div class="kl-grid-2">';
+        openTrials.forEach(function(t) { html += buildTaskCard(t); });
+        html += '</div></section>';
+      }
+      html += '<section class="space-y-2.5">' +
+        (openTrials.length > 0 ? '<div class="px-1"><h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8F6D48]">My Tasks (' + openRegular.length + ')</h3></div>' : '') +
+        '<div class="kl-grid-2">';
+      openRegular.forEach(function(t) { html += buildTaskCard(t); });
+      if (!openAll.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No open tasks. Tap <strong>+ Home Trial</strong> or <strong>+ Add Task</strong> above.</div>';
+      html += '</div></section>';
+    } else if (f === 'trials') {
+      html += '<div class="kl-grid-2">';
+      openTrials.forEach(function(t) { html += buildTaskCard(t); });
+      if (!openTrials.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No upcoming Home Trials. Tap <strong>+ Home Trial</strong> above to schedule one — it will appear in <strong>Today</strong> automatically on its date.</div>';
+      html += '</div>';
+    } else if (f === 'regular') {
+      html += '<div class="kl-grid-2">';
+      openRegular.forEach(function(t) { html += buildTaskCard(t); });
+      if (!openRegular.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No open tasks here.</div>';
+      html += '</div>';
+    } else if (f === 'done') {
+      html += '<div class="kl-grid-2">';
+      doneTasks.forEach(function(t) { html += buildTaskCard(t); });
+      if (!doneTasks.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No completed tasks yet.</div>';
+      html += '</div>';
+    } else {
+      html += '<div class="kl-grid-2">';
+      tasks.forEach(function(t) { html += buildTaskCard(t); });
+      if (!tasks.length) html += '<div class="kl-card p-8 text-center text-[#787066] text-sm">No tasks here.</div>';
+      html += '</div>';
+    }
     return html;
   }
 
