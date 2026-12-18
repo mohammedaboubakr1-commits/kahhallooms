@@ -271,8 +271,8 @@
     .sec-count { background: var(--border); color: var(--ink); font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
 
     /* CARDS */
-    .card-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 768px) { .card-grid.two-col { grid-template-columns: repeat(2, 1fr); } }
+    .card-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    @media (min-width: 768px) { .card-grid.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
@@ -368,7 +368,8 @@
     }
     .modal-title { font-size: 16px; font-weight: 700; margin: 0; }
     .close-x { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--surface-soft); font-size: 18px; cursor: pointer; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    @media (max-width: 440px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
     .form-grid .full { grid-column: 1 / -1; }
 
     /* TOAST & LOADER */
@@ -669,30 +670,32 @@
       backdrop-filter: blur(20px) !important;
     }
 
-    /* === MOBILE DOCK OVERFLOW FIX === */
-    .floating-dock-wrap { padding: 0 10px !important; }
+    /* === MOBILE DOCK OVERFLOW FIX (5 TABS SINGLE ROW) === */
+    .floating-dock-wrap { padding: 0 8px !important; max-width: 100vw !important; box-sizing: border-box !important; }
     .floating-dock {
-      width: min(100%, 460px) !important;
+      width: min(100%, 480px) !important;
       display: grid !important;
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-      gap: 4px !important;
-      padding: 6px !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      gap: 2px !important;
+      padding: 5px !important;
       overflow: hidden !important;
+      border-radius: 999px !important;
     }
     .floating-dock .nav-tab {
       min-width: 0 !important;
       width: 100% !important;
-      padding: 8px 4px !important;
+      padding: 7px 2px !important;
       flex-direction: column !important;
       gap: 3px !important;
-      font-size: 11px !important;
+      font-size: 10px !important;
       line-height: 1.1 !important;
       white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
+      border-radius: 999px !important;
     }
     .floating-dock .nav-tab.active {
-      padding: 8px 4px !important;
+      padding: 7px 2px !important;
     }
     .floating-dock .nav-tab .ico-svg {
       width: 18px !important; height: 18px !important;
@@ -786,29 +789,52 @@
     }
     .swatch-dots { display: flex; gap: 4px; flex-shrink: 0; }
     .swatch-dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); }
+    /* === GLOBAL MOBILE VIEWPORT & CONTRAST HARDENING (v19) === */
+    html, body { max-width: 100% !important; overflow-x: hidden !important; }
+    #appShell, .main, .modal-box { max-width: 100% !important; overflow-x: hidden !important; box-sizing: border-box !important; }
+    .card, .kpi-card { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+    .card-top { min-width: 0 !important; gap: 8px !important; }
+    .card-top > div { min-width: 0 !important; }
+
+    /* Dark Atelier Charcoal Hero Cards (overrides One UI white card !important cleanly) */
+    .dark-hero,
+    .card.dark-hero,
+    .kpi-card.dark-hero {
+      background: linear-gradient(135deg, #3D3935 0%, #24201D 100%) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(179, 144, 103, 0.42) !important;
+      box-shadow: 0 8px 24px rgba(28, 25, 23, 0.16) !important;
+    }
+    .dark-hero .kpi-label { color: rgba(243, 239, 234, 0.80) !important; }
+    .dark-hero .kpi-val { color: #FFFFFF !important; }
+    .dark-hero .kpi-tap-hint { color: var(--gold) !important; }
+
     .pdf-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 13px 15px; border-radius: 18px; background: var(--surface);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;
+      padding: 13px 14px; border-radius: 18px; background: var(--surface);
       border: 1px solid var(--border); text-decoration: none; color: var(--ink);
       transition: transform .12s ease, box-shadow .15s ease;
     }
     .pdf-row:active { transform: scale(0.985); }
-    .pdf-row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .pdf-row-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; overflow: hidden; }
+    .pdf-row .badge { flex-shrink: 0; white-space: nowrap; }
     .pdf-ico {
       width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
       background: var(--gold-soft); color: var(--gold-dark);
     }
 
-  
-    .qt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .qt-item-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-    .qt-thumb { width: 150px; height: 112px; border-radius: 12px; object-fit: contain; border: 1.5px solid var(--border); background: #FFFFFF; flex-shrink: 0; padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    .qt-summary-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+    .qt-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .qt-item-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+    .qt-thumb { width: 140px; height: 105px; border-radius: 12px; object-fit: contain; border: 1.5px solid var(--border); background: #FFFFFF; flex-shrink: 0; padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .qt-summary-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
     .qt-summary-row.total { font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: none; padding-top: 8px; }
-    @media (max-width: 420px) { .qt-grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) {
+      .qt-grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .qt-thumb { width: 124px; height: 94px; }
+    }
 
-  
     .main { padding-bottom: calc(136px + var(--safe-bottom)) !important; }
 </style>
 </head>
@@ -831,18 +857,19 @@
         <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="field-group">
-        <label>Passcode</label>
-        <input id="passInput" type="password" inputmode="numeric" placeholder="Enter passcode (default 2026)" />
+        <label>Password</label>
+        <input id="passInput" type="password" autocomplete="current-password" placeholder="Enter your password" onkeydown="if(event.key==='Enter')unlockApp()" />
       </div>
       <button class="btn-primary btn-gold" onclick="unlockApp()"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Unlock Command Center</button>
       <div class="err-msg" id="lockErr"></div>
-      <button class="btn-link" onclick="togglePassChange(true)">Change Passcode</button>
+      <button class="btn-link" onclick="togglePassChange(true)">Change Password</button>
+      <div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center;">Protected · 5-attempt lockout · Encrypted session</div>
     </div>
 
     <div id="changePassForm" style="display:none;">
-      <div class="field-group"><label>Current Passcode</label><input id="oldPassInput" type="password" inputmode="numeric" /></div>
-      <div class="field-group"><label>New Passcode (min 4 chars)</label><input id="newPassInput" type="password" inputmode="numeric" /></div>
-      <button class="btn-primary btn-gold" onclick="submitChangePass()">Save New Passcode</button>
+      <div class="field-group"><label>Current Password</label><input id="oldPassInput" type="password" autocomplete="current-password" /></div>
+      <div class="field-group"><label>New Password (8+ chars, letters + numbers)</label><input id="newPassInput" type="password" autocomplete="new-password" placeholder="e.g. Kahhal2026" /></div>
+      <button class="btn-primary btn-gold" onclick="submitChangePass()">Save New Password</button>
       <div class="err-msg" id="changeErr"></div>
       <button class="btn-link" onclick="togglePassChange(false)">← Back to Unlock</button>
     </div>
@@ -914,7 +941,8 @@
 
 <script>
 const STORAGE_URL = 'kl_v13_api_url';
-const STORAGE_PASS = 'kl_v13_pass';
+const STORAGE_TOKEN = 'kl_v18_session_token';
+const LEGACY_STORAGE_PASS = 'kl_v13_pass';
 
 let STATE = {
   today: new Date().toISOString().slice(0, 10),
@@ -1054,18 +1082,22 @@ function setLoading(on) {
 
 async function apiPost(payload) {
   const url = localStorage.getItem(STORAGE_URL);
-  const pass = localStorage.getItem(STORAGE_PASS);
+  const token = localStorage.getItem(STORAGE_TOKEN);
+  if (!url || !token) { lockApp(true); throw new Error('Session expired'); }
   setLoading(true);
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ passcode: pass, ...payload })
+      body: JSON.stringify({ token, ...payload })
     });
     const data = await res.json();
     setLoading(false);
     if (!data.ok) {
-      if (data.error === 'INVALID_PASSCODE') { lockApp(); throw new Error('Invalid passcode'); }
+      if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
+        lockApp(true);
+        throw new Error('Session expired. Please sign in again.');
+      }
       throw new Error(data.error || 'Request failed');
     }
     if (data.orders) applyData(data);
@@ -1096,17 +1128,21 @@ function applyData(data) {
 
 async function loadData(showToast) {
   const url = localStorage.getItem(STORAGE_URL);
-  const pass = localStorage.getItem(STORAGE_PASS);
-  if (!url || !pass) return lockApp();
+  const token = localStorage.getItem(STORAGE_TOKEN);
+  if (!url || !token) return lockApp(true);
   setLoading(true);
   try {
-    const res = await fetch(url + '?action=getAll&passcode=' + encodeURIComponent(pass));
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getAll', token })
+    });
     const data = await res.json();
     setLoading(false);
     if (!data.ok) {
-      if (data.error === 'INVALID_PASSCODE') {
-        document.getElementById('lockErr').textContent = 'Incorrect passcode.';
-        lockApp();
+      if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
+        document.getElementById('lockErr').textContent = 'Session expired. Please sign in again.';
+        lockApp(true);
         return;
       }
       throw new Error(data.error || 'Load failed');
@@ -1121,19 +1157,60 @@ async function loadData(showToast) {
   }
 }
 
-function unlockApp() {
+async function unlockApp() {
   const url = document.getElementById('apiUrlInput').value.trim();
   const pass = document.getElementById('passInput').value.trim();
   document.getElementById('lockErr').textContent = '';
   if (!url || !url.startsWith('http')) { document.getElementById('lockErr').textContent = 'Please paste your Google Web App URL (/exec).'; return; }
-  if (!pass) { document.getElementById('lockErr').textContent = 'Please enter your passcode.'; return; }
+  if (!pass) { document.getElementById('lockErr').textContent = 'Please enter your password.'; return; }
   localStorage.setItem(STORAGE_URL, url);
-  localStorage.setItem(STORAGE_PASS, pass);
-  loadData(false);
+  setLoading(true);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'login', passcode: pass })
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (!data.ok) {
+      if (data.error === 'LOCKED_OUT') {
+        document.getElementById('lockErr').textContent = 'Too many failed attempts. Locked for ' + (data.retryAfterMin || 15) + ' min.';
+      } else if (data.error === 'INVALID_PASSCODE') {
+        const left = typeof data.attemptsLeft === 'number' ? ' (' + data.attemptsLeft + ' attempts left)' : '';
+        document.getElementById('lockErr').textContent = 'Incorrect password.' + left;
+      } else {
+        document.getElementById('lockErr').textContent = data.error || 'Login failed.';
+      }
+      return;
+    }
+    localStorage.removeItem(LEGACY_STORAGE_PASS);
+    localStorage.setItem(STORAGE_TOKEN, data.token);
+    document.getElementById('passInput').value = '';
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('appShell').style.display = 'block';
+    applyData(data);
+    if (data.mustChangeDefault) {
+      toast('Security tip: Tap Lock -> Change Password to set a strong password.');
+    }
+  } catch (err) {
+    setLoading(false);
+    document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
+  }
 }
 
-function lockApp() {
-  localStorage.removeItem(STORAGE_PASS);
+function lockApp(skipServerRevoke) {
+  const url = localStorage.getItem(STORAGE_URL);
+  const token = localStorage.getItem(STORAGE_TOKEN);
+  localStorage.removeItem(STORAGE_TOKEN);
+  localStorage.removeItem(LEGACY_STORAGE_PASS);
+  if (!skipServerRevoke && url && token) {
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'logout', token })
+    }).catch(() => {});
+  }
   document.getElementById('appShell').style.display = 'none';
   document.getElementById('lockScreen').style.display = 'flex';
   document.getElementById('apiUrlInput').value = localStorage.getItem(STORAGE_URL) || '';
@@ -1150,20 +1227,40 @@ async function submitChangePass() {
   const url = document.getElementById('apiUrlInput').value.trim() || localStorage.getItem(STORAGE_URL);
   const oldPasscode = document.getElementById('oldPassInput').value.trim();
   const newPasscode = document.getElementById('newPassInput').value.trim();
+  document.getElementById('changeErr').textContent = '';
   if (!url) { document.getElementById('changeErr').textContent = 'Enter Web App URL first.'; return; }
+  if (newPasscode.length < 8 || !/[A-Za-z]/.test(newPasscode) || !/[0-9]/.test(newPasscode)) {
+    document.getElementById('changeErr').textContent = 'Use at least 8 characters with both letters and numbers.';
+    return;
+  }
   localStorage.setItem(STORAGE_URL, url);
+  setLoading(true);
   try {
     const res = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'changePasscode', oldPasscode, newPasscode })
     });
     const d = await res.json();
-    if (!d.ok) { document.getElementById('changeErr').textContent = d.error || 'Failed'; return; }
-    localStorage.setItem(STORAGE_PASS, newPasscode);
+    setLoading(false);
+    if (!d.ok) {
+      if (d.error === 'LOCKED_OUT') {
+        document.getElementById('changeErr').textContent = 'Locked for ' + (d.retryAfterMin || 15) + ' min due to failed attempts.';
+      } else {
+        document.getElementById('changeErr').textContent = d.error || 'Failed';
+      }
+      return;
+    }
+    localStorage.removeItem(LEGACY_STORAGE_PASS);
+    if (d.token) localStorage.setItem(STORAGE_TOKEN, d.token);
+    document.getElementById('oldPassInput').value = '';
+    document.getElementById('newPassInput').value = '';
     togglePassChange(false);
-    document.getElementById('passInput').value = newPasscode;
-    toast('Passcode updated');
-  } catch (e) { document.getElementById('changeErr').textContent = e.message; }
+    toast('Strong password saved · All other sessions signed out');
+    if (d.token) loadData(false);
+  } catch (e) {
+    setLoading(false);
+    document.getElementById('changeErr').textContent = e.message;
+  }
 }
 
 /* ==================== GLOBAL MINI CRM (ACTIVE + FULL 2026 HISTORY) ==================== */
@@ -1699,7 +1796,7 @@ function renderInventory() {
         <span class="badge gold">${esc(p.tag || 'PDF')}</span>
       </a>`;
     body = `
-      <div class="card border-gold" style="background:var(--hdr-bg);color:var(--hdr-ink);margin-bottom:14px;">
+      <div class="card border-gold dark-hero" style="margin-bottom:14px;">
         <div class="card-top">
           <div>
             <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">LIVE GOOGLE DRIVE PDFs</div>
@@ -1798,7 +1895,7 @@ function renderFinance() {
       </div>` : `<div class="empty">No monthly closed sales yet.</div>`;
   } else if (sub === 'monthend') {
     body = `
-      <div class="card border-gold" style="background:linear-gradient(135deg,#1C1917 0%,#2E2823 100%);color:#fff;margin-bottom:14px;">
+      <div class="card border-gold dark-hero" style="margin-bottom:14px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">MONTH-END CLOSING PACK · ${esc(me.monthLabel)}</div>
           <h3 style="margin:4px 0 0;font-size:18px;color:#fff;">All 5 Excel Reports in One Workbook</h3>
@@ -1885,7 +1982,7 @@ function renderFinance() {
   const safeBal = tr ? Number(tr.balance || 0) : 0;
   return `
     <div class="kpi-grid">
-      <div class="kpi-card clickable" onclick="openKpiDetail('treasury')" style="background:linear-gradient(135deg,#1C1917 0%,#2E2823 100%);color:#fff;"><span class="kpi-tap-hint" style="color:var(--gold);">›</span><div class="kpi-label" style="color:var(--gold);">Cash in Safe</div><div class="kpi-val" style="color:#fff;">${tr ? fmtMoney(safeBal) : '—'}</div></div>
+      <div class="kpi-card clickable dark-hero" onclick="openKpiDetail('treasury')"><span class="kpi-tap-hint" style="color:var(--gold);">›</span><div class="kpi-label" style="color:var(--gold);">Cash in Safe</div><div class="kpi-val" style="color:#fff;">${tr ? fmtMoney(safeBal) : '—'}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Pending Payments</div><div class="kpi-val red">${fmtMoney(totalPending)}</div></div>
       <div class="kpi-card clickable" onclick="setSubTab('finance','closing')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Monthly Closed</div><div class="kpi-val green">${fmtMoney(totalClosed)}</div></div>
       <div class="kpi-card clickable" onclick="setSubTab('finance','outflows')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Expenses &amp; Cheques</div><div class="kpi-val gold">${fmtMoney(totalOutflows)}</div></div>
@@ -2079,7 +2176,7 @@ function openKpiDetail(type) {
         </div>`;
     }).join('');
     const hero = `
-      <div class="card border-gold" style="background:linear-gradient(135deg,#1C1917 0%,#2E2823 100%);color:#fff;margin-bottom:12px;">
+      <div class="card border-gold dark-hero" style="margin-bottom:12px;">
         <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL TREASURY · ${esc(tr.monthTab || 'Current')} 2026</div>
         <div style="font-size:26px;font-weight:800;margin-top:2px;color:#fff;">${fmtMoney(tr.balance)} <span style="font-size:14px;color:var(--gold);">EGP</span></div>
         <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">Last entry: ${shortDate(tr.lastDate) || '—'} · Live from Master Financial System</div>
@@ -2373,10 +2470,11 @@ async function submitWashing(row) {
 
 /* INIT */
 window.addEventListener('DOMContentLoaded', () => {
+  localStorage.removeItem(LEGACY_STORAGE_PASS); // Clean up legacy plain-text passcode if present
   const savedUrl = localStorage.getItem(STORAGE_URL);
-  const savedPass = localStorage.getItem(STORAGE_PASS);
+  const savedToken = localStorage.getItem(STORAGE_TOKEN);
   if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
-  if (savedUrl && savedPass) loadData(false);
+  if (savedUrl && savedToken) loadData(false);
 });
 
 /* ==================== QUOTATIONS TAB (STOCK & TUFTED ORDER) ==================== */
@@ -2390,7 +2488,7 @@ const TUFTED_RATES = {
 function renderQuotes() {
   const sub = (STATE.subTab && STATE.subTab.quotes) || 'stock';
   const tabs = `
-    <div class="pill-row">
+    <div class="pills">
       <button class="pill ${sub === 'stock' ? 'active' : ''}" onclick="setSubTab('quotes','stock')">Stock Quotation</button>
       <button class="pill ${sub === 'tufted' ? 'active' : ''}" onclick="setSubTab('quotes','tufted')">Tufted Order</button>
     </div>`;
