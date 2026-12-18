@@ -608,6 +608,11 @@
       color: #15803D !important;
       border: none !important;
     }
+    .act-btn.danger {
+      background: rgba(185, 28, 28, 0.09) !important;
+      color: #B91C1C !important;
+      border: none !important;
+    }
 
     /* One UI Segmented Filter Pills */
     .pills {
@@ -1677,6 +1682,7 @@ function renderOrderCard(o) {
         <button class="act-btn" onclick="openOrderModal(${o._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
         <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>
         <button class="act-btn" onclick='openClientProfile(${JSON.stringify(o.Client)})'><svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg> Client</button>
+        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Orders_Samples", ${o._row}, ${JSON.stringify(o.Client || o.Ref_ID || "Order")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
       </div>
     </div>`;
 }
@@ -1785,6 +1791,14 @@ function sortByCustomOrder(listKey, items) {
     const rb = rank.has(getCardKey(b)) ? rank.get(getCardKey(b)) : 999999;
     return ra - rb;
   });
+}
+
+
+async function deleteCardItem(sheet, row, label) {
+  const name = String(label || 'this item').trim();
+  if (!confirm('Delete "' + name + '"?\n\nThis will permanently remove it from the Google Sheet.')) return;
+  await apiPost({ action: 'deleteRow', sheet, row });
+  toast('Deleted: ' + name);
 }
 
 function toggleReorderMode() {
@@ -2050,6 +2064,9 @@ function renderInventory() {
               <span>Completed: <strong>${shortDate(a.Completed_Date)}</strong></span>
             </div>
             ${a.Notes ? `<div class="card-sub">${esc(a.Notes)}</div>` : ''}
+            <div class="btn-grid">
+              <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Accountability_Log", ${a._row}, ${JSON.stringify(a.Client || a.Ref_ID || "Log Entry")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete Log</button>
+            </div>
           </div>`).join('')}
       </div>` : `<div class="empty">No accountability logs yet. Advancing stages auto-logs turnaround days here.</div>`;
   }
@@ -2181,6 +2198,7 @@ function renderFinance() {
             <div class="btn-grid">
               <button class="act-btn ${o.Status==='Paid'?'':'green'}" onclick="toggleOutflow(${o._row})">${o.Status==='Paid'?'Mark Pending':'<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Mark Paid'}</button>
               <button class="act-btn" onclick="openOutflowModal(${o._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
+              <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Cash_Outflows", ${o._row}, ${JSON.stringify(o.Payee || "Expense")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
             </div>
           </div>`).join('')}
       </div>` : `<div class="empty">No expenses, bank transfers, or cheques logged yet.</div>`;
@@ -2231,6 +2249,7 @@ function renderTaskCard(t) {
       <div class="btn-grid">
         <button class="act-btn ${isDone?'':'green'}" onclick="toggleTask(${t._row})">${isDone?'Reopen':'<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Done'}</button>
         <button class="act-btn" onclick="openTaskModal(${t._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
+        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Tasks", ${t._row}, ${JSON.stringify(t.Title || "Task")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
       </div>
     </div>`;
 }
@@ -2252,6 +2271,7 @@ function renderTrialCard(t) {
       <div class="btn-grid">
         <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Mark Sold</button>
         <button class="act-btn" onclick="setTrialStatus(${t._row}, '${st==='Released'?'Reserved':'Released'}')">${st==='Released'?'<svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Reserve':'Release'}</button>
+        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Trials_Reserved", ${t._row}, ${JSON.stringify(t.Client || t.SKU_or_Branch || "Reserved Rug")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
       </div>
     </div>`;
 }
@@ -2274,6 +2294,7 @@ function renderWashingCard(w) {
       <div class="btn-grid">
         ${nextSt ? `<button class="act-btn primary" onclick="setWashingStatus(${w._row}, '${nextSt}')">→ ${nextSt}</button>` : `<button class="act-btn green" disabled>✓ Delivered</button>`}
         <button class="act-btn" onclick="openWashingModal(${w._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
+        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Washing_Rugs", ${w._row}, ${JSON.stringify(w.Client || w.Wash_ID || "Washing Rug")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
       </div>
     </div>`;
 }
@@ -2302,6 +2323,7 @@ function renderReceivableCard(r) {
         <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waMsg}"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>
         <button class="act-btn" onclick="openReceivableModal(${r._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
         <button class="act-btn" onclick='openClientProfile(${JSON.stringify(r.Client)})'><svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg> Client</button>
+        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Cash_Receivables", ${r._row}, ${JSON.stringify(r.Client || r.Ref_ID || "Receivable")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
       </div>
     </div>`;
 }
