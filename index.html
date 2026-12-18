@@ -3075,7 +3075,7 @@ function buildStockTotalsHtml(q) {
   const afterDisc = +(rugsSub - discVal).toFixed(2);
   const ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
   const country = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
-  const shipLabel = 'DHL Express Shipping Fees Door to Door' + (country ? (' - ' + country) : '');
+  const shipLabel = country ? ('DHL Express Shipping Fees to ' + country + ' (door to door)') : 'DHL Express Shipping Fees (door to door)';
   const taxable = +(afterDisc + ship).toFixed(2);
   const vatPct = q.vatInclusive ? 0 : Number(q.vatPct !== undefined ? q.vatPct : 14);
   const vatVal = +(taxable * (vatPct / 100)).toFixed(2);
