@@ -803,7 +803,7 @@
   
     .qt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .qt-item-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-    .qt-thumb { width: 72px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: #fff; flex-shrink: 0; }
+    .qt-thumb { width: 150px; height: 112px; border-radius: 12px; object-fit: contain; border: 1.5px solid var(--border); background: #FFFFFF; flex-shrink: 0; padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .qt-summary-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
     .qt-summary-row.total { font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: none; padding-top: 8px; }
     @media (max-width: 420px) { .qt-grid-2 { grid-template-columns: 1fr; } }
@@ -2447,7 +2447,7 @@ function renderQuoteStock() {
       <div style="display:flex;gap:10px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--border);">
         ${(it.photoDataUrl || it.photoUrl)
           ? `<img class="qt-thumb" style="cursor:pointer;" src="${esc(it.photoDataUrl || it.photoUrl)}" alt="${esc(it.sku || 'Rug')}" onclick="qtPreviewRugPhoto(${i})" />`
-          : `<div class="qt-thumb" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);text-align:center;padding:4px;">No Photo</div>`}
+          : `<div class="qt-thumb" style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:8px;">No Photo<br><span style="font-size:10px;font-weight:400;">Lookup or Upload</span></div>`}
         <div style="min-width:0;flex:1;">
           <div style="font-size:12px;color:var(--ink);font-weight:600;">${esc(it.description || 'Enter SKU & click Lookup, or add photo')}</div>
           ${it.catalogSource ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">Catalog: ${esc(it.catalogSource)}</div>` : ''}
