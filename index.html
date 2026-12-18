@@ -3054,6 +3054,81 @@ function qtRecalcCurrencyPrices() {
   });
 }
 
+function qtOnVatInclusiveToggle(checked) {
+  const q = STATE.quoteStock;
+  const nextIncl = !!checked;
+  const prevIncl = !!q.vatInclusive;
+  q.vatInclusive = nextIncl;
+  if (nextIncl !== prevIncl) {
+    const vatPct = Number(q.vatPct !== undefined && q.vatPct !== '' ? q.vatPct : 14);
+    const vatMult = 1 + (vatPct / 100);
+    const rate = q.currency === 'EGP' ? 1 : Math.max(0.01, Number(q.exchangeRate || 1));
+    q.items.forEach(it => {
+      if (nextIncl) {
+        if (Number(it.unitPriceVatInclEgp || 0) > 0) {
+          it.unitPriceEgp = Number(it.unitPriceVatInclEgp);
+          it.unitPrice = +(it.unitPriceEgp / rate).toFixed(2);
+        } else if (Number(it.unitPriceEgp || 0) > 0) {
+          it.unitPricePreVatEgp = Number(it.unitPriceEgp);
+          it.unitPriceVatInclEgp = +(it.unitPricePreVatEgp * vatMult).toFixed(2);
+          it.unitPriceEgp = it.unitPriceVatInclEgp;
+          it.unitPrice = +(it.unitPriceEgp / rate).toFixed(2);
+        } else if (Number(it.unitPrice || 0) > 0) {
+          const preEgp = +(Number(it.unitPrice) * rate).toFixed(2);
+          it.unitPricePreVatEgp = preEgp;
+          it.unitPriceVatInclEgp = +(preEgp * vatMult).toFixed(2);
+          it.unitPriceEgp = it.unitPriceVatInclEgp;
+          it.unitPrice = +(Number(it.unitPrice) * vatMult).toFixed(2);
+        }
+      } else {
+        if (Number(it.unitPricePreVatEgp || 0) > 0) {
+          it.unitPriceEgp = Number(it.unitPricePreVatEgp);
+          it.unitPrice = +(it.unitPriceEgp / rate).toFixed(2);
+        } else if (Number(it.unitPriceEgp || 0) > 0) {
+          it.unitPriceVatInclEgp = Number(it.unitPriceEgp);
+          it.unitPricePreVatEgp = +(it.unitPriceVatInclEgp / vatMult).toFixed(2);
+          it.unitPriceEgp = it.unitPricePreVatEgp;
+          it.unitPrice = +(it.unitPriceEgp / rate).toFixed(2);
+        } else if (Number(it.unitPrice || 0) > 0) {
+          const inclEgp = +(Number(it.unitPrice) * rate).toFixed(2);
+          it.unitPriceVatInclEgp = inclEgp;
+          it.unitPricePreVatEgp = +(inclEgp / vatMult).toFixed(2);
+          it.unitPriceEgp = it.unitPricePreVatEgp;
+          it.unitPrice = +(Number(it.unitPrice) / vatMult).toFixed(2);
+        }
+      }
+    });
+  }
+  render();
+}
+
+function qtOnItemPriceInput(idx, val) {
+  const q = STATE.quoteStock;
+  const it = q.items[idx];
+  if (!it) return;
+  it.unitPrice = val;
+  const num = Number(val || 0);
+  const rate = q.currency === 'EGP' ? 1 : Math.max(0.01, Number(q.exchangeRate || 1));
+  const vatPct = Number(q.vatPct !== undefined && q.vatPct !== '' ? q.vatPct : 14);
+  const vatMult = 1 + (vatPct / 100);
+  if (num > 0) {
+    const egp = q.currency === 'EGP' ? num : +(num * rate).toFixed(2);
+    it.unitPriceEgp = egp;
+    if (q.vatInclusive) {
+      it.unitPriceVatInclEgp = egp;
+      it.unitPricePreVatEgp = +(egp / vatMult).toFixed(2);
+    } else {
+      it.unitPricePreVatEgp = egp;
+      it.unitPriceVatInclEgp = +(egp * vatMult).toFixed(2);
+    }
+  } else {
+    it.unitPriceEgp = '';
+    it.unitPricePreVatEgp = '';
+    it.unitPriceVatInclEgp = '';
+  }
+  updateStockTotalsHint();
+}
+
 function qtOnAddressChange(val) {
   const q = STATE.quoteStock;
   const prevAuto = extractCountryFromAddress(q.address);
@@ -3114,7 +3189,7 @@ function renderQuoteStock() {
         </div>
         <div class="field-group">
           <label>Unit Price (${curr})</label>
-          <input type="number" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="STATE.quoteStock.items[${i}].unitPrice=this.value;if(STATE.quoteStock.currency==='EGP'){STATE.quoteStock.items[${i}].unitPriceEgp=this.value;}updateStockTotalsHint()" />
+          <input type="number" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="qtOnItemPriceInput(${i}, this.value)" />
         </div>
       </div>
       <div class="qt-opt1-body">
@@ -3194,7 +3269,7 @@ function renderQuoteStock() {
       </div>
 
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px;cursor:pointer;">
-        <input type="checkbox" ${q.vatInclusive ? 'checked' : ''} onchange="STATE.quoteStock.vatInclusive=this.checked;render()" />
+        <input type="checkbox" ${q.vatInclusive ? 'checked' : ''} onchange="qtOnVatInclusiveToggle(this.checked)" />
         Show VAT-Inclusive prices at top (hide separate VAT line)
       </label>
     </div>
@@ -3327,9 +3402,12 @@ async function qtLookupStockSkus() {
         if (m.photoFileName) it.photoFileName = m.photoFileName;
         if (m.photoDriveUrl) it.photoDriveUrl = m.photoDriveUrl;
         if (m.catalogSource) it.catalogSource = m.catalogSource;
-        const autoPrice = STATE.quoteStock.vatInclusive
-          ? Number(m.catalogVatInclPrice || m.unitPrice || 0)
-          : Number(m.unitPrice || 0);
+        const vatMult = 1 + (Number(STATE.quoteStock.vatPct !== undefined ? STATE.quoteStock.vatPct : 14) / 100);
+        const preVatEgp = Number(m.unitPrice || 0);
+        const vatInclEgp = Number(m.catalogVatInclPrice || 0) || (preVatEgp > 0 ? +(preVatEgp * vatMult).toFixed(2) : 0);
+        it.unitPricePreVatEgp = preVatEgp > 0 ? preVatEgp : '';
+        it.unitPriceVatInclEgp = vatInclEgp > 0 ? vatInclEgp : '';
+        const autoPrice = STATE.quoteStock.vatInclusive ? vatInclEgp : preVatEgp;
         if (autoPrice > 0) {
           it.unitPriceEgp = autoPrice;
           const rate = STATE.quoteStock.currency === 'EGP' ? 1 : Math.max(0.01, Number(STATE.quoteStock.exchangeRate || 1));
