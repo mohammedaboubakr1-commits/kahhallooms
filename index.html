@@ -3219,7 +3219,7 @@ function renderQuoteStock() {
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(q.result.fileName || '')}</div>
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${q.result.xlsxUrl ? `<a class="act-btn primary" style="flex:1;min-width:140px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.xlsxUrl)}">Download Excel (.xlsx)</a>` : ''}
+        ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('stock')">Download Excel (.xlsx)</button>` : ''}
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.sheetUrl)}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.folderUrl)}">Open Client Folder</a>` : ''}
       </div>
@@ -3348,6 +3348,32 @@ function qtPreviewRugPhoto(idx) {
       </div>
     </div>
   `);
+}
+
+function qtDownloadExcel(kind) {
+  const q = kind === 'tufted' ? STATE.quoteTufted : STATE.quoteStock;
+  const res = q && q.result;
+  if (!res) return;
+  if (res.fileBase64) {
+    try {
+      const bin = atob(res.fileBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.fileName || 'Kahhal_Looms_Quotation.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Excel downloaded');
+      return;
+    } catch (e) {}
+  }
+  const fallback = res.sheetUrl || res.xlsxUrl;
+  if (fallback) window.open(fallback, '_blank');
 }
 
 async function qtDownloadRugPhoto(idx) {
@@ -3548,7 +3574,7 @@ function renderQuoteTufted() {
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(q.result.fileName || '')}</div>
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${q.result.xlsxUrl ? `<a class="act-btn primary" style="flex:1;min-width:140px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.xlsxUrl)}">Download Excel (.xlsx)</a>` : ''}
+        ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('tufted')">Download Excel (.xlsx)</button>` : ''}
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.sheetUrl)}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" href="${esc(q.result.folderUrl)}">Open Client Folder</a>` : ''}
       </div>
