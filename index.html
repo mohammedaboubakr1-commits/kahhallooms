@@ -1128,6 +1128,58 @@ function setLoading(on) {
   if (!on) setTimeout(() => { b.style.width = '0%'; }, 250);
 }
 
+const DASH_CACHE_KEY = 'kl_dash_cache_v1';
+let _pendingBgSyncs = 0;
+let _bgSyncChain = Promise.resolve();
+
+function updateSyncIndicator() {
+  const el = document.getElementById('todayLabel');
+  if (!el) return;
+  const base = 'Command Center · ' + shortDate(STATE.today);
+  el.textContent = _pendingBgSyncs > 0 ? (base + ' · Syncing...') : base;
+}
+
+function saveDashCache() {
+  try {
+    const snap = {
+      today: STATE.today,
+      orders: STATE.orders,
+      receivables: STATE.receivables,
+      closing: STATE.closing,
+      trials: STATE.trials,
+      washing: STATE.washing,
+      tasks: STATE.tasks,
+      accountability: STATE.accountability,
+      outflows: STATE.outflows,
+      monthEnd: STATE.monthEnd,
+      catalogPdfs: STATE.catalogPdfs,
+      salesHistory2026: STATE.salesHistory2026,
+      ts: Date.now()
+    };
+    localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
+  } catch (e) {}
+}
+
+function loadDashCache() {
+  try {
+    const raw = localStorage.getItem(DASH_CACHE_KEY);
+    if (!raw) return false;
+    const snap = JSON.parse(raw);
+    if (!snap || !Array.isArray(snap.orders)) return false;
+    applyData(snap, true);
+    return true;
+  } catch (e) { return false; }
+}
+
+function hasAnyStateKey(data) {
+  return !!(data && (
+    Array.isArray(data.orders) || Array.isArray(data.receivables) ||
+    Array.isArray(data.closing) || Array.isArray(data.trials) ||
+    Array.isArray(data.washing) || Array.isArray(data.tasks) ||
+    Array.isArray(data.accountability) || Array.isArray(data.outflows)
+  ));
+}
+
 async function apiPost(payload) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
@@ -1148,7 +1200,7 @@ async function apiPost(payload) {
       }
       throw new Error(data.error || 'Request failed');
     }
-    if (data.orders) applyData(data);
+    if (hasAnyStateKey(data)) applyData(data);
     return data;
   } catch (err) {
     setLoading(false);
@@ -1157,36 +1209,98 @@ async function apiPost(payload) {
   }
 }
 
-function applyData(data) {
-  STATE.today = data.today || new Date().toISOString().slice(0, 10);
-  STATE.orders = data.orders || [];
-  STATE.receivables = data.receivables || [];
-  STATE.closing = data.closing || [];
-  STATE.trials = data.trials || [];
-  STATE.washing = data.washing || [];
-  STATE.tasks = data.tasks || [];
-  STATE.accountability = data.accountability || [];
-  STATE.outflows = data.outflows || [];
+/* Instant 0ms Optimistic Update + Sequential Background Sync */
+function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
+  const url = localStorage.getItem(STORAGE_URL);
+  const token = localStorage.getItem(STORAGE_TOKEN);
+  if (!url || !token) { lockApp(true); return; }
+
+  const snapshot = stateKey && Array.isArray(STATE[stateKey])
+    ? JSON.parse(JSON.stringify(STATE[stateKey]))
+    : null;
+
+  // 1. Instant 0ms local UI update (no blocking loading bar)
+  if (typeof optimisticFn === 'function') {
+    try { optimisticFn(); } catch (e) {}
+  }
+  render();
+  saveDashCache();
+  if (successMsg) toast(successMsg);
+
+  // 2. Queue lightweight background sync so rapid clicks stay strictly ordered
+  _pendingBgSyncs++;
+  updateSyncIndicator();
+
+  _bgSyncChain = _bgSyncChain.then(async () => {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token, ...payload })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
+          lockApp(true);
+          return;
+        }
+        throw new Error(data.error || 'Sync failed');
+      }
+      // Only overwrite local state once the last queued background mutation finishes
+      if (_pendingBgSyncs <= 1 && hasAnyStateKey(data)) {
+        applyData(data);
+      } else if (hasAnyStateKey(data)) {
+        // Still update real _row numbers silently if needed
+        applyData(data, true);
+      }
+    } catch (err) {
+      if (snapshot && stateKey) {
+        STATE[stateKey] = snapshot;
+        render();
+        saveDashCache();
+      }
+      toast('Sync error (reverted): ' + (err.message || 'Check internet'));
+    } finally {
+      _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1);
+      updateSyncIndicator();
+    }
+  });
+}
+
+function applyData(data, skipCacheSave) {
+  if (data.today) STATE.today = data.today;
+  else if (!STATE.today) STATE.today = new Date().toISOString().slice(0, 10);
+  if (Array.isArray(data.orders)) STATE.orders = data.orders;
+  if (Array.isArray(data.receivables)) STATE.receivables = data.receivables;
+  if (Array.isArray(data.closing)) STATE.closing = data.closing;
+  if (Array.isArray(data.trials)) STATE.trials = data.trials;
+  if (Array.isArray(data.washing)) STATE.washing = data.washing;
+  if (Array.isArray(data.tasks)) STATE.tasks = data.tasks;
+  if (Array.isArray(data.accountability)) STATE.accountability = data.accountability;
+  if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
   if (data.monthEnd) STATE.monthEnd = data.monthEnd;
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
-  document.getElementById('todayLabel').textContent = 'Command Center · ' + shortDate(STATE.today);
+  updateSyncIndicator();
+  if (!skipCacheSave) saveDashCache();
   render();
 }
 
-async function loadData(showToast) {
+async function loadData(showToast, silentBg) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
   if (!url || !token) return lockApp(true);
-  setLoading(true);
+  if (!silentBg) setLoading(true);
+  else { _pendingBgSyncs++; updateSyncIndicator(); }
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getAll', token })
+      body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast })
     });
     const data = await res.json();
-    setLoading(false);
+    if (!silentBg) setLoading(false);
+    else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
     if (!data.ok) {
       if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
         document.getElementById('lockErr').textContent = 'Session expired. Please sign in again.';
@@ -1200,8 +1314,9 @@ async function loadData(showToast) {
     applyData(data);
     if (showToast) toast('Synced with Command Center & Master Sheet');
   } catch (err) {
-    setLoading(false);
-    document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
+    if (!silentBg) setLoading(false);
+    else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
+    if (!silentBg) document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
   }
 }
 
@@ -1826,11 +1941,19 @@ function sortByCustomOrder(listKey, items) {
 }
 
 
-async function deleteCardItem(sheet, row, label) {
+const SHEET_TO_STATE_KEY = {
+  Orders_Samples: 'orders', Tasks: 'tasks', Cash_Receivables: 'receivables',
+  Trials_Reserved: 'trials', Washing_Rugs: 'washing', Cash_Outflows: 'outflows', Accountability_Log: 'accountability'
+};
+function deleteCardItem(sheet, row, label) {
   const name = String(label || 'this item').trim();
   if (!confirm('Delete "' + name + '"?\n\nThis will permanently remove it from the Google Sheet.')) return;
-  await apiPost({ action: 'deleteRow', sheet, row });
-  toast('Deleted: ' + name);
+  const key = SHEET_TO_STATE_KEY[sheet];
+  apiPostFast({ action: 'deleteRow', sheet, row }, key, () => {
+    if (key && Array.isArray(STATE[key])) {
+      STATE[key] = STATE[key].filter(x => x._row !== row);
+    }
+  }, 'Deleted: ' + name);
 }
 
 function toggleReorderMode() {
@@ -2397,11 +2520,45 @@ function renderReceivableCard(r) {
 }
 
 /* ==================== ACTIONS & MODALS ==================== */
-async function advanceStage(row, stage) { await apiPost({ action: 'advanceOrderStage', row, stage }); toast('Stage updated → ' + stage); }
-async function toggleTask(row) { await apiPost({ action: 'toggleTask', row }); toast('Task updated'); }
-async function setTrialStatus(row, status) { await apiPost({ action: 'updateTrialStatus', row, status }); toast('Status → ' + status); }
-async function setWashingStatus(row, status) { await apiPost({ action: 'updateWashingStatus', row, status }); toast('Washing → ' + status); }
-async function toggleOutflow(row) { await apiPost({ action: 'toggleOutflowStatus', row }); toast('Outflow updated'); }
+function advanceStage(row, stage) {
+  apiPostFast({ action: 'advanceOrderStage', row, stage }, 'orders', () => {
+    const o = STATE.orders.find(x => x._row === row);
+    if (!o) return;
+    o.Stage = stage;
+    const today = STATE.today || new Date().toISOString().slice(0, 10);
+    if (stage === 'Photoshop Rcvd') { o.Photoshop_Date = today; o.Priority = 'Yellow'; o.Overdue_Days = 0; }
+    else if (stage === 'Sent to Qalyub') { o.Qalyub_Date = today; o.Priority = 'Green'; o.Overdue_Days = 0; }
+    else if (stage === 'Ready for Delivery') { o.Ready_Date = today; o.Priority = 'Bell'; }
+    else if (stage === 'Delivered') { o.Delivered_Date = today; o.Priority = 'Done'; o.Overdue_Days = 0; }
+  }, 'Stage → ' + stage);
+}
+function toggleTask(row) {
+  apiPostFast({ action: 'toggleTask', row }, 'tasks', () => {
+    const t = STATE.tasks.find(x => x._row === row);
+    if (t) t.Status = (String(t.Status || '').trim() === 'Done' ? 'Open' : 'Done');
+  }, 'Task updated');
+}
+function setTrialStatus(row, status) {
+  apiPostFast({ action: 'updateTrialStatus', row, status }, 'trials', () => {
+    const t = STATE.trials.find(x => x._row === row);
+    if (t) t.Status = status;
+  }, 'Status → ' + status);
+}
+function setWashingStatus(row, status) {
+  apiPostFast({ action: 'updateWashingStatus', row, status }, 'washing', () => {
+    const w = STATE.washing.find(x => x._row === row);
+    if (w) {
+      w.Factory_Status = status;
+      if (status === 'Delivered') w.Delivery_Date = STATE.today || new Date().toISOString().slice(0, 10);
+    }
+  }, 'Washing → ' + status);
+}
+function toggleOutflow(row) {
+  apiPostFast({ action: 'toggleOutflowStatus', row }, 'outflows', () => {
+    const o = STATE.outflows.find(x => x._row === row);
+    if (o) o.Status = (String(o.Status || '').trim() === 'Paid' ? 'Pending' : 'Paid');
+  }, 'Outflow updated');
+}
 
 
 
@@ -2622,15 +2779,23 @@ function openOrderModal(row) {
     <button class="btn-primary btn-gold" onclick="submitOrder(${row||'null'})">Save Order</button>
   `);
 }
-async function submitOrder(row) {
-  await apiPost({ action: 'saveOrder', row, data: {
+function submitOrder(row) {
+  const data = {
     ID: document.getElementById('f_id').value.trim(), Category: document.getElementById('f_cat').value,
     Client: document.getElementById('f_client').value.trim(), Stage: document.getElementById('f_stage').value,
-    Confirmed_Date: document.getElementById('f_conf').value, Rugs: document.getElementById('f_rugs').value,
+    Confirmed_Date: document.getElementById('f_conf').value, Rugs: Number(document.getElementById('f_rugs').value || 1),
     Expected_Delivery: document.getElementById('f_exp').value, Specs: document.getElementById('f_specs').value.trim(),
     Status_Detail: document.getElementById('f_detail').value.trim()
-  }});
-  closeModal(); toast('Order saved');
+  };
+  closeModal();
+  apiPostFast({ action: 'saveOrder', row, data }, 'orders', () => {
+    if (row) {
+      const o = STATE.orders.find(x => x._row === row);
+      if (o) Object.assign(o, data);
+    } else {
+      STATE.orders.push(Object.assign({ _row: -Date.now(), Priority: 'Yellow', Overdue_Days: 0 }, data));
+    }
+  }, 'Order saved');
 }
 
 function openTaskModal(row, defaultCat) {
@@ -2645,12 +2810,20 @@ function openTaskModal(row, defaultCat) {
     <button class="btn-primary btn-gold" onclick="submitTask(${row||'null'})">Save</button>
   `);
 }
-async function submitTask(row) {
-  await apiPost({ action: 'saveTask', row, data: {
+function submitTask(row) {
+  const data = {
     Title: document.getElementById('t_title').value.trim(), Category: document.getElementById('t_cat').value,
     Due_Date: document.getElementById('t_due').value, Priority: 'High', Status: 'Open', Notes: document.getElementById('t_notes').value.trim()
-  }});
-  closeModal(); toast('Saved');
+  };
+  closeModal();
+  apiPostFast({ action: 'saveTask', row, data }, 'tasks', () => {
+    if (row) {
+      const t = STATE.tasks.find(x => x._row === row);
+      if (t) Object.assign(t, data);
+    } else {
+      STATE.tasks.push(Object.assign({ _row: -Date.now() }, data));
+    }
+  }, 'Saved');
 }
 
 function openPaymentModal(row) {
@@ -2665,11 +2838,20 @@ function openPaymentModal(row) {
     <button class="btn-primary btn-gold" onclick="submitPayment(${row})">Save Payment (Live Sync)</button>
   `);
 }
-async function submitPayment(row) {
+function submitPayment(row) {
   const amount = Number(document.getElementById('p_amt').value || 0);
   if (amount <= 0) return toast('Enter valid amount');
-  await apiPost({ action: 'recordPayment', row, amount, method: document.getElementById('p_method').value, note: document.getElementById('p_note').value.trim() });
-  closeModal(); toast('Payment recorded & synced');
+  const method = document.getElementById('p_method').value;
+  const note = document.getElementById('p_note').value.trim();
+  closeModal();
+  apiPostFast({ action: 'recordPayment', row, amount, method, note }, 'receivables', () => {
+    const r = STATE.receivables.find(x => x._row === row);
+    if (r) {
+      r.Paid_EGP = Number(r.Paid_EGP || 0) + amount;
+      r.Remaining_EGP = Math.max(0, Number(r.Total_EGP || 0) - r.Paid_EGP);
+      r.Notes = ((r.Notes || '') + ' | Paid ' + amount.toLocaleString() + ' (' + method + ')').trim();
+    }
+  }, 'Payment recorded');
 }
 
 function openReceivableModal(row) {
@@ -2686,13 +2868,23 @@ function openReceivableModal(row) {
     <button class="btn-primary btn-gold" onclick="submitReceivable(${row||'null'})">Save Receivable</button>
   `);
 }
-async function submitReceivable(row) {
-  await apiPost({ action: 'saveReceivable', row, data: {
+function submitReceivable(row) {
+  const tot = Number(document.getElementById('r_tot').value || 0);
+  const paid = Number(document.getElementById('r_paid').value || 0);
+  const data = {
     Ref_ID: document.getElementById('r_ref').value.trim(), Inflow_Window: document.getElementById('r_win').value,
-    Client: document.getElementById('r_client').value.trim(), Total_EGP: document.getElementById('r_tot').value,
-    Paid_EGP: document.getElementById('r_paid').value, Notes: document.getElementById('r_notes').value.trim()
-  }});
-  closeModal(); toast('Receivable saved');
+    Client: document.getElementById('r_client').value.trim(), Total_EGP: tot, Paid_EGP: paid,
+    Remaining_EGP: Math.max(0, tot - paid), Notes: document.getElementById('r_notes').value.trim()
+  };
+  closeModal();
+  apiPostFast({ action: 'saveReceivable', row, data }, 'receivables', () => {
+    if (row) {
+      const r = STATE.receivables.find(x => x._row === row);
+      if (r) Object.assign(r, data);
+    } else {
+      STATE.receivables.push(Object.assign({ _row: -Date.now() }, data));
+    }
+  }, 'Receivable saved');
 }
 
 function openOutflowModal(row) {
@@ -2711,14 +2903,22 @@ function openOutflowModal(row) {
     <button class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save</button>
   `);
 }
-async function submitOutflow(row) {
-  await apiPost({ action: 'saveOutflow', row, data: {
+function submitOutflow(row) {
+  const data = {
     Type: document.getElementById('o_type').value, Status: document.getElementById('o_status').value,
-    Payee: document.getElementById('o_payee').value.trim(), Amount_EGP: document.getElementById('o_amt').value,
+    Payee: document.getElementById('o_payee').value.trim(), Amount_EGP: Number(document.getElementById('o_amt').value || 0),
     Method: document.getElementById('o_method').value, Date: document.getElementById('o_date').value,
     Due_Date: document.getElementById('o_due').value, Notes: document.getElementById('o_notes').value.trim()
-  }});
-  closeModal(); toast('Saved to Finance');
+  };
+  closeModal();
+  apiPostFast({ action: 'saveOutflow', row, data }, 'outflows', () => {
+    if (row) {
+      const o = STATE.outflows.find(x => x._row === row);
+      if (o) Object.assign(o, data);
+    } else {
+      STATE.outflows.push(Object.assign({ _row: -Date.now() }, data));
+    }
+  }, 'Saved to Finance');
 }
 
 function openTrialModal(row) {
@@ -2735,13 +2935,21 @@ function openTrialModal(row) {
     <button class="btn-primary btn-gold" onclick="submitTrial(${row||'null'})">Save</button>
   `);
 }
-async function submitTrial(row) {
-  await apiPost({ action: 'saveTrial', row, data: {
+function submitTrial(row) {
+  const data = {
     Category: document.getElementById('tr_cat').value, Status: document.getElementById('tr_st').value,
     Client: document.getElementById('tr_client').value.trim(), SKU_or_Branch: document.getElementById('tr_sku').value.trim(),
     Date: document.getElementById('tr_date').value, Details: document.getElementById('tr_det').value.trim()
-  }});
-  closeModal(); toast('Saved');
+  };
+  closeModal();
+  apiPostFast({ action: 'saveTrial', row, data }, 'trials', () => {
+    if (row) {
+      const t = STATE.trials.find(x => x._row === row);
+      if (t) Object.assign(t, data);
+    } else {
+      STATE.trials.push(Object.assign({ _row: -Date.now() }, data));
+    }
+  }, 'Saved');
 }
 
 function openWashingModal(row) {
@@ -2757,13 +2965,21 @@ function openWashingModal(row) {
     <button class="btn-primary btn-gold" onclick="submitWashing(${row||'null'})">Save</button>
   `);
 }
-async function submitWashing(row) {
-  await apiPost({ action: 'saveWashing', row, data: {
+function submitWashing(row) {
+  const data = {
     Client: document.getElementById('w_client').value.trim(), Phone_Address: document.getElementById('w_addr').value.trim(),
     Pickup_Date: document.getElementById('w_date').value, Rugs_Detail: document.getElementById('w_det').value.trim(),
     Factory_Status: document.getElementById('w_st').value
-  }});
-  closeModal(); toast('Washing saved');
+  };
+  closeModal();
+  apiPostFast({ action: 'saveWashing', row, data }, 'washing', () => {
+    if (row) {
+      const w = STATE.washing.find(x => x._row === row);
+      if (w) Object.assign(w, data);
+    } else {
+      STATE.washing.push(Object.assign({ _row: -Date.now() }, data));
+    }
+  }, 'Washing saved');
 }
 
 /* INIT */
@@ -2772,7 +2988,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const savedUrl = localStorage.getItem(STORAGE_URL);
   const savedToken = localStorage.getItem(STORAGE_TOKEN);
   if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
-  if (savedUrl && savedToken) loadData(false);
+  if (savedUrl && savedToken) {
+    if (loadDashCache()) {
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('appShell').style.display = 'block';
+      loadData(false, true);
+    } else {
+      loadData(false);
+    }
+  }
 });
 
 /* ==================== QUOTATIONS TAB (STOCK & TUFTED ORDER) ==================== */
