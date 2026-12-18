@@ -827,13 +827,41 @@
 
     .qt-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
     .qt-item-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; max-width: 100%; box-sizing: border-box; overflow: hidden; }
-    .qt-thumb { width: 140px; height: 105px; border-radius: 12px; object-fit: contain; border: 1.5px solid var(--border); background: #FFFFFF; flex-shrink: 0; padding: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .qt-mini-inputs { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.55fr) minmax(0, 1.1fr); gap: 6px; margin-bottom: 8px; }
+    .qt-mini-inputs .field-group { margin-bottom: 0 !important; }
+    .qt-mini-inputs input { padding: 8px 9px !important; font-size: 12.5px !important; }
+    .qt-opt1-body { display: flex; gap: 12px; align-items: stretch; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .qt-thumb-wrap { position: relative; width: 165px; height: 220px; flex-shrink: 0; border-radius: 16px; border: 1.5px solid var(--border); background: #FFFFFF; padding: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+    .qt-thumb-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 10px; }
+    .qt-hd-tag { position: absolute; bottom: 7px; right: 7px; background: rgba(28,25,23,0.78); color: #FFFFFF; font-size: 9.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; pointer-events: none; }
+    .qt-opt1-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .qt-summary-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
     .qt-summary-row.total { font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: none; padding-top: 8px; }
     @media (max-width: 480px) {
       .qt-grid-2 { grid-template-columns: minmax(0, 1fr); }
-      .qt-thumb { width: 124px; height: 94px; }
     }
+    @media (max-width: 365px) {
+      .qt-thumb-wrap { width: 138px; height: 188px; }
+    }
+
+    /* === CARD REORDERING (DRAG & DROP + MOBILE UP/DOWN) === */
+    .reorder-wrap { position: relative; min-width: 0; transition: transform .15s ease, opacity .15s ease; }
+    .reorder-wrap.dragging { opacity: 0.45; transform: scale(0.98); }
+    .reorder-wrap.drag-over { outline: 2.5px dashed var(--gold); outline-offset: 3px; border-radius: 28px; }
+    .reorder-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #3D3935; color: #FFFFFF; padding: 6px 10px;
+      border-radius: 16px 16px 6px 6px; margin-bottom: -10px; padding-bottom: 14px;
+      font-size: 11px; font-weight: 600;
+    }
+    .reorder-grip { display: inline-flex; align-items: center; gap: 5px; cursor: grab; touch-action: none; user-select: none; color: var(--gold); }
+    .reorder-btns { display: inline-flex; gap: 4px; }
+    .reorder-btn {
+      background: rgba(255,255,255,0.14); color: #FFFFFF; border: none;
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .reorder-btn:active { transform: scale(0.93); background: var(--gold); color: #1C1917; }
+    .reorder-btn:disabled { opacity: 0.32; cursor: default; }
 
     .main { padding-bottom: calc(136px + var(--safe-bottom)) !important; }
 </style>
@@ -1724,6 +1752,184 @@ function renderToday() {
   `;
 }
 
+
+/* ==================== CUSTOM CARD REORDERING (DRAG & DROP + MOBILE) ==================== */
+const ORDER_STORAGE_KEY = 'kl_custom_card_order_v1';
+let _dragState = { listKey: null, fromKey: null };
+
+function getCardKey(item) {
+  if (!item) return '';
+  if (item.Ref_ID) return 'ref:' + String(item.Ref_ID).trim();
+  return 'k:' + [item.Client, item.Due_Date || item.Date || '', item.Rugs_SKUs || item.Category || '', item.row || ''].join('|');
+}
+
+function loadAllCustomOrders() {
+  try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+
+function saveListOrder(listKey, keys) {
+  const all = loadAllCustomOrders();
+  all[listKey] = keys;
+  localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(all));
+}
+
+function sortByCustomOrder(listKey, items) {
+  if (!items || !items.length) return [];
+  const saved = loadAllCustomOrders()[listKey];
+  if (!Array.isArray(saved) || !saved.length) return items.slice();
+  const rank = new Map();
+  saved.forEach((k, i) => rank.set(k, i));
+  return items.slice().sort((a, b) => {
+    const ra = rank.has(getCardKey(a)) ? rank.get(getCardKey(a)) : 999999;
+    const rb = rank.has(getCardKey(b)) ? rank.get(getCardKey(b)) : 999999;
+    return ra - rb;
+  });
+}
+
+function toggleReorderMode() {
+  STATE.reorderMode = !STATE.reorderMode;
+  render();
+  toast(STATE.reorderMode ? 'Reorder mode ON: drag cards or tap Up / Down' : 'Card order saved');
+}
+
+function resetCustomOrder(listKey) {
+  const all = loadAllCustomOrders();
+  if (listKey === '*') {
+    localStorage.removeItem(ORDER_STORAGE_KEY);
+  } else {
+    delete all[listKey];
+    localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(all));
+  }
+  render();
+  toast('Order reset to default');
+}
+
+function applyKeyMove(listKey, allKeys, fromKey, toIdx) {
+  const curIdx = allKeys.indexOf(fromKey);
+  if (curIdx < 0) return;
+  const target = Math.max(0, Math.min(allKeys.length - 1, toIdx));
+  if (curIdx === target) return;
+  const next = allKeys.slice();
+  next.splice(curIdx, 1);
+  next.splice(target, 0, fromKey);
+  saveListOrder(listKey, next);
+  render();
+}
+
+function moveCardOrder(listKey, itemKey, dir) {
+  const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
+  const keys = wraps.map(el => el.getAttribute('data-key'));
+  const idx = keys.indexOf(itemKey);
+  if (idx < 0) return;
+  const toIdx = dir === 'top' ? 0 : idx + dir;
+  applyKeyMove(listKey, keys, itemKey, toIdx);
+}
+
+function onCardDragStart(ev, listKey, itemKey) {
+  _dragState = { listKey, fromKey: itemKey };
+  ev.currentTarget.classList.add('dragging');
+  if (ev.dataTransfer) {
+    ev.dataTransfer.effectAllowed = 'move';
+    ev.dataTransfer.setData('text/plain', itemKey);
+  }
+}
+
+function onCardDragOver(ev, listKey) {
+  if (_dragState.listKey !== listKey) return;
+  ev.preventDefault();
+  ev.currentTarget.classList.add('drag-over');
+}
+
+function onCardDragLeave(ev) {
+  ev.currentTarget.classList.remove('drag-over');
+}
+
+function onCardDrop(ev, listKey, targetKey) {
+  ev.preventDefault();
+  ev.currentTarget.classList.remove('drag-over');
+  if (_dragState.listKey !== listKey || !_dragState.fromKey || _dragState.fromKey === targetKey) return;
+  const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
+  const keys = wraps.map(el => el.getAttribute('data-key'));
+  const targetIdx = keys.indexOf(targetKey);
+  applyKeyMove(listKey, keys, _dragState.fromKey, targetIdx);
+  _dragState = { listKey: null, fromKey: null };
+}
+
+function onCardDragEnd(ev) {
+  ev.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.reorder-wrap.drag-over').forEach(el => el.classList.remove('drag-over'));
+  _dragState = { listKey: null, fromKey: null };
+}
+
+// Mobile touch-drag support on the drag grip
+let _touchDrag = null;
+function onGripTouchStart(ev, listKey, itemKey) {
+  if (!ev.touches || !ev.touches.length) return;
+  const wrap = ev.currentTarget.closest('.reorder-wrap');
+  if (!wrap) return;
+  _touchDrag = { listKey, fromKey: itemKey, wrap, overKey: null };
+  wrap.classList.add('dragging');
+}
+function onGripTouchMove(ev) {
+  if (!_touchDrag || !ev.touches || !ev.touches.length) return;
+  ev.preventDefault();
+  const t = ev.touches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const targetWrap = el && el.closest ? el.closest('.reorder-wrap[data-list="' + _touchDrag.listKey + '"]') : null;
+  document.querySelectorAll('.reorder-wrap.drag-over').forEach(x => x.classList.remove('drag-over'));
+  if (targetWrap) {
+    const tk = targetWrap.getAttribute('data-key');
+    if (tk && tk !== _touchDrag.fromKey) {
+      targetWrap.classList.add('drag-over');
+      _touchDrag.overKey = tk;
+    }
+  }
+}
+function onGripTouchEnd() {
+  if (!_touchDrag) return;
+  const { listKey, fromKey, overKey, wrap } = _touchDrag;
+  wrap.classList.remove('dragging');
+  document.querySelectorAll('.reorder-wrap.drag-over').forEach(x => x.classList.remove('drag-over'));
+  _touchDrag = null;
+  if (overKey && overKey !== fromKey) {
+    const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
+    const keys = wraps.map(el => el.getAttribute('data-key'));
+    const targetIdx = keys.indexOf(overKey);
+    applyKeyMove(listKey, keys, fromKey, targetIdx);
+  }
+}
+
+function renderReorderableList(listKey, items, renderFn, emptyText) {
+  const ordered = sortByCustomOrder(listKey, items);
+  if (!ordered.length) return `<div class="empty">${emptyText}</div>`;
+  const rm = !!STATE.reorderMode;
+  return `<div class="card-grid two-col">` + ordered.map((item, idx) => {
+    const key = getCardKey(item);
+    const ek = esc(key).replace(/'/g, "\'");
+    const bar = rm ? `
+      <div class="reorder-bar">
+        <span class="reorder-grip" ontouchstart="onGripTouchStart(event,'${listKey}','${ek}')" ontouchmove="onGripTouchMove(event)" ontouchend="onGripTouchEnd()">&#8801; Drag #${idx + 1}</span>
+        <div class="reorder-btns">
+          <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}','top')">Top</button>
+          <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}',-1)">&#8593;</button>
+          <button class="reorder-btn" ${idx === ordered.length - 1 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}',1)">&#8595;</button>
+        </div>
+      </div>` : '';
+    return `<div class="reorder-wrap" data-list="${listKey}" data-key="${esc(key)}" draggable="true"
+      ondragstart="onCardDragStart(event,'${listKey}','${ek}')"
+      ondragover="onCardDragOver(event,'${listKey}')"
+      ondragleave="onCardDragLeave(event)"
+      ondrop="onCardDrop(event,'${listKey}','${ek}')"
+      ondragend="onCardDragEnd(event)">${bar}${renderFn(item)}</div>`;
+  }).join('') + `</div>`;
+}
+
+function reorderToggleBtnHtml() {
+  return `<button class="btn-sm ${STATE.reorderMode ? 'gold' : ''}" onclick="toggleReorderMode()">${STATE.reorderMode ? 'Done Reordering' : 'Reorder Cards'}</button>`
+    + (STATE.reorderMode ? `<button class="btn-sm" onclick="resetCustomOrder('*')">Reset Order</button>` : '');
+}
+
 function renderSales() {
   const sub = STATE.subTab.sales;
   const confirmed = STATE.orders.filter(o => String(o.Category).toLowerCase().includes('order'));
@@ -1733,17 +1939,18 @@ function renderSales() {
 
   let body = '';
   if (sub === 'orders') {
-    body = confirmed.length ? `<div class="card-grid two-col">${confirmed.map(renderOrderCard).join('')}</div>` : `<div class="empty">No confirmed orders yet.</div>`;
+    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_orders', confirmed, renderOrderCard, 'No confirmed orders yet.');
   } else if (sub === 'samples') {
-    body = samples.length ? `<div class="card-grid two-col">${samples.map(renderOrderCard).join('')}</div>` : `<div class="empty">No active samples or Photoshop requests.</div>`;
+    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_samples', samples, renderOrderCard, 'No active samples or Photoshop requests.');
   } else if (sub === 'trials') {
-    body = STATE.trials.length ? `<div class="card-grid two-col">${STATE.trials.map(renderTrialCard).join('')}</div>` : `<div class="empty">No reserved rugs or trials logged.</div>`;
+    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_trials', STATE.trials, renderTrialCard, 'No reserved rugs or trials logged.');
   } else {
     body = `
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>
       <div class="sec-head"><div class="sec-title">Home Trials <span class="sec-count">${openTrials.length}</span></div></div>
-      ${openTrials.length ? `<div class="card-grid two-col">${openTrials.map(renderTaskCard).join('')}</div>` : `<div class="empty">No Home Trials.</div>`}
+      ${renderReorderableList('sales_hometrials', openTrials, renderTaskCard, 'No Home Trials.')}
       <div class="sec-head"><div class="sec-title">My Tasks <span class="sec-count">${otherTasks.length}</span></div></div>
-      ${otherTasks.length ? `<div class="card-grid two-col">${otherTasks.map(renderTaskCard).join('')}</div>` : `<div class="empty">No tasks.</div>`}
+      ${renderReorderableList('sales_tasks', otherTasks, renderTaskCard, 'No tasks.')}
     `;
   }
 
@@ -1775,12 +1982,13 @@ function renderInventory() {
   let body = '';
   if (sub === 'pipeline') {
     body = `
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>
       <div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div></div>
-      ${atSameh.length ? `<div class="card-grid two-col">${atSameh.map(renderOrderCard).join('')}</div>` : `<div class="empty">Nothing waiting on Sameh.</div>`}
+      ${renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.')}
       <div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>
-      ${atQalyub.length ? `<div class="card-grid two-col">${atQalyub.map(renderOrderCard).join('')}</div>` : `<div class="empty">No orders currently in Qalyub production.</div>`}
+      ${renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.')}
       <div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>
-      ${ready.length ? `<div class="card-grid two-col">${ready.map(renderOrderCard).join('')}</div>` : `<div class="empty">No orders waiting for delivery.</div>`}
+      ${renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.')}
     `;
   } else if (sub === 'catalogs') {
     const cp = getCatalogPdfs();
@@ -2526,35 +2734,36 @@ function renderQuoteStock() {
         <div style="font-size:12px;font-weight:700;color:var(--ink);">Rug #${i + 1} ${it.soldWarning ? '<span class="badge red" style="margin-left:6px;">SOLD RUG WARNING</span>' : ''}</div>
         ${q.items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="qtStockRemove(${i})">Remove</button>` : ''}
       </div>
-      <div class="qt-grid-2">
-        <div class="field-group" style="margin-bottom:8px;">
+      <div class="qt-mini-inputs">
+        <div class="field-group">
           <label>SKU Code</label>
-          <input value="${esc(it.sku)}" placeholder="e.g. KHL-300200-01" oninput="STATE.quoteStock.items[${i}].sku=this.value" />
+          <input value="${esc(it.sku)}" placeholder="2503-411-051" oninput="STATE.quoteStock.items[${i}].sku=this.value" />
         </div>
-        <div class="qt-grid-2" style="gap:8px;">
-          <div class="field-group" style="margin-bottom:8px;">
-            <label>QTY</label>
-            <input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteStock.items[${i}].qty=Math.max(1,Number(this.value||1));updateStockTotalsHint()" />
-          </div>
-          <div class="field-group" style="margin-bottom:8px;">
-            <label>Unit Price (EGP)</label>
-            <input type="number" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="STATE.quoteStock.items[${i}].unitPrice=this.value;updateStockTotalsHint()" />
-          </div>
+        <div class="field-group">
+          <label>QTY</label>
+          <input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteStock.items[${i}].qty=Math.max(1,Number(this.value||1));updateStockTotalsHint()" />
+        </div>
+        <div class="field-group">
+          <label>Unit Price</label>
+          <input type="number" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="STATE.quoteStock.items[${i}].unitPrice=this.value;updateStockTotalsHint()" />
         </div>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--border);">
+      <div class="qt-opt1-body">
         ${(it.photoDataUrl || it.photoUrl)
-          ? `<img class="qt-thumb" style="cursor:pointer;" src="${esc(it.photoDataUrl || it.photoUrl)}" alt="${esc(it.sku || 'Rug')}" onclick="qtPreviewRugPhoto(${i})" />`
-          : `<div class="qt-thumb" style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:8px;">No Photo<br><span style="font-size:10px;font-weight:400;">Lookup or Upload</span></div>`}
-        <div style="min-width:0;flex:1;">
-          <div style="font-size:12px;color:var(--ink);font-weight:600;">${esc(it.description || 'Enter SKU & click Lookup, or add photo')}</div>
-          ${it.catalogSource ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">Catalog: ${esc(it.catalogSource)}</div>` : ''}
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            <label class="act-btn" style="padding:4px 10px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
-              ${(it.photoDataUrl || it.photoUrl) ? 'Change Photo' : '+ Add Photo'}
+          ? `<div class="qt-thumb-wrap" onclick="qtPreviewRugPhoto(${i})"><img src="${esc(it.photoDataUrl || it.photoUrl)}" alt="${esc(it.sku || 'Rug')}" /><span class="qt-hd-tag">HD · Tap</span></div>`
+          : `<div class="qt-thumb-wrap" style="flex-direction:column;font-size:12px;font-weight:600;color:var(--muted);text-align:center;cursor:default;">No Photo<br><span style="font-size:10px;font-weight:400;margin-top:3px;">Lookup or Upload</span></div>`}
+        <div class="qt-opt1-info">
+          <div>
+            <div style="font-size:12px;line-height:1.45;color:var(--ink);font-weight:600;">${esc(it.description || 'Enter SKU & click Lookup, or add photo')}</div>
+            ${it.catalogSource ? `<div style="font-size:10.5px;color:var(--muted);margin-top:5px;">Catalog: ${esc(it.catalogSource)}</div>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${(it.photoDataUrl || it.photoUrl) ? `<button class="act-btn primary" style="height:32px !important;padding:0 11px;font-size:11px;" onclick="qtDownloadRugPhoto(${i})">Download HD</button>` : ''}
+            <label class="act-btn" style="height:32px !important;padding:0 10px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+              ${(it.photoDataUrl || it.photoUrl) ? 'Change' : '+ Add Photo'}
               <input type="file" accept="image/*" style="display:none;" onchange="qtPickRugPhoto(${i}, this)" />
             </label>
-            ${(it.photoDataUrl || it.photoUrl) ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="qtClearRugPhoto(${i})">Clear</button>` : ''}
+            ${(it.photoDataUrl || it.photoUrl) ? `<button class="act-btn" style="height:32px !important;padding:0 10px;font-size:11px;" onclick="qtClearRugPhoto(${i})">Clear</button>` : ''}
           </div>
         </div>
       </div>
@@ -2627,7 +2836,7 @@ function qtPickRugPhoto(idx, inputEl) {
   reader.onload = function(ev) {
     const img = new Image();
     img.onload = function() {
-      const maxDim = 640;
+      const maxDim = 2000;
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         const s = Math.min(maxDim / w, maxDim / h);
@@ -2637,7 +2846,7 @@ function qtPickRugPhoto(idx, inputEl) {
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      STATE.quoteStock.items[idx].photoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      STATE.quoteStock.items[idx].photoDataUrl = canvas.toDataURL('image/jpeg', 0.94);
       render();
       toast('Rug photo attached');
     };
@@ -2655,7 +2864,45 @@ function qtPreviewRugPhoto(idx) {
   const it = STATE.quoteStock.items[idx];
   const src = it && (it.photoDataUrl || it.photoUrl);
   if (!src) return;
-  openModal(it.sku || 'Rug Photo', `<div style="text-align:center;"><img src="${esc(src)}" style="max-width:100%;max-height:65vh;border-radius:12px;border:1px solid var(--border);" /></div>`);
+  const driveBtn = it.photoDriveUrl
+    ? `<a class="act-btn" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;" target="_blank" href="${esc(it.photoDriveUrl)}">Open in Drive</a>`
+    : '';
+  openModal(it.sku || 'Rug Photo (High-Res)', `
+    <div style="text-align:center;">
+      <img src="${esc(src)}" style="max-width:100%;max-height:66vh;object-fit:contain;border-radius:14px;border:1px solid var(--border);background:#fff;" />
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="act-btn primary" style="flex:1;" onclick="qtDownloadRugPhoto(${idx})">Download High-Res Photo</button>
+        ${driveBtn}
+      </div>
+    </div>
+  `);
+}
+
+async function qtDownloadRugPhoto(idx) {
+  const it = STATE.quoteStock.items[idx];
+  if (!it) return;
+  let dataUrl = it.photoDataUrl || it.photoUrl || '';
+  let fname = it.photoFileName || ((it.sku || 'rug').replace(/[^a-zA-Z0-9._-]/g, '_') + '.jpg');
+  if (it.photoFileId && (!dataUrl.startsWith('data:') || dataUrl.length < 20000)) {
+    try {
+      toast('Fetching original high-res photo...');
+      const r = await apiPost({ action: 'getFullRugPhoto', fileId: it.photoFileId });
+      if (r.tooLarge && r.driveUrl) { window.open(r.driveUrl, '_blank'); return; }
+      if (r.dataUrl) {
+        dataUrl = r.dataUrl;
+        it.photoUrl = r.dataUrl;
+        if (r.fileName) fname = r.fileName;
+      }
+    } catch (e) {}
+  }
+  if (!dataUrl) { toast('No photo available'); return; }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('High-Res photo downloaded');
 }
 function updateStockTotalsHint() {
   const el = document.getElementById('qtStockTotalsCard');
@@ -2679,6 +2926,9 @@ async function qtLookupStockSkus() {
         if (m.description) it.description = m.description;
         if (m.photoUrl) it.photoUrl = m.photoUrl;
         if (m.photoThumbUrl) it.photoThumbUrl = m.photoThumbUrl;
+        if (m.photoFileId) it.photoFileId = m.photoFileId;
+        if (m.photoFileName) it.photoFileName = m.photoFileName;
+        if (m.photoDriveUrl) it.photoDriveUrl = m.photoDriveUrl;
         if (m.catalogSource) it.catalogSource = m.catalogSource;
         const autoPrice = STATE.quoteStock.vatInclusive
           ? Number(m.catalogVatInclPrice || m.unitPrice || 0)
