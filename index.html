@@ -867,6 +867,16 @@
     }
     .reorder-btn:active { transform: scale(0.93); background: var(--gold); color: #1C1917; }
     .reorder-btn:disabled { opacity: 0.32; cursor: default; }
+    .today-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 768px) { .today-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+    .empty.compact { padding: 12px 14px; font-size: 12px; text-align: left; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .f-chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      transition: all .15s ease;
+    }
+    .f-chip.active { background: #3D3935; color: #FFFFFF; border-color: #3D3935; }
 
     .main { padding-bottom: calc(136px + var(--safe-bottom)) !important; }
 </style>
@@ -985,8 +995,11 @@ let STATE = {
   catalogPdfs: null,
   salesHistory2026: [],
   activeTab: 'today',
+  showCompleted: false,
+  pipelineFilter: 'all',
+  pendingFilter: 'all',
   subTab: {
-    sales: 'orders',       // orders | samples | trials | tasks
+    sales: 'homeTrials',       // orders | samples | trials | tasks
     inventory: 'pipeline', // pipeline | stock | washing | log
     finance: 'pending',    // pending | closing | monthend | outflows
     quotes: 'stock'        // stock | tufted
@@ -1704,6 +1717,17 @@ function renderToday() {
     t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial') &&
     (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
   );
+  const washingToday = (STATE.washing || []).filter(w => {
+    const st = String(w.Factory_Status || '').toLowerCase();
+    if (st === 'delivered') return false;
+    const pDate = String(w.Pickup_Date || '').slice(0, 10);
+    const dDate = String(w.Delivery_Date || '').slice(0, 10);
+    return (pDate && pDate <= today) || (dDate && dDate <= today) || st.includes('ready');
+  });
+  const dueTasks = STATE.tasks.filter(t =>
+    t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial') &&
+    (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
+  );
   const readyOrDueOrders = STATE.orders.filter(o => {
     const idx = getStageIndex(o.Stage);
     if (idx === 4) return false;
@@ -1718,10 +1742,6 @@ function renderToday() {
     if (idx !== 0) return false;
     return String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red';
   });
-  const dueTasks = STATE.tasks.filter(t =>
-    t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial') &&
-    (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
-  );
   const totalRem = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
 
   return `
@@ -1729,32 +1749,42 @@ function renderToday() {
       <div class="sec-title" style="margin:0;">Daily Focus · ${shortDate(today)}</div>
       <div class="add-group">
         <button class="btn-sm gold" onclick="openTaskModal(null, 'Home Trial')">+ Home Trial</button>
+        <button class="btn-sm" onclick="openWashingModal(null)">+ Washing</button>
         <button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>
       </div>
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Trials Today</div><div class="kpi-val gold">${homeTrialsDue.length}</div></div>
+      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Trials / Wash Today</div><div class="kpi-val gold">${homeTrialsDue.length + washingToday.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('ready')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Ready / Due</div><div class="kpi-val">${readyOrDueOrders.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('sameh')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Overdue Sameh</div><div class="kpi-val red">${overdueSameh.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Open Balance</div><div class="kpi-val">${fmtMoney(totalRem)}</div></div>
     </div>
 
-    <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Home Trials Today <span class="sec-count">${homeTrialsDue.length}</span></div></div>
-    ${homeTrialsDue.length ? `<div class="card-grid two-col">${homeTrialsDue.map(renderTaskCard).join('')}</div>`
-      : `<div class="empty">No Home Trials scheduled for today.</div>`}
+    <div class="today-split">
+      <div>
+        <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Home Trials Today <span class="sec-count">${homeTrialsDue.length}</span></div></div>
+        ${homeTrialsDue.length ? `<div class="card-grid">${homeTrialsDue.map(renderTaskCard).join('')}</div>`
+          : `<div class="empty compact">No Home Trials scheduled for today.</div>`}
+      </div>
+      <div>
+        <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Washing &amp; Delivery Today <span class="sec-count">${washingToday.length}</span></div></div>
+        ${washingToday.length ? `<div class="card-grid">${washingToday.map(renderWashingCard).join('')}</div>`
+          : `<div class="empty compact">No washing pickup or delivery due today.</div>`}
+      </div>
+    </div>
+
+    <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Today's Tasks <span class="sec-count">${dueTasks.length}</span></div></div>
+    ${dueTasks.length ? `<div class="card-grid two-col">${dueTasks.map(renderTaskCard).join('')}</div>`
+      : `<div class="empty compact">All caught up on tasks for today.</div>`}
 
     <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="1" y="4" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v6h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> Ready &amp; Due (7 Days) <span class="sec-count">${readyOrDueOrders.length}</span></div></div>
     ${readyOrDueOrders.length ? `<div class="card-grid two-col">${readyOrDueOrders.map(renderOrderCard).join('')}</div>`
-      : `<div class="empty">No deliveries due in the next 7 days.</div>`}
+      : `<div class="empty compact">No deliveries due in the next 7 days.</div>`}
 
     ${overdueSameh.length ? `
       <div class="sec-head"><div class="sec-title">Overdue Sameh (Photoshop / Samples) <span class="sec-count">${overdueSameh.length}</span></div></div>
       <div class="card-grid two-col">${overdueSameh.map(renderOrderCard).join('')}</div>` : ''}
-
-    <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Today's Tasks <span class="sec-count">${dueTasks.length}</span></div></div>
-    ${dueTasks.length ? `<div class="card-grid two-col">${dueTasks.map(renderTaskCard).join('')}</div>`
-      : `<div class="empty">All caught up on tasks for today.</div>`}
   `;
 }
 
@@ -1944,42 +1974,94 @@ function reorderToggleBtnHtml() {
     + (STATE.reorderMode ? `<button class="btn-sm" onclick="resetCustomOrder('*')">Reset Order</button>` : '');
 }
 
+
+function dueCountdownBadgeHtml(dateStr, isDone) {
+  if (isDone || !dateStr) return '';
+  const d = daysBetween(STATE.today, String(dateStr).slice(0, 10));
+  if (d === null || isNaN(d)) return '';
+  if (d < 0) return `<span class="badge red">${Math.abs(d)}d overdue</span>`;
+  if (d === 0) return `<span class="badge gold">Today</span>`;
+  if (d === 1) return `<span class="badge amber">Tomorrow</span>`;
+  return `<span class="badge blue">In ${d}d</span>`;
+}
+function toggleShowCompleted() { STATE.showCompleted = !STATE.showCompleted; render(); }
+function setPipelineFilter(val) { STATE.pipelineFilter = val; render(); }
+function setPendingFilter(val) { STATE.pendingFilter = val; render(); }
+
 function renderSales() {
-  const sub = STATE.subTab.sales;
-  const confirmed = STATE.orders.filter(o => String(o.Category).toLowerCase().includes('order'));
-  const samples = STATE.orders.filter(o => !String(o.Category).toLowerCase().includes('order'));
-  const openTrials = STATE.tasks.filter(t => String(t.Category).toLowerCase().includes('trial'));
-  const otherTasks = STATE.tasks.filter(t => !String(t.Category).toLowerCase().includes('trial'));
+  const validSubs = ['homeTrials', 'orders', 'samples', 'washing', 'tasks', 'reserved'];
+  const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : 'homeTrials';
+
+  const allConfirmed = STATE.orders.filter(o => String(o.Category).toLowerCase().includes('order'));
+  const allSamples = STATE.orders.filter(o => !String(o.Category).toLowerCase().includes('order'));
+  const allHomeTrials = STATE.tasks.filter(t => String(t.Category).toLowerCase().includes('trial'));
+  const allTasks = STATE.tasks.filter(t => !String(t.Category).toLowerCase().includes('trial'));
+  const allWashing = STATE.washing || [];
+  const allReserved = STATE.trials || [];
+
+  const isOrderActive = o => getStageIndex(o.Stage) < 4;
+  const isTaskActive = t => t.Status !== 'Done';
+  const isWashActive = w => String(w.Factory_Status || '').toLowerCase() !== 'delivered';
+  const isResActive = r => !['sold', 'released'].includes(String(r.Status || '').toLowerCase());
+
+  const filt = (arr, fn) => STATE.showCompleted ? arr : arr.filter(fn);
+  const confirmed = filt(allConfirmed, isOrderActive);
+  const samples = filt(allSamples, isOrderActive);
+  const homeTrials = filt(allHomeTrials, isTaskActive);
+  const regularTasks = filt(allTasks, isTaskActive);
+  const washing = filt(allWashing, isWashActive);
+  const reserved = filt(allReserved, isResActive);
+
+  let hiddenCount = 0;
+  if (sub === 'homeTrials') hiddenCount = allHomeTrials.length - allHomeTrials.filter(isTaskActive).length;
+  else if (sub === 'orders') hiddenCount = allConfirmed.length - allConfirmed.filter(isOrderActive).length;
+  else if (sub === 'samples') hiddenCount = allSamples.length - allSamples.filter(isOrderActive).length;
+  else if (sub === 'washing') hiddenCount = allWashing.length - allWashing.filter(isWashActive).length;
+  else if (sub === 'tasks') hiddenCount = allTasks.length - allTasks.filter(isTaskActive).length;
+  else hiddenCount = allReserved.length - allReserved.filter(isResActive).length;
+
+  const ctrlBar = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <button class="f-chip ${STATE.showCompleted ? 'active' : ''}" onclick="toggleShowCompleted()">
+        ${STATE.showCompleted ? 'Showing All (Incl. Completed)' : ('Active Only' + (hiddenCount > 0 ? ' · +' + hiddenCount + ' archived' : ''))}
+      </button>
+      <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
+    </div>`;
 
   let body = '';
-  if (sub === 'orders') {
-    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_orders', confirmed, renderOrderCard, 'No confirmed orders yet.');
+  let smartAddBtn = '';
+  if (sub === 'homeTrials') {
+    smartAddBtn = `<button class="btn-sm gold" onclick="openTaskModal(null, 'Home Trial')">+ Home Trial</button>`;
+    body = ctrlBar + renderReorderableList('sales_hometrials', homeTrials, renderTaskCard, 'No active Home Trials.');
+  } else if (sub === 'orders') {
+    smartAddBtn = `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Confirmed Order</button>`;
+    body = ctrlBar + renderReorderableList('sales_orders', confirmed, renderOrderCard, 'No active confirmed orders.');
   } else if (sub === 'samples') {
-    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_samples', samples, renderOrderCard, 'No active samples or Photoshop requests.');
-  } else if (sub === 'trials') {
-    body = `<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>` + renderReorderableList('sales_trials', STATE.trials, renderTrialCard, 'No reserved rugs or trials logged.');
+    smartAddBtn = `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Sample / Photoshop</button>`;
+    body = ctrlBar + renderReorderableList('sales_samples', samples, renderOrderCard, 'No active samples or Photoshop requests.');
+  } else if (sub === 'washing') {
+    smartAddBtn = `<button class="btn-sm gold" onclick="openWashingModal(null)">+ Washing Rug</button>`;
+    body = ctrlBar + renderReorderableList('sales_washing', washing, renderWashingCard, 'No active washing or maintenance rugs.');
+  } else if (sub === 'tasks') {
+    smartAddBtn = `<button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>`;
+    body = ctrlBar + renderReorderableList('sales_tasks', regularTasks, renderTaskCard, 'No active tasks.');
   } else {
-    body = `
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>
-      <div class="sec-head"><div class="sec-title">Home Trials <span class="sec-count">${openTrials.length}</span></div></div>
-      ${renderReorderableList('sales_hometrials', openTrials, renderTaskCard, 'No Home Trials.')}
-      <div class="sec-head"><div class="sec-title">My Tasks <span class="sec-count">${otherTasks.length}</span></div></div>
-      ${renderReorderableList('sales_tasks', otherTasks, renderTaskCard, 'No tasks.')}
-    `;
+    smartAddBtn = `<button class="btn-sm gold" onclick="openTrialModal(null)">+ Reserve Rug</button>`;
+    body = ctrlBar + renderReorderableList('sales_reserved', reserved, renderTrialCard, 'No active reserved rugs.');
   }
 
   return `
     <div class="toolbar">
       <div class="pills">
+        <button class="pill ${sub==='homeTrials'?'active':''}" onclick="setSubTab('sales','homeTrials')">Home Trials (${homeTrials.length})</button>
         <button class="pill ${sub==='orders'?'active':''}" onclick="setSubTab('sales','orders')">Confirmed Orders (${confirmed.length})</button>
         <button class="pill ${sub==='samples'?'active':''}" onclick="setSubTab('sales','samples')">Samples (${samples.length})</button>
-        <button class="pill ${sub==='trials'?'active':''}" onclick="setSubTab('sales','trials')">Reserved &amp; Trials (${STATE.trials.length})</button>
-        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks &amp; Home Trials (${STATE.tasks.length})</button>
+        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Washing (${washing.length})</button>
+        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
+        <button class="pill ${sub==='reserved'?'active':''}" onclick="setSubTab('sales','reserved')">Reserved (${reserved.length})</button>
       </div>
       <div class="add-group">
-        <button class="btn-sm gold" onclick="openOrderModal(null)">+ Order / Sample</button>
-        <button class="btn-sm" onclick="openTrialModal(null)">+ Reserve Rug</button>
-        <button class="btn-sm dark" onclick="openTaskModal(null, 'Home Trial')">+ Home Trial</button>
+        ${smartAddBtn}
       </div>
     </div>
     ${body}
@@ -1987,24 +2069,33 @@ function renderSales() {
 }
 
 function renderInventory() {
-  const sub = STATE.subTab.inventory;
+  const sub = (STATE.subTab.inventory === 'catalogs') ? 'catalogs' : 'pipeline';
   const activeOrders = STATE.orders.filter(o => getStageIndex(o.Stage) < 4);
   const atSameh = activeOrders.filter(o => getStageIndex(o.Stage) <= 1);
   const atQalyub = activeOrders.filter(o => getStageIndex(o.Stage) === 2);
   const ready = activeOrders.filter(o => getStageIndex(o.Stage) === 3);
+  const pf = STATE.pipelineFilter || 'all';
 
   let body = '';
   if (sub === 'pipeline') {
+    const showSameh = pf === 'all' || pf === 'sameh';
+    const showQalyub = pf === 'all' || pf === 'qalyub';
+    const showReady = pf === 'all' || pf === 'ready';
     body = `
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">${reorderToggleBtnHtml()}</div>
-      <div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div></div>
-      ${renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.')}
-      <div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>
-      ${renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.')}
-      <div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>
-      ${renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.')}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button class="f-chip ${pf==='all'?'active':''}" onclick="setPipelineFilter('all')">All (${activeOrders.length})</button>
+          <button class="f-chip ${pf==='sameh'?'active':''}" onclick="setPipelineFilter('sameh')">Sameh (${atSameh.length})</button>
+          <button class="f-chip ${pf==='qalyub'?'active':''}" onclick="setPipelineFilter('qalyub')">Qalyub (${atQalyub.length})</button>
+          <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPipelineFilter('ready')">Ready (${ready.length})</button>
+        </div>
+        <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
+      </div>
+      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div></div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
+      ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.') : ''}
+      ${showReady ? `<div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.') : ''}
     `;
-  } else if (sub === 'catalogs') {
+  } else {
     const cp = getCatalogPdfs();
     const pdfCard = (p) => `
       <a class="pdf-row" target="_blank" href="${esc(p.url)}">
@@ -2034,55 +2125,16 @@ function renderInventory() {
       <div class="sec-head"><div class="sec-title">Monochrome Collection <span class="sec-count">${(cp.monochrome||[]).length}</span></div></div>
       <div class="card-grid two-col">${(cp.monochrome||[]).map(pdfCard).join('')}</div>
     `;
-  } else if (sub === 'stock') {
-    const cp = getCatalogPdfs();
-    const ht = (cp.handTufted && cp.handTufted[0]) || null;
-    const mc = (cp.monochrome && cp.monochrome[0]) || null;
-    const quickBar = `
-      <div class="card" style="margin-bottom:12px;padding:12px 14px;">
-        <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;">Catalog PDFs (Quick Open)</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button class="act-btn primary" style="flex:1;min-width:110px;" onclick="setSubTab('inventory','catalogs')">Updated Stock PDFs</button>
-          ${ht ? `<a class="act-btn" style="flex:1;min-width:110px;" target="_blank" href="${esc(ht.url)}">Hand Tufted PDF</a>` : ''}
-          ${mc ? `<a class="act-btn" style="flex:1;min-width:110px;" target="_blank" href="${esc(mc.url)}">Monochrome PDF</a>` : ''}
-        </div>
-      </div>`;
-    body = quickBar + (STATE.trials.length ? `<div class="card-grid two-col">${STATE.trials.map(renderTrialCard).join('')}</div>` : `<div class="empty">No reserved or stock-out rugs.</div>`);
-  } else if (sub === 'washing') {
-    body = STATE.washing.length ? `<div class="card-grid two-col">${STATE.washing.map(renderWashingCard).join('')}</div>` : `<div class="empty">No washing or maintenance rugs.</div>`;
-  } else {
-    body = STATE.accountability.length ? `
-      <div class="card-grid two-col">
-        ${STATE.accountability.slice().reverse().map(a => `
-          <div class="card">
-            <div class="card-top">
-              <div><div class="card-title">${esc(a.Client)}</div><div class="card-sub">${esc(a.Ref_ID)} · ${esc(a.Action)}</div></div>
-              <span class="badge blue">${esc(a.Party)} · ${esc(a.Actual_Days)}d</span>
-            </div>
-            <div class="meta-row">
-              <span>Started: <strong>${shortDate(a.Started_Date)}</strong></span>
-              <span>Completed: <strong>${shortDate(a.Completed_Date)}</strong></span>
-            </div>
-            ${a.Notes ? `<div class="card-sub">${esc(a.Notes)}</div>` : ''}
-            <div class="btn-grid">
-              <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Accountability_Log", ${a._row}, ${JSON.stringify(a.Client || a.Ref_ID || "Log Entry")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete Log</button>
-            </div>
-          </div>`).join('')}
-      </div>` : `<div class="empty">No accountability logs yet. Advancing stages auto-logs turnaround days here.</div>`;
   }
 
   return `
     <div class="toolbar">
       <div class="pills">
         <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('inventory','pipeline')">Factory Pipeline (${activeOrders.length})</button>
-        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('inventory','stock')">Reserved / Sold (${STATE.trials.length})</button>
         <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('inventory','catalogs')">Catalog PDFs</button>
-        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('inventory','washing')">Washing (${STATE.washing.length})</button>
-        <button class="pill ${sub==='log'?'active':''}" onclick="setSubTab('inventory','log')">SLA Log (${STATE.accountability.length})</button>
       </div>
       <div class="add-group">
-        <button class="btn-sm gold" onclick="openWashingModal(null)">+ Washing Rug</button>
-        <button class="btn-sm" onclick="openTrialModal(null)">+ Reserve Rug</button>
+        ${sub === 'pipeline' ? `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Order / Sample</button>` : ''}
       </div>
     </div>
     ${body}
@@ -2099,8 +2151,22 @@ function renderFinance() {
 
   let body = '';
   if (sub === 'pending') {
-    body = STATE.receivables.length ? `<div class="card-grid two-col">${STATE.receivables.map(renderReceivableCard).join('')}</div>`
-      : `<div class="empty">No open receivables.</div>`;
+    const pf = STATE.pendingFilter || 'all';
+    const isReadyWin = r => /ready|now|immediate|overdue|due/i.test(String(r.Inflow_Window || r.Category || ''));
+    const isNearWin = r => /near|2-4|week|soon/i.test(String(r.Inflow_Window || r.Category || ''));
+    const readyList = STATE.receivables.filter(isReadyWin);
+    const nearList = STATE.receivables.filter(r => !isReadyWin(r) && isNearWin(r));
+    const otherList = STATE.receivables.filter(r => !isReadyWin(r) && !isNearWin(r));
+    const shown = pf === 'ready' ? readyList : (pf === 'near' ? nearList : (pf === 'other' ? otherList : STATE.receivables));
+    const chips = `
+      <div class="filter-chips">
+        <button class="f-chip ${pf==='all'?'active':''}" onclick="setPendingFilter('all')">All (${STATE.receivables.length})</button>
+        <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPendingFilter('ready')">Ready Now (${readyList.length})</button>
+        <button class="f-chip ${pf==='near'?'active':''}" onclick="setPendingFilter('near')">Near-Term (${nearList.length})</button>
+        ${otherList.length ? `<button class="f-chip ${pf==='other'?'active':''}" onclick="setPendingFilter('other')">Other (${otherList.length})</button>` : ''}
+      </div>`;
+    body = chips + (shown.length ? `<div class="card-grid two-col">${shown.map(renderReceivableCard).join('')}</div>`
+      : `<div class="empty">No open receivables in this filter.</div>`);
   } else if (sub === 'closing') {
     body = STATE.closing.length ? `
       <div class="card-grid two-col">
@@ -2243,7 +2309,7 @@ function renderTaskCard(t) {
           <div class="card-title">${''}${esc(t.Title)}</div>
           <div class="card-sub">${esc(t.Category)} · Due: <strong>${shortDate(t.Due_Date) || 'No date'}</strong></div>
         </div>
-        <span class="badge ${isDone?'green':(isOverdue?'red':'gold')}">${isOverdue?'Overdue':esc(t.Status)}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${dueCountdownBadgeHtml(t.Due_Date, isDone)}<span class="badge ${isDone?'green':(isOverdue?'red':'gold')}">${isOverdue?'Overdue':esc(t.Status)}</span></div>
       </div>
       ${t.Notes ? `<div class="card-sub">${esc(t.Notes)}</div>` : ''}
       <div class="btn-grid">
@@ -2284,7 +2350,7 @@ function renderWashingCard(w) {
     <div class="card ${st==='Delivered'?'border-green':(st==='Ready for Delivery'?'border-amber':'border-gold')}">
       <div class="card-top">
         <div><div class="card-title">${esc(w.Client)}</div><div class="card-sub">${esc(w.Wash_ID)} · ${esc(w.Phone_Address)}</div></div>
-        <span class="badge ${st==='Delivered'?'green':'blue'}">${esc(st)}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${dueCountdownBadgeHtml(w.Delivery_Date || w.Pickup_Date, st === 'Delivered')}<span class="badge ${st==='Delivered'?'green':'blue'}">${esc(st)}</span></div>
       </div>
       <div class="card-sub" style="color:var(--ink);">${esc(w.Rugs_Detail)}</div>
       <div class="meta-row">
