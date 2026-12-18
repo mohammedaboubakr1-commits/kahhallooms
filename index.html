@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v17 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v19 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -991,9 +991,13 @@ let STATE = {
   today: new Date().toISOString().slice(0, 10),
   orders: [], receivables: [], closing: [], trials: [], washing: [],
   tasks: [], accountability: [], outflows: [],
+  activeYear: new Date().getFullYear(),
+  availableYears: [new Date().getFullYear()],
+  selectedYear: null,
   monthEnd: null,
   catalogPdfs: null,
   salesHistory2026: [],
+  stockChecker: { query: '', loading: false, items: [], error: '' },
   activeTab: 'today',
   showCompleted: false,
   pipelineFilter: 'all',
@@ -1151,6 +1155,8 @@ function saveDashCache() {
       tasks: STATE.tasks,
       accountability: STATE.accountability,
       outflows: STATE.outflows,
+      activeYear: STATE.activeYear,
+      availableYears: STATE.availableYears,
       monthEnd: STATE.monthEnd,
       catalogPdfs: STATE.catalogPdfs,
       salesHistory2026: STATE.salesHistory2026,
@@ -1278,12 +1284,26 @@ function applyData(data, skipCacheSave) {
   if (Array.isArray(data.tasks)) STATE.tasks = data.tasks;
   if (Array.isArray(data.accountability)) STATE.accountability = data.accountability;
   if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
+  if (data.activeYear) STATE.activeYear = Number(data.activeYear);
+  if (Array.isArray(data.availableYears) && data.availableYears.length) STATE.availableYears = data.availableYears.map(Number);
   if (data.monthEnd) STATE.monthEnd = data.monthEnd;
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
   updateSyncIndicator();
   if (!skipCacheSave) saveDashCache();
   render();
+}
+
+function defaultMonthLabel() {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[new Date().getMonth()] + ' ' + (STATE.activeYear || new Date().getFullYear());
+}
+
+function switchYear(yr) {
+  const y = Number(yr);
+  if (!y || y === STATE.activeYear) return;
+  STATE.selectedYear = y;
+  loadData(true);
 }
 
 async function loadData(showToast, silentBg) {
@@ -1296,7 +1316,7 @@ async function loadData(showToast, silentBg) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast })
+      body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast, year: STATE.selectedYear || undefined })
     });
     const data = await res.json();
     if (!silentBg) setLoading(false);
@@ -1470,7 +1490,7 @@ function onCrmSearch(val) {
     <div class="crm-dd-item" style="background:var(--gold-soft);" onclick='openDriveSearchModal(${JSON.stringify(val.trim())})'>
       <div>
         <div class="crm-dd-name" style="color:var(--gold-dark);"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Search "${esc(val.trim())}" in Google Drive</div>
-        <div class="crm-dd-meta">Abou Bakr / Sales (2024 · 2025 · 2026 folders, PDFs &amp; Quotations)</div>
+        <div class="crm-dd-meta">Abou Bakr / Sales (All Years — folders, PDFs &amp; Quotations)</div>
       </div>
       <span class="crm-dd-pill">Drive</span>
     </div>`;
@@ -1484,7 +1504,7 @@ function onCrmSearch(val) {
     const totalCount = c.orders.length + c.receivables.length + c.closing.length + c.trials.length + c.washing.length + c.history2026.length;
     const rem = c.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
     const parts = [];
-    if (c.history2026.length) parts.push(`${c.history2026.length} Rugs in 2026`);
+    if (c.history2026.length) parts.push(`${c.history2026.length} Rugs in ${STATE.activeYear}`);
     if (c.orders.length) parts.push(`${c.orders.length} Active Order`);
     if (c.trials.length) parts.push(`${c.trials.length} Trial/Res`);
     if (c.washing.length) parts.push(`${c.washing.length} Wash`);
@@ -1530,7 +1550,7 @@ function openClientProfile(clientName) {
 
   let html = `
     <div class="kpi-grid" style="margin-bottom:12px;">
-      <div class="kpi-card"><div class="kpi-label">2026 Rugs Sold</div><div class="kpi-val green">${hist.length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">${STATE.activeYear} Rugs Sold</div><div class="kpi-val green">${hist.length}</div></div>
       <div class="kpi-card"><div class="kpi-label">Active Orders</div><div class="kpi-val">${orders.length}</div></div>
       <div class="kpi-card"><div class="kpi-label">Pending Balance</div><div class="kpi-val ${totalRem>0?'red':''}">${fmtMoney(totalRem)}</div></div>
     </div>`;
@@ -1567,7 +1587,7 @@ function openClientProfile(clientName) {
   }
 
   if (hist.length) {
-    html += `<div class="sec-head"><div class="sec-title">2026 Purchase History (${hist.length} Rugs)</div></div>`;
+    html += `<div class="sec-head"><div class="sec-title">${STATE.activeYear} Purchase History (${hist.length} Rugs)</div></div>`;
     html += hist.map(h => `
       <div class="card border-green" style="margin-bottom:8px;">
         <div class="card-top">
@@ -1659,7 +1679,7 @@ async function fetchDriveFilesInto(containerId, query) {
 function openDriveSearchModal(query) {
   clearCrmSearch();
   openModal('Drive Search — ' + query, `
-    <div class="card-sub" style="margin-bottom:10px;">Searching inside <strong>Abou Bakr / Sales</strong> (Sales 2024, Sales 2025, Sales 2026 &amp; MKC)</div>
+    <div class="card-sub" style="margin-bottom:10px;">Searching inside <strong>Abou Bakr / Sales</strong> (All Years &amp; MKC)</div>
     <div id="driveSearchBox"></div>
   `);
   fetchDriveFilesInto('driveSearchBox', query);
@@ -1690,7 +1710,7 @@ function downloadWorkbook(sheetsArr, filename) {
 function exportAllMonthEnd() {
   const me = STATE.monthEnd;
   if (!me) return toast('Month-End data not synced yet');
-  const m = (me.monthLabel || 'Dec 2026').replace(/\s+/g, '_');
+  const m = (me.monthLabel || defaultMonthLabel()).replace(/\s+/g, '_');
   downloadWorkbook([
     { name: 'KL Sales', aoa: me.klSales || [] },
     { name: 'Kahhal Commission 2%', aoa: me.commissions || [] },
@@ -1703,7 +1723,7 @@ function exportAllMonthEnd() {
 function exportSingleReport(key) {
   const me = STATE.monthEnd;
   if (!me) return toast('Month-End data not synced yet');
-  const m = (me.monthLabel || 'Dec 2026').replace(/\s+/g, '_');
+  const m = (me.monthLabel || defaultMonthLabel()).replace(/\s+/g, '_');
   const map = {
     klSales:     { tab: 'KL Sales',          file: 'KL_Sales_' + m + '.xlsx',         aoa: me.klSales },
     commissions: { tab: 'Kahhal Com 2%',     file: 'Kahhal_Com_' + m + '.xlsx',       aoa: me.commissions },
@@ -2194,7 +2214,7 @@ function renderSales() {
 }
 
 function renderInventory() {
-  const sub = (STATE.subTab.inventory === 'catalogs') ? 'catalogs' : 'pipeline';
+  const sub = (['pipeline', 'stock', 'catalogs'].includes(STATE.subTab.inventory)) ? STATE.subTab.inventory : 'pipeline';
   const activeOrders = STATE.orders.filter(o => getStageIndex(o.Stage) < 4);
   const atSameh = activeOrders.filter(o => getStageIndex(o.Stage) <= 1);
   const atQalyub = activeOrders.filter(o => getStageIndex(o.Stage) === 2);
@@ -2220,6 +2240,8 @@ function renderInventory() {
       ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.') : ''}
       ${showReady ? `<div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.') : ''}
     `;
+  } else if (sub === 'stock') {
+    body = renderStockChecker();
   } else {
     const cp = getCatalogPdfs();
     const pdfCard = (p) => `
@@ -2256,6 +2278,7 @@ function renderInventory() {
     <div class="toolbar">
       <div class="pills">
         <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('inventory','pipeline')">Factory Pipeline (${activeOrders.length})</button>
+        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('inventory','stock')">Stock Checker</button>
         <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('inventory','catalogs')">Catalog PDFs</button>
       </div>
       <div class="add-group">
@@ -2270,8 +2293,8 @@ function renderFinance() {
   const sub = STATE.subTab.finance;
   const totalPending = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
   const totalClosed = STATE.closing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
-  const totalOutflows = STATE.outflows.reduce((s, o) => s + Number(o.Amount_EGP || 0), 0);
-  const me = STATE.monthEnd || { monthLabel: 'Dec 2026', summary: {}, waMessages: [] };
+  const totalOutflows = STATE.outflows.reduce((s, o) => s + (o.Is_Income ? 0 : Number(o.Amount_EGP || 0)), 0);
+  const me = STATE.monthEnd || { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
   const sm = me.summary || {};
 
   let body = '';
@@ -2373,26 +2396,34 @@ function renderFinance() {
       </div>
     `;
   } else {
-    body = STATE.outflows.length ? `
+    const activeTabLabel = (me.treasury && me.treasury.monthTab) ? `${me.treasury.monthTab} ${me.treasury.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
+    body = `
+      <div class="card border-gold" style="margin-bottom:12px;padding:12px 14px;">
+        <div class="card-top" style="margin-bottom:0;">
+          <div>
+            <div class="card-title" style="font-size:13.5px;">Live Synced with Master Financial System · ${esc(activeTabLabel)}</div>
+            <div class="card-sub">Every expense or cash movement logged here saves straight to the Master Sheet &amp; updates Cash in Safe immediately.</div>
+          </div>
+          <span class="badge green">Live</span>
+        </div>
+      </div>` + (STATE.outflows.length ? `
       <div class="card-grid two-col">
         ${STATE.outflows.map(o => `
-          <div class="card ${o.Status==='Paid'?'border-green':'border-amber'}">
+          <div class="card ${o.Is_Income ? 'border-green' : 'border-amber'}">
             <div class="card-top">
-              <div><div class="card-title">${esc(o.Payee)}</div><div class="card-sub">${esc(o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}</div></div>
-              <span class="badge ${o.Status==='Paid'?'green':'amber'}">${fmtMoney(o.Amount_EGP)} EGP</span>
+              <div style="min-width:0;flex:1;">
+                <div class="card-title">${esc(o.Payee || o.Category || 'Cash Movement')}</div>
+                <div class="card-sub">${esc(o.Category || o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}</div>
+              </div>
+              <span class="badge ${o.Is_Income ? 'green' : 'red'}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
             </div>
-            <div class="meta-row">
-              <span>Status: <strong>${esc(o.Status)}</strong></span>
-              ${o.Due_Date ? `<span>Due: <strong>${shortDate(o.Due_Date)}</strong></span>` : ''}
-            </div>
-            ${o.Notes ? `<div class="card-sub">${esc(o.Notes)}</div>` : ''}
+            ${typeof o.Running_EGP === 'number' ? `<div class="meta-row"><span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span></div>` : ''}
             <div class="btn-grid">
-              <button class="act-btn ${o.Status==='Paid'?'':'green'}" onclick="toggleOutflow(${o._row})">${o.Status==='Paid'?'Mark Pending':'<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Mark Paid'}</button>
               <button class="act-btn" onclick="openOutflowModal(${o._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-              <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Cash_Outflows", ${o._row}, ${JSON.stringify(o.Payee || "Expense")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+              <button class="act-btn danger" onclick='deleteMasterOutflow(${o._row}, ${JSON.stringify(o.Month_Tab || "")}, ${JSON.stringify(o.Payee || "Expense")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
             </div>
           </div>`).join('')}
-      </div>` : `<div class="empty">No expenses, bank transfers, or cheques logged yet.</div>`;
+      </div>` : `<div class="empty">No expenses or cash movements logged for this month yet.</div>`);
   }
 
   const tr = me.treasury || null;
@@ -2413,12 +2444,281 @@ function renderFinance() {
         <button class="pill ${sub==='outflows'?'active':''}" onclick="setSubTab('finance','outflows')">Expenses / Cheques (${STATE.outflows.length})</button>
       </div>
       <div class="add-group">
+        ${(STATE.availableYears && STATE.availableYears.length > 1)
+          ? `<select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid var(--border);font-weight:700;cursor:pointer;" onchange="switchYear(this.value)" title="Switch Financial Year">${STATE.availableYears.map(y => `<option value="${y}" ${y === STATE.activeYear ? 'selected' : ''}>Year ${y}</option>`).join('')}</select>`
+          : `<span class="badge gold" style="align-self:center;">${STATE.activeYear}</span>`}
         ${sub==='monthend'
           ? `<button class="btn-sm gold" onclick="exportAllMonthEnd()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Export .xlsx</button>`
           : `<button class="btn-sm gold" onclick="openReceivableModal(null)">+ Receivable</button><button class="btn-sm dark" onclick="openOutflowModal(null)">+ Expense / Cheque</button>`}
       </div>
     </div>
     ${body}
+  `;
+}
+
+/* ==================== LIVE STOCK & PRICE CHECKER ==================== */
+function scNormSku(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function scCheckLiveStatus(item) {
+  const norm = scNormSku(item.sku);
+  if (!norm) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
+
+  // 1. Check active Reserved / Home Trials in Command Center
+  const activeTrial = (STATE.trials || []).find(t => {
+    const st = String(t.Status || '').toLowerCase();
+    if (st === 'released' || st === 'returned' || st === 'done') return false;
+    return scNormSku(t.SKU_or_Branch).includes(norm) || norm.includes(scNormSku(t.SKU_or_Branch || '___'));
+  });
+  if (activeTrial) {
+    const st = String(activeTrial.Status || '').toLowerCase();
+    if (st === 'sold') {
+      return {
+        status: 'sold',
+        label: 'SOLD',
+        badge: 'red',
+        detail: `Sold to ${activeTrial.Client || 'Client'}${activeTrial.Date ? ' · ' + shortDate(activeTrial.Date) : ''}`
+      };
+    }
+    const isTrial = /client|trial/i.test(String(activeTrial.Category || ''));
+    return {
+      status: 'reserved',
+      label: isTrial ? 'In Home Trial' : 'Reserved',
+      badge: 'amber',
+      detail: `${activeTrial.Client || 'Client'}${activeTrial.Date ? ' · Since ' + shortDate(activeTrial.Date) : ''}`
+    };
+  }
+
+  // 2. Check active-year Sales History
+  const soldRec = (STATE.salesHistory2026 || []).find(s => scNormSku(s.Code) === norm);
+  if (soldRec) {
+    return {
+      status: 'sold',
+      label: 'SOLD',
+      badge: 'red',
+      detail: `Sold to ${soldRec.Client || 'Client'}${soldRec.Sale_Date ? ' · ' + shortDate(soldRec.Sale_Date) : ''}`
+    };
+  }
+
+  // 3. Check SOLD RUGS slide warning
+  if (item.soldWarning) {
+    return { status: 'sold', label: 'SOLD (Catalog)', badge: 'red', detail: 'Listed in SOLD RUGS archive' };
+  }
+
+  // 4. Available if found in catalog or variant master
+  if (item.catalogSource || item.description || item.catalogVatInclPrice > 0) {
+    return {
+      status: 'available',
+      label: 'Available in Stock',
+      badge: 'green',
+      detail: item.catalogSource ? `Catalog: ${item.catalogSource}` : 'Found in Product Variant Master'
+    };
+  }
+
+  return { status: 'notfound', label: 'Not Found', badge: '', detail: 'Double-check the SKU code' };
+}
+
+async function runStockCheck() {
+  const inp = document.getElementById('scSkuInput');
+  const raw = inp ? inp.value.trim() : (STATE.stockChecker.query || '').trim();
+  if (!raw) return toast('Enter one or more SKU codes first');
+  const skus = raw.split(/[\s,;\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 8);
+  if (!skus.length) return toast('Enter a valid SKU code');
+
+  STATE.stockChecker.query = raw;
+  STATE.stockChecker.loading = true;
+  STATE.stockChecker.error = '';
+  render();
+
+  try {
+    const res = await apiPost({ action: 'lookupStockSkus', skus });
+    STATE.stockChecker.loading = false;
+    if (!res || !res.ok) {
+      STATE.stockChecker.error = (res && res.error) || 'Could not look up SKU';
+      render();
+      return;
+    }
+    const newItems = res.items || [];
+    // Prepend new results, deduplicating by normalized SKU
+    const existing = (STATE.stockChecker.items || []).filter(old => !newItems.some(n => scNormSku(n.sku) === scNormSku(old.sku)));
+    STATE.stockChecker.items = [...newItems, ...existing].slice(0, 12);
+    render();
+  } catch (err) {
+    STATE.stockChecker.loading = false;
+    STATE.stockChecker.error = 'Connection error — please try again.';
+    render();
+  }
+}
+
+function scClearResults() {
+  STATE.stockChecker.items = [];
+  STATE.stockChecker.query = '';
+  STATE.stockChecker.error = '';
+  render();
+}
+
+function scAddToQuote(idx) {
+  const item = (STATE.stockChecker.items || [])[idx];
+  if (!item) return;
+  const qs = STATE.quoteStock;
+  const rate = Number(qs.exchangeRate || 1) || 1;
+  const baseEgp = Number(item.unitPrice || 0);
+  const priceInCur = qs.currency === 'EGP' ? baseEgp : (baseEgp ? Math.round((baseEgp / rate) * 100) / 100 : '');
+  const newRow = {
+    sku: item.sku || '',
+    qty: 1,
+    unitPrice: priceInCur,
+    unitPriceEgp: baseEgp || '',
+    description: item.description || '',
+    photoUrl: item.photoUrl || '',
+    photoThumbUrl: item.photoThumbUrl || '',
+    photoFileId: item.photoFileId || '',
+    photoFileName: item.photoFileName || '',
+    photoDriveUrl: item.photoDriveUrl || '',
+    catalogSource: item.catalogSource || '',
+    soldWarning: !!item.soldWarning
+  };
+  if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
+    qs.items[0] = newRow;
+  } else {
+    qs.items.push(newRow);
+  }
+  STATE.subTab.quotes = 'stock';
+  switchTab('quotes');
+  toast(`Added ${item.sku} to Stock Quotation`);
+}
+
+function scOpenPhoto(idx) {
+  const item = (STATE.stockChecker.items || [])[idx];
+  if (!item) return;
+  const src = item.photoUrl || item.photoThumbUrl || '';
+  if (!src && !item.photoFileId) return toast('No photo available for this SKU');
+  openModal(`Rug Photo — ${item.sku}`, `
+    <div style="text-align:center;">
+      ${src ? `<img id="scFullPhotoImg" src="${esc(src)}" style="max-width:100%;max-height:62vh;border-radius:12px;border:1px solid var(--border);object-fit:contain;" />` : '<div class="empty">Loading photo...</div>'}
+      <div class="card-sub" style="margin-top:8px;">${esc(item.description || '')}</div>
+      <div class="btn-grid" style="margin-top:12px;">
+        <button class="act-btn primary" onclick="scDownloadPhoto(${idx})">Download Full JPG</button>
+        ${item.photoDriveUrl ? `<a class="act-btn" target="_blank" href="${esc(item.photoDriveUrl)}">Open in Drive</a>` : ''}
+      </div>
+    </div>
+  `);
+  if (item.photoFileId) {
+    apiPost({ action: 'getFullRugPhoto', fileId: item.photoFileId }).then(r => {
+      const img = document.getElementById('scFullPhotoImg');
+      if (r && r.ok && r.dataUrl && img) img.src = r.dataUrl;
+    }).catch(() => {});
+  }
+}
+
+async function scDownloadPhoto(idx) {
+  const item = (STATE.stockChecker.items || [])[idx];
+  if (!item || !item.photoFileId) {
+    if (item && item.photoDriveUrl) window.open(item.photoDriveUrl, '_blank');
+    else toast('No photo file available');
+    return;
+  }
+  toast('Preparing full-res JPG...');
+  try {
+    const r = await apiPost({ action: 'getFullRugPhoto', fileId: item.photoFileId });
+    if (r && r.ok && r.dataUrl) {
+      const a = document.createElement('a');
+      a.href = r.dataUrl;
+      a.download = item.photoFileName || (item.sku + '.jpg');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('Downloaded ' + (item.photoFileName || item.sku + '.jpg'));
+    } else if (item.photoDriveUrl) {
+      window.open(item.photoDriveUrl, '_blank');
+    }
+  } catch (e) {
+    if (item.photoDriveUrl) window.open(item.photoDriveUrl, '_blank');
+  }
+}
+
+function scWhatsAppMsg(item) {
+  const lines = [
+    `KAHHAL LOOMS — Rug Details`,
+    `Code: ${item.sku}`
+  ];
+  if (item.description) lines.push(`Details: ${item.description}`);
+  if (item.catalogVatInclPrice > 0) {
+    lines.push(`Price: ${fmtMoney(item.catalogVatInclPrice)} EGP (VAT inclusive)`);
+  }
+  if (item.photoDriveUrl) lines.push(`Photo: ${item.photoDriveUrl}`);
+  return lines.join('\n');
+}
+
+function renderStockChecker() {
+  const sc = STATE.stockChecker || { query: '', loading: false, items: [], error: '' };
+  const cards = (sc.items || []).map((item, idx) => {
+    const st = scCheckLiveStatus(item);
+    const borderCls = st.status === 'available' ? 'border-green' : (st.status === 'reserved' ? 'border-amber' : (st.status === 'sold' ? 'border-red' : ''));
+    const vatPrice = Number(item.catalogVatInclPrice || 0);
+    const preVat = Number(item.unitPrice || 0);
+    const thumb = item.photoUrl || item.photoThumbUrl || '';
+    const waText = encodeURIComponent(scWhatsAppMsg(item));
+    return `
+      <div class="card ${borderCls}">
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div onclick="scOpenPhoto(${idx})" style="width:84px;height:104px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+            ${thumb
+              ? `<img src="${esc(thumb)}" style="width:100%;height:100%;object-fit:cover;" alt="${esc(item.sku)}" />`
+              : `<span style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">No Photo</span>`}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="card-top" style="margin-bottom:4px;">
+              <div class="card-title" style="font-size:15px;">${esc(item.sku)}</div>
+              <span class="badge ${st.badge}">${esc(st.label)}</span>
+            </div>
+            <div class="card-sub" style="margin-bottom:6px;line-height:1.45;">${esc(item.description || 'No description found in Product Variant Master')}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">${esc(st.detail)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;background:var(--surface-soft);padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
+              <div>
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Client Price (Inc. VAT)</div>
+                <div style="font-size:16px;font-weight:800;color:var(--ink);">${vatPrice > 0 ? fmtMoney(vatPrice) + ' EGP' : '—'}</div>
+              </div>
+              ${preVat > 0 ? `<div style="margin-left:auto;text-align:right;">
+                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Before VAT</div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--muted);">${fmtMoney(preVat)} EGP</div>
+              </div>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="btn-grid" style="margin-top:10px;">
+          <button class="act-btn primary" onclick='openTrialModal(null, ${JSON.stringify(item.sku)}, ${JSON.stringify(item.description || "")})'>Reserve / Trial</button>
+          <button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button>
+          <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}">WhatsApp Client</a>
+          <button class="act-btn" onclick="scDownloadPhoto(${idx})">Download JPG</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="card border-gold" style="margin-bottom:14px;">
+      <div class="card-top" style="margin-bottom:8px;">
+        <div>
+          <div class="card-title">Live Stock &amp; Price Checker</div>
+          <div class="card-sub">Enter 1 or more SKU codes (separated by comma or space) to check live availability, photo &amp; catalog price.</div>
+        </div>
+        ${sc.items.length ? `<button class="btn-sm" onclick="scClearResults()">Clear</button>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="scSkuInput" type="text" value="${esc(sc.query)}" placeholder="e.g. 2506-411-078 or 2411-121-135, 2605-811-003"
+          style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:14px;"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();runStockCheck();}" />
+        <button class="btn-sm gold" style="padding:10px 18px;font-size:13.5px;" onclick="runStockCheck()" ${sc.loading ? 'disabled' : ''}>
+          ${sc.loading ? 'Checking...' : 'Check Stock'}
+        </button>
+      </div>
+      ${sc.error ? `<div style="color:var(--red);font-size:12.5px;margin-top:8px;">${esc(sc.error)}</div>` : ''}
+    </div>
+    ${sc.items.length
+      ? `<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div></div><div class="card-grid two-col">${cards}</div>`
+      : `<div class="empty">Type any rug SKU above to see its live stock status, photo, size, and VAT-inclusive price in seconds.</div>`}
   `;
 }
 
@@ -2632,7 +2932,7 @@ function openKpiDetail(type) {
     }).join('');
     const hero = `
       <div class="card border-gold dark-hero" style="margin-bottom:12px;">
-        <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL TREASURY · ${esc(tr.monthTab || 'Current')} 2026</div>
+        <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL TREASURY · ${esc(tr.monthTab || 'Current')} ${tr.activeYear || STATE.activeYear}</div>
         <div style="font-size:26px;font-weight:800;margin-top:2px;color:#fff;">${fmtMoney(tr.balance)} <span style="font-size:14px;color:var(--gold);">EGP</span></div>
         <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">Last entry: ${shortDate(tr.lastDate) || '—'} · Live from Master Financial System</div>
       </div>
@@ -2640,7 +2940,7 @@ function openKpiDetail(type) {
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">${esc(tr.monthTab)} Opening</div><div class="kpi-val" style="font-size:15px;">${fmtMoney(tr.monthOpening)}</div></div>
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">${esc(tr.monthTab)} Cash In</div><div class="kpi-val green" style="font-size:15px;">+${fmtMoney(tr.monthIn)}</div></div>
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">${esc(tr.monthTab)} Cash Out</div><div class="kpi-val red" style="font-size:15px;">-${fmtMoney(tr.monthOut)}</div></div>
-        <div class="kpi-card" style="padding:12px;"><div class="kpi-label">Opening 2026</div><div class="kpi-val gold" style="font-size:15px;">${fmtMoney(tr.opening2026)}</div></div>
+        <div class="kpi-card" style="padding:12px;"><div class="kpi-label">Opening ${tr.activeYear || STATE.activeYear}</div><div class="kpi-val gold" style="font-size:15px;">${fmtMoney(tr.opening2026)}</div></div>
       </div>
       <div class="sec-head"><div class="sec-title">Recent Cash Movements <span class="sec-count">${(tr.recent || []).length}</span></div></div>`;
     openModal('Cash in Safe (Treasury)', hero + `<div class="card-grid">${recentRows || '<div class="empty">No recent entries.</div>'}</div>`);
@@ -2887,42 +3187,88 @@ function submitReceivable(row) {
   }, 'Receivable saved');
 }
 
+const MASTER_EXPENSE_CATS = [
+  'MISC', 'Transportation', 'Salaries', 'Over Time', 'Sales Commission',
+  'Electricity DTM', 'Electricity GEM', 'Orange KL', 'Vodafone Bill',
+  'Chilled Water DTM', 'DSL DTM', 'GEM Rent', 'DTM Rent',
+  'GEM Service Charge', 'GEM Marketing', 'DTM Maintenance', 'DTM Marketing',
+  'GEM Maintenance', 'V for Marketing', 'VAT KL', 'Design Royalty Paid',
+  'Client Income', 'Cheque Cashed to Safe', 'Internal Transfer (Excluded)', 'Other'
+];
+
 function openOutflowModal(row) {
-  const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Type: 'Expense', Status: 'Pending' };
-  openModal(row ? 'Edit Outflow' : 'New Expense / Transfer / Cheque', `
+  const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: '' };
+  const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
+  const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
+  openModal(row ? 'Edit Master Sheet Entry' : 'Log Expense / Cash Movement', `
     <div class="form-grid">
-      <div class="field-group"><label>Type</label><select id="o_type">${['Expense','Bank Transfer','Cheque'].map(t=>`<option ${o.Type===t?'selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="field-group"><label>Status</label><select id="o_status">${['Pending','Paid'].map(s=>`<option ${o.Status===s?'selected':''}>${s}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Payee / Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="Vendor, Factory, or Expense name" /></div>
-      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" type="number" value="${esc(o.Amount_EGP||'')}" /></div>
-      <div class="field-group"><label>Method</label><select id="o_method">${['Cash','Bank Transfer','Cheque','Instapay'].map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Direction</label><select id="o_dir">
+        <option value="expense" ${!o.Is_Income ? 'selected' : ''}>Expense (Cash Out)</option>
+        <option value="income" ${o.Is_Income ? 'selected' : ''}>Income (Cash In)</option>
+      </select></div>
+      <div class="field-group"><label>Payment Method</label><select id="o_method">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. مواصلات، بوفيه، كهرباء..." /></div>
+      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
       <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
-      <div class="field-group"><label>Due Date (for Cheques)</label><input id="o_due" type="date" value="${esc(o.Due_Date||'')}" /></div>
-      <div class="field-group full"><label>Notes</label><input id="o_notes" value="${esc(o.Notes||'')}" /></div>
     </div>
-    <button class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save</button>
+    <input type="hidden" id="o_mtab" value="${esc(o.Month_Tab || '')}" />
+    <button class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save to Master Sheet</button>
   `);
 }
-function submitOutflow(row) {
+
+async function submitOutflow(row) {
+  const dir = document.getElementById('o_dir').value;
   const data = {
-    Type: document.getElementById('o_type').value, Status: document.getElementById('o_status').value,
-    Payee: document.getElementById('o_payee').value.trim(), Amount_EGP: Number(document.getElementById('o_amt').value || 0),
-    Method: document.getElementById('o_method').value, Date: document.getElementById('o_date').value,
-    Due_Date: document.getElementById('o_due').value, Notes: document.getElementById('o_notes').value.trim()
+    Direction: dir,
+    Is_Income: dir === 'income',
+    Method: document.getElementById('o_method').value,
+    Category: document.getElementById('o_cat').value,
+    Payee: document.getElementById('o_payee').value.trim(),
+    Amount_EGP: Number(document.getElementById('o_amt').value || 0),
+    Date: document.getElementById('o_date').value || STATE.today,
+    Month_Tab: document.getElementById('o_mtab').value || ''
   };
+  if (!data.Payee || !data.Amount_EGP) return toast('Enter description & amount');
   closeModal();
-  apiPostFast({ action: 'saveOutflow', row, data }, 'outflows', () => {
-    if (row) {
-      const o = STATE.outflows.find(x => x._row === row);
-      if (o) Object.assign(o, data);
-    } else {
-      STATE.outflows.push(Object.assign({ _row: -Date.now() }, data));
-    }
-  }, 'Saved to Finance');
+  setLoading(true);
+  try {
+    const res = await apiPost({ action: 'saveOutflow', row, data, year: STATE.activeYear });
+    setLoading(false);
+    if (!res || !res.ok) return toast((res && res.error) || 'Save failed');
+    if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
+    if (res.monthEnd) STATE.monthEnd = res.monthEnd;
+    saveDashCache();
+    render();
+    toast(res.duplicateSkipped ? 'Already exists in Master Sheet (no duplicate added)' : 'Saved directly to Master Sheet & Safe updated');
+  } catch (e) {
+    setLoading(false);
+    toast('Connection failed — please retry');
+  }
 }
 
-function openTrialModal(row) {
-  const t = row ? STATE.trials.find(x => x._row === row) : { Date: STATE.today, Category: 'Reserved Rug', Status: 'Reserved' };
+async function deleteMasterOutflow(row, monthTab, label) {
+  if (!confirm(`Delete "${label}" from Master Financial System (${monthTab})?`)) return;
+  setLoading(true);
+  try {
+    const res = await apiPost({ action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear });
+    setLoading(false);
+    if (!res || !res.ok) return toast((res && res.error) || 'Delete failed');
+    if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
+    if (res.monthEnd) STATE.monthEnd = res.monthEnd;
+    saveDashCache();
+    render();
+    toast('Deleted from Master Sheet & Safe updated');
+  } catch (e) {
+    setLoading(false);
+    toast('Connection failed — please retry');
+  }
+}
+
+function openTrialModal(row, prefillSku, prefillDet) {
+  const t = row
+    ? STATE.trials.find(x => x._row === row)
+    : { Date: STATE.today, Category: 'Reserved Rug', Status: 'Reserved', SKU_or_Branch: prefillSku || '', Details: prefillDet || '' };
   openModal(row ? 'Edit Reserved / Trial' : 'Reserve Rug / Log Trial', `
     <div class="form-grid">
       <div class="field-group"><label>Category</label><select id="tr_cat">${['Reserved Rug','With Client','Scheduled Trial'].map(c=>`<option ${t.Category===c?'selected':''}>${c}</option>`).join('')}</select></div>
