@@ -5271,7 +5271,7 @@ let _lastSafeSnapBlob = null;
 let _lastSafeSnapFilename = 'KAHHAL_LOOMS_Safe_Snapshot.png';
 let _lastSafeSnapCaption = '';
 
-function openSafeSnapshotModal() {
+async function openSafeSnapshotModal() {
   const me = STATE.monthEnd || {};
   const tr = me.treasury || {};
   const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
@@ -5316,13 +5316,27 @@ function openSafeSnapshotModal() {
   ctx.fillStyle = '#C9A86A';
   ctx.fillRect(0, 132, W, 4);
 
-  ctx.fillStyle = '#F5D08A';
-  ctx.font = '700 32px Georgia, serif';
+  // Draw official KAHHAL LOOMS logo in top-left of banner (fallback to text)
+  let drewLogo = false;
+  const snapLogo = document.querySelector('.topbar img');
+  if (snapLogo && snapLogo.src) {
+    try {
+      const lImg = await _loadImageAsync(snapLogo.src);
+      const lh = 52;
+      const lw = Math.round((lImg.width / lImg.height) * lh);
+      ctx.drawImage(lImg, 44, 22, lw, lh);
+      drewLogo = true;
+    } catch (e) {}
+  }
   ctx.textAlign = 'left';
-  ctx.fillText('KAHHAL LOOMS', 44, 58);
+  if (!drewLogo) {
+    ctx.fillStyle = '#F5D08A';
+    ctx.font = '700 32px Georgia, serif';
+    ctx.fillText('KAHHAL LOOMS', 44, 58);
+  }
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
-  ctx.font = '500 22px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Monthly Safe & Expenses · ${monthLabel}`, 44, 96);
+  ctx.font = '500 21px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`Monthly Safe & Expenses · ${monthLabel}`, 44, drewLogo ? 104 : 96);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
