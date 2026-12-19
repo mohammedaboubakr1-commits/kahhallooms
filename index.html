@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v24 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v26 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1452,14 +1452,14 @@ const PROD_STAGES = [
 const SAMPLE_PS_STAGES = [
   { key: 'Requested', label: 'Requested', dateKey: 'Confirmed_Date' },
   { key: 'Photoshop Rcvd', label: 'Full PS', dateKey: 'Photoshop_Date' },
-  { key: 'Sample Drawing Rcvd', label: 'Sample Drw.', dateKey: 'Photoshop_Date' },
+  { key: 'Sample Drawing Rcvd', label: 'Sample Drw.', dateKey: 'Sample_Drawing_Date' },
   { key: 'Sent to Qalyub', label: 'Qalyub', dateKey: 'Qalyub_Date' },
   { key: 'Ready for Delivery', label: 'Showroom', dateKey: 'Ready_Date' },
   { key: 'Delivered', label: 'Delivered', dateKey: 'Delivered_Date' }
 ];
 const SAMPLE_ONLY_STAGES = [
   { key: 'Requested', label: 'Requested', dateKey: 'Confirmed_Date' },
-  { key: 'Sample Drawing Rcvd', label: 'Sample Drw.', dateKey: 'Photoshop_Date' },
+  { key: 'Sample Drawing Rcvd', label: 'Sample Drw.', dateKey: 'Sample_Drawing_Date' },
   { key: 'Sent to Qalyub', label: 'Qalyub', dateKey: 'Qalyub_Date' },
   { key: 'Ready for Delivery', label: 'Showroom', dateKey: 'Ready_Date' },
   { key: 'Delivered', label: 'Delivered', dateKey: 'Delivered_Date' }
@@ -2429,7 +2429,7 @@ function renderOrderCard(o) {
       const cls = idx < curStep ? 'done' : (idx === curStep ? (isDelivered ? 'done' : 'current') : '');
       const dt = o[st.dateKey] ? shortDate(o[st.dateKey]) : '';
       return `
-        <div class="step-item ${cls}">
+        <div class="step-item ${cls}" style="cursor:pointer;" title="Tap to set date" onclick="openStepDateModal(${o._row}, '${st.dateKey}', '${st.label}')">
           <div class="step-dot">${idx < curStep || (isDelivered && idx === 2) ? '✓' : (idx + 1)}</div>
           <div class="step-lbl">${st.label}</div>
           <div class="step-date">${dt}</div>
@@ -2444,9 +2444,10 @@ function renderOrderCard(o) {
     else if (stageIdx === 1) curStep = stLower.includes('sample drawing') ? 2 : 1;
     stepperHtml = SAMPLE_PS_STAGES.map((st, idx) => {
       const cls = idx < curStep ? 'done' : (idx === curStep ? (isDelivered ? 'done' : 'current') : '');
-      const dt = (idx === 2 && curStep < 2) ? '' : (o[st.dateKey] ? shortDate(o[st.dateKey]) : '');
+      const rawDt = o[st.dateKey] || '';
+      const dt = rawDt ? shortDate(rawDt) : '';
       return `
-        <div class="step-item ${cls}">
+        <div class="step-item ${cls}" style="cursor:pointer;" title="Tap to set date" onclick="openStepDateModal(${o._row}, '${st.dateKey}', '${st.label}')">
           <div class="step-dot">${idx < curStep || (isDelivered && idx === 5) ? '✓' : (idx + 1)}</div>
           <div class="step-lbl">${st.label}</div>
           <div class="step-date">${dt}</div>
@@ -2456,9 +2457,10 @@ function renderOrderCard(o) {
     const stages = isSample ? SAMPLE_ONLY_STAGES : PROD_STAGES;
     stepperHtml = stages.map((st, idx) => {
       const cls = idx < stageIdx ? 'done' : (idx === stageIdx ? (isDelivered ? 'done' : 'current') : '');
-      const dt = o[st.dateKey] ? shortDate(o[st.dateKey]) : '';
+      const rawDt = o[st.dateKey] || (isSample && st.dateKey === 'Sample_Drawing_Date' ? o.Photoshop_Date : '');
+      const dt = rawDt ? shortDate(rawDt) : '';
       return `
-        <div class="step-item ${cls}">
+        <div class="step-item ${cls}" style="cursor:pointer;" title="Tap to set date" onclick="openStepDateModal(${o._row}, '${st.dateKey}', '${st.label}')">
           <div class="step-dot">${idx < stageIdx || (isDelivered && idx === 4) ? '✓' : (idx + 1)}</div>
           <div class="step-lbl">${st.label}</div>
           <div class="step-date">${dt}</div>
@@ -3805,7 +3807,8 @@ function advanceStage(row, stage) {
     if (!o) return;
     o.Stage = stage;
     const today = STATE.today || new Date().toISOString().slice(0, 10);
-    if (stage === 'Photoshop Rcvd' || stage === 'Sample Drawing Rcvd') { o.Photoshop_Date = o.Photoshop_Date || today; o.Priority = 'Yellow'; o.Overdue_Days = 0; }
+    if (stage === 'Sample Drawing Rcvd') { o.Sample_Drawing_Date = today; o.Priority = 'Yellow'; o.Overdue_Days = 0; }
+    else if (stage === 'Photoshop Rcvd') { o.Photoshop_Date = today; o.Priority = 'Yellow'; o.Overdue_Days = 0; }
     else if (stage === 'Sent to Qalyub') { o.Qalyub_Date = today; o.Priority = 'Green'; o.Overdue_Days = 0; }
     else if (stage === 'Ready for Delivery') { o.Ready_Date = today; o.Priority = 'Bell'; }
     else if (stage === 'Delivered') { o.Delivered_Date = today; o.Priority = 'Done'; o.Overdue_Days = 0; }
@@ -4016,7 +4019,7 @@ function openKpiDetail(type) {
               ${o.Status_Detail ? `<div class="card-sub">${esc(o.Status_Detail)}</div>` : ''}
               <div class="btn-grid">
                 <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${wa}">${WA_SVG} WhatsApp Sameh</a>
-                <button class="act-btn primary" onclick="advanceStage(${o._row}, '${nxt.stage}'); closeModal();">${esc(nxt.label)}</button>
+                <button class="act-btn primary" onclick="advanceStage(${o._row}, '${nxt.stage}'); closeModal();">${nxt.label}</button>
               </div>
             </div>`;
         }).join('')
@@ -4169,6 +4172,12 @@ function openOrderModal(row) {
       <div class="field-group"><label id="f_conf_lbl">${isOrd ? 'Confirmed Date' : 'Request Date'}</label><input id="f_conf" type="date" value="${esc(o.Confirmed_Date||STATE.today)}" /></div>
       <div class="field-group"><label>Rugs Count</label><input id="f_rugs" type="number" value="${esc(o.Rugs||1)}" /></div>
       <div class="field-group"><label>Expected Delivery</label><input id="f_exp" type="date" value="${esc(o.Expected_Delivery||'')}" /></div>
+      <div class="field-group full" style="margin-top:4px;padding-top:10px;border-top:1px solid var(--border);"><label style="color:var(--ink);font-size:12.5px;">Step Dates (Optional — shown under each step)</label></div>
+      <div class="field-group"><label>Full PS / Prod. Drw.</label><input id="f_ps_date" type="date" value="${esc(String(o.Photoshop_Date||'').slice(0,10))}" /></div>
+      <div class="field-group"><label>Sample Drw.</label><input id="f_smp_date" type="date" value="${esc(String(o.Sample_Drawing_Date||'').slice(0,10))}" /></div>
+      <div class="field-group"><label>Sent to Qalyub</label><input id="f_qalyub_date" type="date" value="${esc(String(o.Qalyub_Date||'').slice(0,10))}" /></div>
+      <div class="field-group"><label>Showroom / Ready</label><input id="f_ready_date" type="date" value="${esc(String(o.Ready_Date||'').slice(0,10))}" /></div>
+      <div class="field-group full"><label>Delivered / Sent Client</label><input id="f_deliv_date" type="date" value="${esc(String(o.Delivered_Date||'').slice(0,10))}" /></div>
       <div class="field-group full"><label>Specs</label><textarea id="f_specs" rows="2">${esc(o.Specs||'')}</textarea></div>
       <div class="field-group full"><label>Status Detail</label><textarea id="f_detail" rows="2">${esc(o.Status_Detail||'')}</textarea></div>
     </div>
@@ -4183,7 +4192,13 @@ function submitOrder(row) {
     Category: document.getElementById('f_cat').value,
     Client: document.getElementById('f_client').value.trim(), Stage: document.getElementById('f_stage').value,
     Confirmed_Date: document.getElementById('f_conf').value, Rugs: Math.max(1, Number(document.getElementById('f_rugs').value || 1)),
-    Expected_Delivery: document.getElementById('f_exp').value, Specs: document.getElementById('f_specs').value.trim(),
+    Expected_Delivery: document.getElementById('f_exp').value,
+    Photoshop_Date: document.getElementById('f_ps_date').value,
+    Sample_Drawing_Date: document.getElementById('f_smp_date').value,
+    Qalyub_Date: document.getElementById('f_qalyub_date').value,
+    Ready_Date: document.getElementById('f_ready_date').value,
+    Delivered_Date: document.getElementById('f_deliv_date').value,
+    Specs: document.getElementById('f_specs').value.trim(),
     Status_Detail: document.getElementById('f_detail').value.trim()
   };
   if (!data.Client) return toast('Enter client name');
@@ -4198,6 +4213,36 @@ function submitOrder(row) {
   }, 'Order saved');
 }
 
+
+
+function openStepDateModal(row, dateKey, stepLabel) {
+  const o = STATE.orders.find(x => x._row === row);
+  if (!o) return;
+  const curVal = String(o[dateKey] || '').slice(0, 10);
+  openModal('Step Date — ' + stepLabel, `
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+      <strong>${esc(o.Client || '')}</strong> · ${esc(o.ID || '')}
+    </div>
+    <div class="field-group">
+      <label>${esc(stepLabel)} Date</label>
+      <input id="sd_val" type="date" value="${esc(curVal || STATE.today || '')}" />
+    </div>
+    <div class="btn-grid" style="margin-top:12px;">
+      <button class="act-btn primary" onclick="saveStepDate(${row}, '${dateKey}', false)">Save Date</button>
+      <button class="act-btn" onclick="saveStepDate(${row}, '${dateKey}', true)">Clear Date</button>
+    </div>
+  `);
+}
+function saveStepDate(row, dateKey, clearIt) {
+  const o = STATE.orders.find(x => x._row === row);
+  if (!o) return;
+  const newVal = clearIt ? '' : ((document.getElementById('sd_val') || {}).value || '');
+  const data = { ID: o.ID || '', [dateKey]: newVal };
+  closeModal();
+  apiPostFast({ action: 'saveOrder', row, id: o.ID || '', data }, 'orders', () => {
+    o[dateKey] = newVal;
+  }, clearIt ? 'Step date cleared' : 'Step date saved');
+}
 
 function openConvertToOrderModal(row) {
   const s = STATE.orders.find(x => x._row === row);
