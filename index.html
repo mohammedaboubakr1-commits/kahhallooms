@@ -4859,12 +4859,16 @@ function openSafeSnapshotModal() {
   const me = STATE.monthEnd || {};
   const tr = me.treasury || {};
   const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
-  // Filter ONLY filled rows (zero empty rows)
-  const rows = (STATE.outflows || []).filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0));
-  const totalIn = rows.reduce((s, o) => s + (o.Is_Income ? Number(o.Amount_EGP || 0) : 0), 0);
-  const totalOut = rows.reduce((s, o) => s + (!o.Is_Income ? Number(o.Amount_EGP || 0) : 0), 0);
-  const closingBal = typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0);
-  const openingBal = typeof tr.openingBalance === 'number' ? Number(tr.openingBalance) : (closingBal - totalIn + totalOut);
+  // Filter ONLY filled rows (zero empty rows) & sort chronologically from start of month (top) to latest (bottom)
+  const rows = (STATE.outflows || [])
+    .filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0))
+    .slice()
+    .sort((a, b) => (Number(a._row || 0) - Number(b._row || 0)));
+  const isCashMove = o => /cash/i.test(String(o.Method || ''));
+  const totalIn = typeof tr.monthIn === 'number' ? Number(tr.monthIn) : rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0);
+  const totalOut = typeof tr.monthOut === 'number' ? Number(tr.monthOut) : rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0);
+  const closingBal = typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0));
+  const openingBal = typeof tr.monthOpening === 'number' ? Number(tr.monthOpening) : (closingBal - totalIn + totalOut);
 
   const W = 1080;
   const headerH = 270;
