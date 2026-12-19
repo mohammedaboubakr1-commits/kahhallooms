@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v21 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v23 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -44,6 +44,7 @@
       font-family: 'Inter', 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px; line-height: 1.45;
       min-height: 100vh;
+      min-height: 100dvh;
     }
 
     button, input, select, textarea { font-family: inherit; font-size: 14px; }
@@ -1187,8 +1188,14 @@ body {
 .stepper.steps-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 .stepper.steps-6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 2px !important; padding: 10px 4px !important; }
 .stepper.steps-6 .step-dot { width: 20px !important; height: 20px !important; font-size: 10px !important; }
-.stepper.steps-6 .step-lbl { font-size: 8.5px !important; line-height: 1.15 !important; }
-.stepper.steps-6 .step-date { font-size: 8px !important; }
+.stepper.steps-6 .step-lbl { font-size: 9px !important; line-height: 1.15 !important; letter-spacing: -0.2px; }
+.stepper.steps-6 .step-date { font-size: 8.5px !important; }
+@media (max-width: 420px) {
+  .stepper.steps-6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; row-gap: 8px !important; column-gap: 4px !important; padding: 10px 6px !important; }
+  .stepper.steps-6 .step-dot { width: 22px !important; height: 22px !important; font-size: 10.5px !important; }
+  .stepper.steps-6 .step-lbl { font-size: 10px !important; letter-spacing: 0 !important; }
+  .stepper.steps-6 .step-date { font-size: 9px !important; }
+}
 .act-btn.primary {
   background: rgba(28, 25, 23, 0.80) !important;
   color: #FFFFFF !important;
@@ -1554,7 +1561,7 @@ function computeExpectedDelivery(order) {
     return isSample ? addBusinessDaysExclSunday(order.Qalyub_Date, 7) : addDaysIso(order.Qalyub_Date, 50);
   }
   if (order.Confirmed_Date) {
-    if (isPhotoshop) return addBusinessDaysExclSunday(order.Confirmed_Date, 3);
+    if (isPhotoshop) return addBusinessDaysExclSunday(order.Confirmed_Date, 2);
     if (isSample) return addBusinessDaysExclSunday(order.Confirmed_Date, 7);
     return addDaysIso(order.Confirmed_Date, 54);
   }
@@ -1641,6 +1648,7 @@ function saveDashCache() {
       monthEnd: STATE.monthEnd,
       catalogPdfs: STATE.catalogPdfs,
       salesHistory2026: STATE.salesHistory2026,
+      clientVisits: STATE.clientVisits,
       ts: Date.now()
     };
     localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
@@ -2445,7 +2453,7 @@ function renderOrderCard(o) {
 
   const menuItems = [
     { act: 'editOrder', row: o._row, label: '✏️ Edit' },
-    ...(flow !== 'order' ? [{ act: 'convertToOrder', row: o._row, label: '🔄 Convert to PO (PO)' }] : []),
+    ...(flow !== 'order' ? [{ act: 'convertToOrder', row: o._row, label: '🔄 Convert to PO' }] : []),
     { act: 'clientProfile', name: o.Client || '', label: '👤 Client 360' },
     { act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }
   ];
@@ -2578,6 +2586,25 @@ document.addEventListener('click', (e) => {
   document.querySelectorAll('.card-menu-pop.open').forEach(p => p.classList.remove('open'));
 });
 
+function isOrderOverdueSameh(o) {
+  if (!o) return false;
+  const idx = getStageIndex(o.Stage);
+  const flow = getOrderFlow(o.Category);
+  // Waiting Sameh (idx 0) or Sample+PS waiting Sample Drawing (idx 1)
+  if (flow === 'sample_ps') { if (idx > 1) return false; }
+  else { if (idx !== 0) return false; }
+  // Exclude CL monochrome samples (no Sameh photoshop/drawing needed)
+  if (/\bCL\d*\b/i.test(`${o.ID||''} ${o.Client||''} ${o.Specs||''} ${o.Status_Detail||''}`)) return false;
+  if (String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red') return true;
+  if (o.Confirmed_Date && STATE.today) {
+    const sla = flow === 'order' ? 3 : 2;
+    const due = addBusinessDaysExclSunday(String(o.Confirmed_Date).slice(0, 10), sla);
+    const over = daysBetween(due, STATE.today);
+    if (over !== null && over > 0) return true;
+  }
+  return false;
+}
+
 function renderToday() {
   const today = STATE.today;
   const activeWashing = sortChronoTodayFirst(
@@ -2622,11 +2649,7 @@ function renderToday() {
     o => computeExpectedDelivery(o)
   );
 
-  const overdueSameh = STATE.orders.filter(o => {
-    const idx = getStageIndex(o.Stage);
-    if (idx !== 0) return false;
-    return String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red';
-  });
+  const overdueSameh = STATE.orders.filter(isOrderOverdueSameh);
 
   const totalRem = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
   const trialsCount = activeTrialRecords.length + homeTrialsTasks.length;
@@ -2752,7 +2775,7 @@ function formatArchiveSource_(src) {
     Tasks: 'Tasks',
     Cash_Receivables: 'Pending Payments',
     Trials_Reserved: 'Trials & Reserved',
-    Washing_Rugs: 'Washing Rugs'
+    Washing_Rugs: 'Cleaning & Maintenance'
   };
   return map[src] || src;
 }
@@ -3677,7 +3700,7 @@ function renderWashingCard(w) {
     return `<div class="ws-step ${cls}"><div class="ws-dot">${i < stepIdx || (stepIdx === 3 && i === 3) ? '✓' : (i + 1)}</div>${shortLbl}</div>`;
   }).join('');
   const prioDate = getWashPriorityDate_(w);
-  const waMsg = encodeURIComponent(`Hello ${w.Client}, updating you regarding your rug washing order (${w.Rugs_Detail || w.Wash_ID}) with KAHHAL LOOMS.`);
+  const waMsg = encodeURIComponent(`Hello ${w.Client}, updating you regarding your rug cleaning & maintenance order (${w.Rugs_Detail || w.Wash_ID}) with KAHHAL LOOMS.`);
 
   return `
     <div class="card ${st==='Delivered'?'border-green':(st==='Delivery Scheduled'?'border-amber':'border-gold')}">
@@ -3782,7 +3805,7 @@ function setWashingStatus(row, status) {
       if (deliveryDate) w.Delivery_Date = deliveryDate;
       else if (status === 'Delivered' && !w.Delivery_Date) w.Delivery_Date = STATE.today || new Date().toISOString().slice(0, 10);
     }
-  }, 'Washing → ' + status);
+  }, 'Cleaning → ' + status);
 }
 
 
@@ -3935,19 +3958,21 @@ function openKpiDetail(type) {
       : `<div class="empty">No orders ready or due in the next 7 days.</div>`;
     openModal('Ready & Due Within 7 Days (' + items.length + ')', `<div class="card-grid">${body}</div>`);
   } else if (type === 'sameh') {
-    const items = STATE.orders.filter(o => {
-      const idx = getStageIndex(o.Stage);
-      if (idx !== 0) return false;
-      return String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red';
-    });
+    const items = STATE.orders.filter(isOrderOverdueSameh);
     const body = items.length
       ? items.map(o => {
           const wa = encodeURIComponent(o.WhatsApp_Draft || `Following up on ${o.ID} (${o.Client}).`);
+          const nxt = getNextStage(o) || { stage: 'Photoshop Rcvd', label: 'Photoshop Rcvd' };
+          const flow = getOrderFlow(o.Category);
+          const sla = flow === 'order' ? 3 : 2;
+          const due = o.Confirmed_Date ? addBusinessDaysExclSunday(String(o.Confirmed_Date).slice(0, 10), sla) : '';
+          const calcOver = due && STATE.today ? Math.max(0, daysBetween(due, STATE.today) || 0) : 0;
+          const overDays = Math.max(Number(o.Overdue_Days || 0), calcOver);
           return `
             <div class="card border-red" style="margin-bottom:8px;">
               <div class="card-top">
                 <div><div class="card-title">${esc(o.Client)}</div><div class="card-sub">${esc(o.ID)} · ${esc(o.Category)}</div></div>
-                <span class="badge red">${esc(o.Overdue_Days || 0)}d overdue</span>
+                <span class="badge red">${esc(overDays)}d overdue</span>
               </div>
               <div class="meta-row">
                 <span>Confirmed: <strong>${shortDate(o.Confirmed_Date) || '—'}</strong></span>
@@ -3955,8 +3980,8 @@ function openKpiDetail(type) {
               </div>
               ${o.Status_Detail ? `<div class="card-sub">${esc(o.Status_Detail)}</div>` : ''}
               <div class="btn-grid">
-                <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${wa}">WhatsApp Sameh</a>
-                <button class="act-btn primary" onclick="advanceStage(${o._row}, 'Photoshop Rcvd'); closeModal();">Photoshop Rcvd</button>
+                <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${wa}">${WA_SVG} WhatsApp Sameh</a>
+                <button class="act-btn primary" onclick="advanceStage(${o._row}, '${nxt.stage}'); closeModal();">${esc(nxt.label)}</button>
               </div>
             </div>`;
         }).join('')
@@ -4194,7 +4219,7 @@ function openTaskModal(row, defaultCat) {
   openModal(row ? 'Edit Task' : (defaultCat === 'Home Trial' ? 'New Home Trial' : 'New Task'), `
     <div class="form-grid">
       <div class="field-group full"><label>Title / Client</label><input id="t_title" value="${esc(t.Title||'')}" placeholder="Client name — details" /></div>
-      <div class="field-group"><label>Category</label><select id="t_cat">${['Home Trial','Follow-up','Showroom','Finance','Washing'].map(c=>`<option ${t.Category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Category</label><select id="t_cat">${['Home Trial','Follow-up','Showroom','Finance','Cleaning & Maintenance'].map(c=>`<option ${(t.Category===c||(c==='Cleaning & Maintenance'&&t.Category==='Washing'))?'selected':''}>${c}</option>`).join('')}</select></div>
       <div class="field-group"><label>Due Date</label><input id="t_due" type="date" value="${esc(t.Due_Date||'')}" /></div>
       <div class="field-group full"><label>Notes</label><textarea id="t_notes" rows="3">${esc(t.Notes||'')}</textarea></div>
     </div>
@@ -4230,8 +4255,12 @@ function openPaymentModal(row) {
     <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong>${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
     <div class="form-grid">
       <div class="field-group"><label>Amount Paid (EGP)</label><input id="p_amt" type="number" placeholder="e.g. 50000" /></div>
-      <div class="field-group"><label>Method</label><select id="p_method"><option>Bank Transfer</option><option>Instapay</option><option>Cash</option><option>Card</option><option>Cheque</option></select></div>
+      <div class="field-group"><label>Method</label><select id="p_method" onchange="const w=document.getElementById('p_safe_wrap');if(w)w.style.display=this.value==='Cash'?'flex':'none';"><option>Bank Transfer</option><option>Instapay</option><option>Cash</option><option>Card</option><option>Cheque</option></select></div>
       <div class="field-group full"><label>Note (Optional)</label><input id="p_note" placeholder="Reference or receipt note" /></div>
+      <label id="p_safe_wrap" class="field-group full" style="display:none;flex-direction:row;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--ink);cursor:pointer;padding:8px 10px;border-radius:12px;background:rgba(197,160,89,0.08);border:1px solid rgba(197,160,89,0.25);">
+        <input type="checkbox" id="p_post_safe" checked style="width:18px;height:18px;padding:0;margin:2px 0 0 0;border-radius:4px !important;flex-shrink:0;accent-color:var(--gold);" />
+        <span><strong>Also log Cash In to Master Financial System Safe</strong><span style="display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px;">Only check if cash was placed directly in the Showroom Safe</span></span>
+      </label>
     </div>
     <button class="btn-primary btn-gold" onclick="submitPayment(${row})">Save Payment (Live Sync)</button>
   `);
@@ -4246,15 +4275,16 @@ function submitPayment(row) {
   }
   const method = document.getElementById('p_method').value;
   const note = document.getElementById('p_note').value.trim();
+  const postToSafe = method === 'Cash' && !!(document.getElementById('p_post_safe') && document.getElementById('p_post_safe').checked);
   const requestId = 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   closeModal();
-  apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId }, 'receivables', () => {
+  apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId, postToSafe }, 'receivables', () => {
     if (r) {
       r.Paid_EGP = +(Number(r.Paid_EGP || 0) + amount).toFixed(2);
-      r.Remaining_EGP = Math.max(0, +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2));
+      r.Remaining_EGP = +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2);
       r.Notes = ((r.Notes || '') + ' | Paid ' + amount.toLocaleString() + ' (' + method + ')').trim();
     }
-  }, 'Payment recorded');
+  }, postToSafe ? 'Payment recorded & posted to Safe' : 'Payment recorded');
 }
 
 function openReceivableModal(row) {
@@ -4303,7 +4333,9 @@ const MASTER_EXPENSE_CATS = [
   'Client Income', 'Cheque Cashed to Safe', 'Internal Transfer (Excluded)', 'Other'
 ];
 
+let _pendingOutflowPhoto = '';
 function openOutflowModal(row) {
+  _pendingOutflowPhoto = '';
   const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: '' };
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
@@ -4343,9 +4375,11 @@ async function submitOutflow(row) {
     Payee: document.getElementById('o_payee').value.trim(),
     Amount_EGP: Number(document.getElementById('o_amt').value || 0),
     Date: document.getElementById('o_date').value || STATE.today,
-    Month_Tab: document.getElementById('o_mtab').value || ''
+    Month_Tab: document.getElementById('o_mtab').value || '',
+    Photo_Base64: _pendingOutflowPhoto || ''
   };
   if (!data.Payee || !(data.Amount_EGP > 0)) return toast('Enter description & a positive amount');
+  _pendingOutflowPhoto = '';
   closeModal();
   setLoading(true);
   try {
@@ -4356,26 +4390,29 @@ async function submitOutflow(row) {
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     saveDashCache();
     render();
+    const photoTag = res.receiptUrl ? ' + Receipt saved to Drive' : '';
     if (res.duplicateSkipped) {
       toast('Already exists in Master Sheet (no duplicate added)');
+    } else if (res.legacySyncNote) {
+      toast(res.legacySyncNote + photoTag);
     } else if (res.mirrorStatus) {
       const ms = res.mirrorStatus;
       const warns = [];
       if (ms.expenses && ms.expenses.attempted && !ms.expenses.ok) warns.push('expenses: ' + ms.expenses.error);
       if (ms.monthlyPayment && ms.monthlyPayment.attempted && !ms.monthlyPayment.ok) warns.push('Monthly Payment: ' + ms.monthlyPayment.error);
       if (warns.length) {
-        toast('Saved to Master Sheet — ⚠️ Sync warning: ' + warns.join(' | '));
+        toast('Saved to Master Sheet' + photoTag + ' — ⚠️ Sync warning: ' + warns.join(' | '));
       } else if (ms.synced && ms.synced.length) {
-        toast('Saved to Master Sheet + ' + ms.synced.join(' & ') + ' ✓');
+        toast('Saved to Master Sheet + ' + ms.synced.join(' & ') + photoTag + ' ✓');
       } else {
-        toast('Saved to Master Sheet & Safe updated ✓');
+        toast('Saved to Master Sheet & Safe updated' + photoTag + ' ✓');
       }
     } else {
-      toast('Saved directly to Master Sheet & Safe updated');
+      toast('Saved directly to Master Sheet & Safe updated' + photoTag);
     }
   } catch (e) {
     setLoading(false);
-    toast('Connection failed — please retry');
+    // apiPost already displays error toast
   }
 }
 
@@ -4391,10 +4428,10 @@ async function deleteMasterOutflow(row, monthTab, label) {
     saveDashCache();
     render();
     const arcId = res.archiveId || '';
-    toast('Archived from Master Sheet & Safe updated', arcId ? () => restoreArchivedItem(arcId, label) : null);
+    toast(res.legacySyncNote || 'Archived from Master Sheet & Safe updated', arcId ? () => restoreArchivedItem(arcId, label) : null);
   } catch (e) {
     setLoading(false);
-    toast('Connection failed — please retry');
+    // apiPost already displays error toast
   }
 }
 
@@ -4460,11 +4497,12 @@ function submitWashing(row) {
     Pickup_Date: document.getElementById('w_date').value, Delivery_Date: document.getElementById('w_ddate').value,
     Rugs_Detail: document.getElementById('w_det').value.trim(), Factory_Status: document.getElementById('w_st').value
   };
+  if (!data.Client) return toast('Client name is required');
   closeModal();
   apiPostFast({ action: 'saveWashing', row, id: existing ? existing.Wash_ID : '', data }, 'washing', () => {
     if (existing) Object.assign(existing, data);
     else STATE.washing.push(Object.assign({ _row: -Date.now() }, data));
-  }, 'Washing saved');
+  }, 'Cleaning & Maintenance saved');
 }
 
 /* INIT */
@@ -4545,7 +4583,8 @@ function qtOnVatInclusiveToggle(checked) {
   const prevIncl = !!q.vatInclusive;
   q.vatInclusive = nextIncl;
   if (nextIncl !== prevIncl) {
-    const vatPct = Number(q.vatPct !== undefined && q.vatPct !== '' ? q.vatPct : 14);
+    const rawVat = Number(q.vatPct !== undefined && q.vatPct !== '' ? q.vatPct : 14);
+    const vatPct = rawVat > 0 ? rawVat : 14;
     const vatMult = 1 + (vatPct / 100);
     const rate = q.currency === 'EGP' ? 1 : Math.max(0.01, Number(q.exchangeRate || 1));
     q.items.forEach(it => {
@@ -5042,16 +5081,16 @@ function renderQuoteTufted() {
         ${it.shape === 'Rectangular' ? `
           <div class="qt-grid-2" style="gap:8px;">
             <div class="qt-grid-2" style="gap:8px;">
-              <div class="field-group" style="margin-bottom:6px;"><label>Length (m)</label><input type="number" step="0.01" value="${esc(it.length)}" oninput="STATE.quoteTufted.items[${i}].length=Number(this.value||0);render()" /></div>
-              <div class="field-group" style="margin-bottom:6px;"><label>Width (m)</label><input type="number" step="0.01" value="${esc(it.width)}" oninput="STATE.quoteTufted.items[${i}].width=Number(this.value||0);render()" /></div>
+              <div class="field-group" style="margin-bottom:6px;"><label>Length (m)</label><input type="number" step="0.01" value="${esc(it.length)}" oninput="STATE.quoteTufted.items[${i}].length=Number(this.value||0);updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
+              <div class="field-group" style="margin-bottom:6px;"><label>Width (m)</label><input type="number" step="0.01" value="${esc(it.width)}" oninput="STATE.quoteTufted.items[${i}].width=Number(this.value||0);updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
             </div>
-            <div class="field-group" style="margin-bottom:6px;"><label>QTY</label><input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteTufted.items[${i}].qty=Math.max(1,Number(this.value||1));render()" /></div>
+            <div class="field-group" style="margin-bottom:6px;"><label>QTY</label><input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteTufted.items[${i}].qty=Math.max(1,Number(this.value||1));updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
           </div>` : `
           <div class="qt-grid-2" style="gap:8px;">
-            <div class="field-group" style="margin-bottom:6px;"><label>Direct SQM (m²)</label><input type="number" step="0.01" value="${esc(it.sqm)}" oninput="STATE.quoteTufted.items[${i}].sqm=Number(this.value||0);render()" /></div>
-            <div class="field-group" style="margin-bottom:6px;"><label>QTY</label><input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteTufted.items[${i}].qty=Math.max(1,Number(this.value||1));render()" /></div>
+            <div class="field-group" style="margin-bottom:6px;"><label>Direct SQM (m²)</label><input type="number" step="0.01" value="${esc(it.sqm)}" oninput="STATE.quoteTufted.items[${i}].sqm=Number(this.value||0);updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
+            <div class="field-group" style="margin-bottom:6px;"><label>QTY</label><input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteTufted.items[${i}].qty=Math.max(1,Number(this.value||1));updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
           </div>`}
-        <div style="font-size:12px;color:var(--muted);text-align:right;">${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong></div>
+        <div id="qtTufSub_${i}" style="font-size:12px;color:var(--muted);text-align:right;">${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong></div>
       </div>`;
   }).join('');
 
@@ -5103,6 +5142,13 @@ function renderQuoteTufted() {
     ${resBox}`;
 }
 
+function updateTuftedItemSubtotal(i) {
+  const el = document.getElementById('qtTufSub_' + i);
+  const it = STATE.quoteTufted.items[i];
+  if (!el || !it) return;
+  const calc = calcTuftedItem(it);
+  el.innerHTML = `${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong>`;
+}
 function qtTuftedAdd() {
   STATE.quoteTufted.items.push({ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 });
   render();
@@ -5115,6 +5161,7 @@ function qtTuftedRemove(i) {
 async function qtCreateTuftedExcel() {
   const q = STATE.quoteTufted;
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
+  if (q.syncToCommandCenter && !String(q.poNum || '').trim()) { toast('Enter PO# (e.g. POT26068) to sync to Command Center'); return; }
   q.statusMsg = 'Creating Tufted Order Excel & saving to Google Drive...';
   q.result = null;
   render();
@@ -5163,13 +5210,8 @@ function updateDockBadges() {
   }).length;
   setB('badge-sales', overdueTrials);
 
-  // Showroom badge: overdue Sameh items (excluding CL)
-  const overdueSameh = (STATE.orders || []).filter(o => {
-    const idx = getStageIndex(o.Stage);
-    if (idx > 1) return false;
-    if (/\bCL\d*\b/i.test(`${o.Ref_ID||''} ${o.Client||''} ${o.Notes||''}`)) return false;
-    return String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red';
-  }).length;
+  // Showroom badge: overdue Sameh items (excluding CL) — unified with Today KPI
+  const overdueSameh = (STATE.orders || []).filter(isOrderOverdueSameh).length;
   setB('badge-inventory', overdueSameh);
 
   // Finance badge: Ready Now / overdue receivables
@@ -5604,7 +5646,7 @@ function openSamehFollowupModal() {
   const filtered = activeOrders.filter(o => {
     const blob = `${o.ID||''} ${o.Ref_ID||''} ${o.Client||''} ${o.Specs||''} ${o.Status_Detail||''} ${o.Item_or_Design||''} ${o.Notes||''}`;
     return !/\bCL\d*\b/i.test(blob);
-  });
+  }).sort((a, b) => (isOrderOverdueSameh(b) ? 1 : 0) - (isOrderOverdueSameh(a) ? 1 : 0));
   if (!filtered.length) return toast('No pending samples or designs with Sameh right now');
 
   const lines = filtered.map((o, i) => {
@@ -5644,8 +5686,22 @@ function previewOutflowPhoto(input) {
   if (!box || !input || !input.files || !input.files[0]) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
-    box.style.display = 'block';
-    box.innerHTML = `<img src="${ev.target.result}" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid var(--border);" alt="Receipt Preview" />`;
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1200;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      _pendingOutflowPhoto = c.toDataURL('image/jpeg', 0.8);
+      box.style.display = 'block';
+      box.innerHTML = `<img src="${_pendingOutflowPhoto}" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid var(--border);" alt="Receipt Preview" /><div style="font-size:11px;color:var(--green);margin-top:4px;font-weight:600;">✓ Attached — will upload to Drive on Save <button type="button" style="margin-left:8px;border:none;background:none;color:var(--red);cursor:pointer;font-weight:700;" onclick="_pendingOutflowPhoto='';document.getElementById('o_photo_preview').style.display='none';">Remove</button></div>`;
+    };
+    img.src = ev.target.result;
   };
   reader.readAsDataURL(input.files[0]);
 }
@@ -5671,11 +5727,12 @@ async function openSafeSnapshotModal() {
   const sheetIn = typeof tr.monthIn === 'number' ? +Number(tr.monthIn).toFixed(2) : cashInRows;
   const sheetOut = typeof tr.monthOut === 'number' ? +Number(tr.monthOut).toFixed(2) : cashOutRows;
   const sheetOpen = typeof tr.monthOpening === 'number' ? +Number(tr.monthOpening).toFixed(2) : +(closingBal - sheetIn + cashOutRows).toFixed(2);
-  // Enforce exact Cash Safe reconciliation: Opening + Cash In - Cash Out = Closing
+  // Honest Cash Safe reconciliation: keep actual Sheet Opening Balance and flag any discrepancy explicitly
   const reconcilesWithSheetOut = Math.abs((sheetOpen + sheetIn - sheetOut) - closingBal) < 0.05;
   const totalIn = sheetIn;
   const totalOut = reconcilesWithSheetOut ? sheetOut : cashOutRows;
-  const openingBal = Math.abs((sheetOpen + totalIn - totalOut) - closingBal) < 0.05 ? sheetOpen : +(closingBal - totalIn + totalOut).toFixed(2);
+  const openingBal = sheetOpen;
+  const safeDiscrepancy = +((openingBal + totalIn - totalOut) - closingBal).toFixed(2);
 
   const W = 1080;
   const headerH = 270;
@@ -5720,6 +5777,18 @@ async function openSafeSnapshotModal() {
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
   ctx.font = '500 21px "Segoe UI", Arial, sans-serif';
   ctx.fillText(`Monthly Safe & Expenses · ${monthLabel}`, 44, drewLogo ? 104 : 96);
+  if (Math.abs(safeDiscrepancy) >= 0.05) {
+    const diffTxt = 'RECON DIFF: ' + (safeDiscrepancy > 0 ? '+' : '') + fmtMoney(safeDiscrepancy) + ' EGP';
+    ctx.font = '700 15px "Segoe UI", Arial, sans-serif';
+    const bw = Math.min(360, Math.max(240, Math.ceil(ctx.measureText(diffTxt).width) + 28));
+    const bx = Math.round((W - bw) / 2);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(bx, 22, bw, 32);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.fillText(diffTxt, Math.round(W / 2), 43);
+    ctx.textAlign = 'left';
+  }
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
