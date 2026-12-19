@@ -2013,7 +2013,7 @@ function openClientProfile(clientName) {
   }
 
   if (wash.length) {
-    html += `<div class="sec-head"><div class="sec-title">Washing &amp; Maintenance</div></div>`;
+    html += `<div class="sec-head"><div class="sec-title">Cleaning &amp; Maintenance</div></div>`;
     html += wash.map(w => `
       <div class="card" style="margin-bottom:8px;">
         <div class="card-top"><div class="card-title">${esc(w.Wash_ID)} · ${esc(w.Rugs_Detail)}</div><span class="badge blue">${esc(w.Factory_Status)}</span></div>
@@ -2455,7 +2455,7 @@ function renderToday() {
   let sections = '';
   if (washingToday.length) {
     sections += `
-      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Washing Pickup &amp; Delivery <span class="sec-count">${washingToday.length}</span></div></div>
+      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Cleaning &amp; Maintenance <span class="sec-count">${washingToday.length}</span></div></div>
       <div class="card-grid two-col">${washingToday.map(renderWashingCard).join('')}</div>`;
   }
   if (trialsCount) {
@@ -2491,10 +2491,11 @@ function renderToday() {
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Wash / Trials</div><div class="kpi-val gold">${washingToday.length + trialsCount}</div></div>
+      <div class="kpi-card clickable" onclick="openKpiDetail('washing')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Cleaning &amp; Maintenance</div><div class="kpi-val gold">${washingToday.length}</div></div>
+      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Home Trials</div><div class="kpi-val gold">${trialsCount}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('ready')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Ready / Due</div><div class="kpi-val">${readyOrDueOrders.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('sameh')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Overdue Sameh</div><div class="kpi-val red">${overdueSameh.length}</div></div>
-      <div class="kpi-card clickable" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Open Balance</div><div class="kpi-val">${fmtMoney(totalRem)}</div></div>
+      <div class="kpi-card clickable" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-right:34px;" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label" style="margin:0;">Open Balance</div><div class="kpi-val" style="margin:0;">${fmtMoney(totalRem)} <span style="font-size:12px;font-weight:600;color:var(--muted);">EGP</span></div></div>
     </div>
     ${sections}
   `;
@@ -2835,7 +2836,7 @@ function renderSales() {
       + renderReorderableList('sales_reserved', sortedTrials, renderTrialCard, showLegacy ? '' : 'No active Home Trials or Reserved Rugs.')
       + (showLegacy ? `<div class="sec-head" style="margin-top:14px;"><div class="sec-title">Scheduled Trial Tasks <span class="sec-count">${sortedLegacy.length}</span></div></div>` + renderReorderableList('sales_hometrials', sortedLegacy, renderTaskCard, '') : '');
   } else if (sub === 'washing') {
-    smartAddBtn = `<button class="btn-sm gold" onclick="openWashingModal(null)">+ Washing Rug</button>`;
+    smartAddBtn = `<button class="btn-sm gold" onclick="openWashingModal(null)">+ Cleaning &amp; Maint.</button>`;
     const sortedWash = sortChronoTodayFirst(washing, getWashPriorityDate_);
     body = ctrlBar + renderReorderableList('sales_washing', sortedWash, renderWashingCard, 'No active washing or maintenance rugs.');
   } else {
@@ -2848,7 +2849,7 @@ function renderSales() {
     <div class="toolbar">
       <div class="pills">
         <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
-        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Washing (${washing.length})</button>
+        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maintenance (${washing.length})</button>
         <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
       </div>
       <div class="add-group">
@@ -3688,15 +3689,38 @@ function openKpiDetail(type) {
     return;
   }
   const today = STATE.today;
-  if (type === 'trials') {
-    const items = STATE.tasks.filter(t =>
-      t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial') &&
-      (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
+  if (type === 'washing') {
+    const activeWashing = sortChronoTodayFirst(
+      (STATE.washing || []).filter(w => normalizeWashStage_(w.Factory_Status) !== 'Delivered'),
+      getWashPriorityDate_
     );
+    const items = activeWashing.filter(w => {
+      const st = normalizeWashStage_(w.Factory_Status);
+      const pDate = String(w.Pickup_Date || '').slice(0, 10);
+      const dDate = String(w.Delivery_Date || '').slice(0, 10);
+      return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Delivery Scheduled';
+    });
     const body = items.length
-      ? items.map(renderTaskCard).join('')
+      ? items.map(renderWashingCard).join('')
+      : `<div class="empty">No Cleaning &amp; Maintenance items due today.</div>`;
+    openModal('Cleaning & Maintenance (' + items.length + ')', `<div class="card-grid">${body}</div>`);
+  } else if (type === 'trials') {
+    const activeTrialRecords = sortChronoTodayFirst(
+      (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase())),
+      r => r.Date
+    ).filter(r => {
+      const dt = String(r.Date || '').slice(0, 10);
+      return !dt || dt <= today;
+    });
+    const taskItems = sortChronoTodayFirst(
+      STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')),
+      t => t.Due_Date
+    );
+    const totalTrials = activeTrialRecords.length + taskItems.length;
+    const body = totalTrials
+      ? activeTrialRecords.map(renderTrialCard).join('') + taskItems.map(renderTaskCard).join('')
       : `<div class="empty">No Home Trials scheduled for today.</div>`;
-    openModal('Home Trials Today (' + items.length + ')', `<div class="card-grid">${body}</div>`);
+    openModal('Home Trials (' + totalTrials + ')', `<div class="card-grid">${body}</div>`);
   } else if (type === 'ready') {
     const items = STATE.orders.filter(o => {
       const idx = getStageIndex(o.Stage);
@@ -4112,7 +4136,7 @@ function submitTrial(row) {
 function openWashingModal(row) {
   const w = row ? STATE.washing.find(x => x._row === row) : { Pickup_Date: STATE.today, Factory_Status: 'Pickup Day', Delivery_Date: '' };
   const curSt = normalizeWashStage_(w.Factory_Status);
-  openModal(row ? 'Edit Washing Rug' : 'Add Washing / Maintenance', `
+  openModal(row ? 'Edit Cleaning & Maintenance' : 'Add Cleaning & Maintenance', `
     <div class="form-grid">
       <div class="field-group full"><label>Client Name</label><input id="w_client" value="${esc(w.Client||'')}" /></div>
       <div class="field-group full"><label>Phone / Address</label><input id="w_addr" value="${esc(w.Phone_Address||'')}" /></div>
