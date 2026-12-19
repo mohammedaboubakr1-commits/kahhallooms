@@ -3970,26 +3970,83 @@ function closeModal(fromPopState) {
   }
 }
 
+function getStageOptionsForCategory_(cat) {
+  const c = String(cat || '').toLowerCase();
+  if (c.includes('order')) {
+    return [
+      { v: 'Waiting Sameh', l: '1. Confirmed (Waiting Sameh)' },
+      { v: 'Overdue Sameh', l: '1. Confirmed (Overdue Sameh)' },
+      { v: 'Photoshop Rcvd', l: '2. Prod. Drawing Received' },
+      { v: 'Sent to Qalyub', l: '3. Sent to Qalyub' },
+      { v: 'Ready for Delivery', l: '4. Ready for Delivery' },
+      { v: 'Delivered', l: '5. Delivered' }
+    ];
+  }
+  if (c.includes('photoshop') && !c.includes('sample')) {
+    return [
+      { v: 'Requested', l: '1. Requested (Waiting Sameh)' },
+      { v: 'Overdue Sameh', l: '1. Requested (Overdue Sameh)' },
+      { v: 'Photoshop Rcvd', l: '2. Photoshop Received' },
+      { v: 'Delivered', l: '3. Sent to Client' }
+    ];
+  }
+  return [
+    { v: 'Requested', l: '1. Requested (Waiting Sameh)' },
+    { v: 'Overdue Sameh', l: '1. Requested (Overdue Sameh)' },
+    { v: 'Photoshop Rcvd', l: '2. Shop Drawing Received' },
+    { v: 'Sent to Qalyub', l: '3. Sample Sent to Qalyub' },
+    { v: 'Ready for Delivery', l: '4. At Showroom' },
+    { v: 'Delivered', l: '5. Delivered to Client' }
+  ];
+}
+
+function syncOrderModalByCategory_(currentStage) {
+  const catEl = document.getElementById('f_cat');
+  const stageEl = document.getElementById('f_stage');
+  const dateLbl = document.getElementById('f_conf_lbl');
+  const idEl = document.getElementById('f_id');
+  if (!catEl || !stageEl) return;
+  const cat = catEl.value;
+  const opts = getStageOptionsForCategory_(cat);
+  const prev = currentStage !== undefined ? currentStage : stageEl.value;
+  const normPrev = String(prev || '').toLowerCase();
+  let matched = opts.find(x => x.v.toLowerCase() === normPrev);
+  if (!matched && normPrev.includes('photoshop')) matched = opts.find(x => x.v === 'Photoshop Rcvd');
+  if (!matched && normPrev.includes('waiting')) matched = opts[0];
+  if (!matched && normPrev.includes('production')) matched = opts.find(x => x.v === 'Sent to Qalyub');
+  if (!matched && normPrev.includes('ready')) matched = opts.find(x => x.v === 'Ready for Delivery');
+  if (!matched && normPrev.includes('deliver')) matched = opts.find(x => x.v === 'Delivered');
+  const selectedVal = matched ? matched.v : opts[0].v;
+  stageEl.innerHTML = opts.map(x => `<option value="${esc(x.v)}" ${x.v === selectedVal ? 'selected' : ''}>${esc(x.l)}</option>`).join('');
+  const isOrd = String(cat).toLowerCase().includes('order');
+  if (dateLbl) dateLbl.textContent = isOrd ? 'Confirmed Date' : 'Request Date';
+  if (idEl) idEl.placeholder = isOrd ? 'POT26070 / POHK / POK' : 'SMP-CLIENT-01';
+}
+
 function openOrderModal(row) {
   const o = row ? STATE.orders.find(x => x._row === row) : {};
+  const initCat = o.Category || 'Confirmed Order';
+  const initOpts = getStageOptionsForCategory_(initCat);
+  const isOrd = String(initCat).toLowerCase().includes('order');
   openModal(row ? 'Edit Order / Sample' : 'New Order / Sample', `
     <div class="form-grid">
-      <div class="field-group"><label>Order / Sample ID</label><input id="f_id" value="${esc(o.ID||'')}" placeholder="POT26070" /></div>
+      <div class="field-group"><label>Order / Sample ID</label><input id="f_id" value="${esc(o.ID||'')}" placeholder="${isOrd ? 'POT26070 / POHK / POK' : 'SMP-CLIENT-01'}" /></div>
       <div class="field-group"><label>Category</label>
-        <select id="f_cat">${['Confirmed Order','Sample','Photoshop','Sample & Photoshop'].map(c=>`<option ${o.Category===c?'selected':''}>${c}</option>`).join('')}</select>
+        <select id="f_cat" onchange="syncOrderModalByCategory_()">${['Confirmed Order','Sample & Photoshop','Sample','Photoshop'].map(c=>`<option ${initCat===c?'selected':''}>${c}</option>`).join('')}</select>
       </div>
       <div class="field-group full"><label>Client Name</label><input id="f_client" value="${esc(o.Client||'')}" /></div>
       <div class="field-group"><label>Stage</label>
-        <select id="f_stage">${['Requested','Waiting Sameh','Overdue Sameh','Photoshop Rcvd','Sent to Qalyub','Ready for Delivery','Delivered'].map(s=>`<option ${o.Stage===s?'selected':''}>${s}</option>`).join('')}</select>
+        <select id="f_stage">${initOpts.map(x=>`<option value="${esc(x.v)}">${esc(x.l)}</option>`).join('')}</select>
       </div>
-      <div class="field-group"><label>Confirmed / Request Date</label><input id="f_conf" type="date" value="${esc(o.Confirmed_Date||STATE.today)}" /></div>
+      <div class="field-group"><label id="f_conf_lbl">${isOrd ? 'Confirmed Date' : 'Request Date'}</label><input id="f_conf" type="date" value="${esc(o.Confirmed_Date||STATE.today)}" /></div>
       <div class="field-group"><label>Rugs Count</label><input id="f_rugs" type="number" value="${esc(o.Rugs||1)}" /></div>
       <div class="field-group"><label>Expected Delivery</label><input id="f_exp" type="date" value="${esc(o.Expected_Delivery||'')}" /></div>
       <div class="field-group full"><label>Specs</label><textarea id="f_specs" rows="2">${esc(o.Specs||'')}</textarea></div>
       <div class="field-group full"><label>Status Detail</label><textarea id="f_detail" rows="2">${esc(o.Status_Detail||'')}</textarea></div>
     </div>
-    <button class="btn-primary btn-gold" onclick="submitOrder(${row||'null'})">Save Order</button>
+    <button class="btn-primary btn-gold" onclick="submitOrder(${row||'null'})">Save</button>
   `);
+  syncOrderModalByCategory_(o.Stage || '');
 }
 function submitOrder(row) {
   const existing = row ? STATE.orders.find(x => x._row === row) : null;
