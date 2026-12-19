@@ -903,19 +903,65 @@
     .pills::-webkit-scrollbar { display: none; }
     .pill { flex-shrink: 0; white-space: nowrap; }
     .quick-bar {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 600px) {
-      .quick-bar { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+      margin-bottom: 10px;
     }
     .quick-btn {
-      display: flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 11px 10px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 8px 4px; border-radius: 14px;
       border: 1px solid var(--border); background: var(--surface);
-      color: var(--ink); font-size: 12.5px; font-weight: 700;
+      color: var(--ink); font-size: 10.5px; font-weight: 700; line-height: 1.15;
       cursor: pointer; transition: all 0.15s ease;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      white-space: nowrap;
+    }
+    .quick-btn .qb-ico { font-size: 15px; line-height: 1; }
+    @media (min-width: 601px) {
+      .quick-btn { flex-direction: row; gap: 6px; padding: 9px 10px; font-size: 12px; }
+    }
+    /* Compact Option A Today KPI Grid */
+    .kpi-grid.today-kpi-grid { gap: 8px !important; margin-bottom: 12px !important; }
+    .today-kpi-grid .kpi-card {
+      border-radius: 18px !important;
+      padding: 10px 12px !important;
+    }
+    .today-kpi-grid .kpi-label {
+      font-size: 10.5px !important;
+      padding-right: 14px !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .today-kpi-grid .kpi-val {
+      font-size: 19px !important;
+      margin-top: 2px !important;
+    }
+    .today-kpi-grid .kpi-tap-hint {
+      top: 10px !important;
+      right: 12px !important;
+      font-size: 13px !important;
+    }
+    .today-kpi-grid .kpi-card.kpi-full {
+      grid-column: 1 / -1 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 10px 32px 10px 14px !important;
+      border-radius: 16px !important;
+    }
+    .today-kpi-grid .kpi-card.kpi-full .kpi-label {
+      padding-right: 0 !important;
+      margin: 0 !important;
+      font-size: 11px !important;
+    }
+    .today-kpi-grid .kpi-card.kpi-full .kpi-val {
+      font-size: 17px !important;
+      margin: 0 !important;
+    }
+    .today-kpi-grid .kpi-card.kpi-full .kpi-tap-hint {
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      right: 13px !important;
     }
     .quick-btn:hover { border-color: var(--gold); transform: translateY(-1px); }
     .quick-btn.gold-accent {
@@ -2484,18 +2530,18 @@ function renderToday() {
 
   return `
     <div class="quick-bar">
-      <button class="quick-btn gold-accent" onclick="openOutflowModal(null)">💸 Quick Expense</button>
-      <button class="quick-btn" onclick="jumpToStockChecker()">🔍 Check Stock</button>
-      <button class="quick-btn" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">🏡 Trial / Reserve</button>
-      <button class="quick-btn" onclick="jumpToQuickQuote()">📄 Quick Quote</button>
+      <button class="quick-btn gold-accent" onclick="openOutflowModal(null)"><span class="qb-ico">💸</span><span>Expense</span></button>
+      <button class="quick-btn" onclick="jumpToStockChecker()"><span class="qb-ico">🔍</span><span>Stock</span></button>
+      <button class="quick-btn" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')"><span class="qb-ico">🏡</span><span>Arrange</span></button>
+      <button class="quick-btn" onclick="jumpToQuickQuote()"><span class="qb-ico">📄</span><span>Create</span></button>
     </div>
 
-    <div class="kpi-grid">
-      <div class="kpi-card clickable" onclick="openKpiDetail('washing')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Cleaning &amp; Maintenance</div><div class="kpi-val gold">${washingToday.length}</div></div>
+    <div class="kpi-grid today-kpi-grid">
+      <div class="kpi-card clickable" onclick="openKpiDetail('washing')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Cleaning &amp; Maint.</div><div class="kpi-val gold">${washingToday.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Home Trials</div><div class="kpi-val gold">${trialsCount}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('ready')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Ready / Due</div><div class="kpi-val">${readyOrDueOrders.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('sameh')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Overdue Sameh</div><div class="kpi-val red">${overdueSameh.length}</div></div>
-      <div class="kpi-card clickable" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-right:34px;" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label" style="margin:0;">Open Balance</div><div class="kpi-val" style="margin:0;">${fmtMoney(totalRem)} <span style="font-size:12px;font-weight:600;color:var(--muted);">EGP</span></div></div>
+      <div class="kpi-card clickable kpi-full" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Open Balance</div><div class="kpi-val">${fmtMoney(totalRem)} <span style="font-size:11px;font-weight:600;color:var(--muted);">EGP</span></div></div>
     </div>
     ${sections}
   `;
