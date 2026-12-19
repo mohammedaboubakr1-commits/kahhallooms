@@ -2,17 +2,17 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#3D3935" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v20 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v21 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg: #F6F4F0;
@@ -933,6 +933,64 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.12); background: #f8f5ef;
     }
 
+/* ==================== v21 PHASE 1 UI UPGRADES ==================== */
+.wa-ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: -3px; }
+.card-menu-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+.card-menu-btn {
+  width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface-soft); color: var(--muted); font-size: 16px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  line-height: 1; padding: 0; transition: background .15s, color .15s;
+}
+.card-menu-btn:hover { background: var(--border); color: var(--ink); }
+.card-menu-pop {
+  display: none; position: absolute; right: 0; top: 34px; z-index: 60; min-width: 148px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(28,25,23,0.16); padding: 5px; overflow: hidden;
+}
+.card-menu-pop.open { display: block; }
+.card-menu-item {
+  width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left;
+  padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.card-menu-item:hover { background: var(--surface-soft); }
+.card-menu-item.danger { color: #B91C1C; }
+.card-menu-item.danger:hover { background: #FEF2F2; }
+
+.wash-stepper {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  margin: 8px 0 6px; padding: 7px 6px; background: var(--surface-soft);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.ws-step { text-align: center; font-size: 10px; color: var(--muted); font-weight: 600; position: relative; }
+.ws-dot {
+  width: 18px; height: 18px; border-radius: 50%; margin: 0 auto 3px;
+  display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
+  background: #E7E2DA; color: #78716C;
+}
+.ws-step.done .ws-dot { background: #15803D; color: #fff; }
+.ws-step.done { color: #15803D; }
+.ws-step.active .ws-dot { background: var(--gold); color: #1C1917; box-shadow: 0 0 0 3px rgba(197,160,89,0.28); }
+.ws-step.active { color: #1C1917; font-weight: 700; }
+
+#toast { display: none; align-items: center; gap: 10px; }
+.toast-undo-btn {
+  margin-left: 8px; background: var(--gold); color: #1C1917; border: 0; border-radius: 8px;
+  padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.photo-pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.photo-pick-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 8px; border-radius: 10px; border: 1.5px dashed var(--gold-dark);
+  background: var(--surface-soft); color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.safe-snap-btn {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--gold);
+  background: linear-gradient(135deg, #1C1917, #292524); color: #F5D08A;
+  font-size: 13.5px; font-weight: 700; cursor: pointer; margin-bottom: 12px;
+}
 </style>
 </head>
 <body>
@@ -1174,12 +1232,27 @@ function computeExpectedDelivery(order) {
   return '';
 }
 
-function toast(msg) {
+const WA_SVG = '<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path fill="#FFFFFF" d="M23.5 19.3c-.4-.2-2.3-1.1-2.6-1.3-.3-.1-.6-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.3-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8.2-.2.4-.4.6-.7.2-.2.3-.4.4-.6.1-.2.1-.5 0-.7-.1-.2-.9-2.1-1.2-2.9-.3-.8-.6-.7-.9-.7h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.3s1.4 3.8 1.6 4.1c.2.3 2.8 4.2 6.7 5.9.9.4 1.7.6 2.2.8.9.3 1.8.3 2.5.2.8-.1 2.3-.9 2.6-1.8.3-.9.3-1.7.2-1.8-.1-.2-.4-.3-.8-.5z"/></svg>';
+
+let _toastUndoFn = null;
+function toast(msg, undoFn) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
+  _toastUndoFn = typeof undoFn === 'function' ? undoFn : null;
+  if (_toastUndoFn) {
+    t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" onclick="triggerToastUndo()">Undo</button>`;
+    t.style.display = 'inline-flex';
+  } else {
+    t.textContent = msg;
+    t.style.display = 'block';
+  }
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; _toastUndoFn = null; }, _toastUndoFn ? 6500 : 2800);
+}
+function triggerToastUndo() {
+  const fn = _toastUndoFn;
+  _toastUndoFn = null;
+  document.getElementById('toast').style.display = 'none';
+  if (typeof fn === 'function') fn();
 }
 
 function setLoading(on) {
@@ -1191,13 +1264,36 @@ function setLoading(on) {
 const DASH_CACHE_KEY = 'kl_dash_cache_v1';
 let _pendingBgSyncs = 0;
 let _bgSyncChain = Promise.resolve();
+let _lastSyncedAt = 0;
+
+function formatLastUpdated_() {
+  if (!_lastSyncedAt) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - _lastSyncedAt) / 1000));
+  if (diffSec < 45) return 'Updated just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `Updated ${mins}m ago`;
+  return `Updated ${Math.floor(mins / 60)}h ago`;
+}
 
 function updateSyncIndicator() {
   const el = document.getElementById('todayLabel');
   if (!el) return;
   const base = 'Command Center · ' + shortDate(STATE.today);
-  el.textContent = _pendingBgSyncs > 0 ? (base + ' · Syncing...') : base;
+  if (_pendingBgSyncs > 0) {
+    el.textContent = base + ' · Syncing...';
+  } else {
+    const lu = formatLastUpdated_();
+    el.textContent = lu ? (base + ' · ' + lu) : base;
+  }
 }
+setInterval(updateSyncIndicator, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && localStorage.getItem(STORAGE_TOKEN)) {
+    if (_lastSyncedAt && (Date.now() - _lastSyncedAt) > 120000 && navigator.onLine) {
+      loadData(false, true);
+    }
+  }
+});
 
 function saveDashCache() {
   try {
@@ -1243,6 +1339,10 @@ function hasAnyStateKey(data) {
 }
 
 async function apiPost(payload) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    toast('مفيش نت دلوقتي — حاول تاني لما الاتصال يرجع');
+    throw new Error('Offline');
+  }
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
   if (!url || !token) { lockApp(true); throw new Error('Session expired'); }
@@ -1273,6 +1373,10 @@ async function apiPost(payload) {
 
 /* Instant 0ms Optimistic Update + Sequential Background Sync */
 function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    toast('مفيش نت دلوقتي — حاول تاني لما الاتصال يرجع');
+    return;
+  }
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
   if (!url || !token) { lockApp(true); return; }
@@ -1345,6 +1449,8 @@ function applyData(data, skipCacheSave) {
   if (data.monthEnd) STATE.monthEnd = data.monthEnd;
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
+  if (Array.isArray(data.clientVisits)) STATE.clientVisits = data.clientVisits;
+  _lastSyncedAt = Date.now();
   updateSyncIndicator();
   if (!skipCacheSave) saveDashCache();
   render();
@@ -1443,6 +1549,10 @@ function lockApp(skipServerRevoke) {
   const token = localStorage.getItem(STORAGE_TOKEN);
   localStorage.removeItem(STORAGE_TOKEN);
   localStorage.removeItem(LEGACY_STORAGE_PASS);
+  localStorage.removeItem(DASH_CACHE_KEY);
+  try {
+    Object.keys(localStorage).forEach(k => { if (k.indexOf('kl_dash_cache') === 0) localStorage.removeItem(k); });
+  } catch (e) {}
   if (!skipServerRevoke && url && token) {
     fetch(url, {
       method: 'POST',
@@ -1507,26 +1617,44 @@ function normalizeName(s) {
   return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+function normalizePhone_(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length < 8) return '';
+  return digits.slice(-10);
+}
+function extractPhoneFromText_(raw) {
+  const m = String(raw || '').match(/(?:\+?2)?0?1[0125]\d{8}|\d{9,12}/);
+  return m ? normalizePhone_(m[0]) : '';
+}
+
 function buildClientDirectory() {
   const map = new Map();
-  function add(rawName, bucket, item) {
+  const phoneToKey = new Map();
+  function add(rawName, bucket, item, rawPhone) {
     const clean = String(rawName || '').trim();
-    if (!clean) return;
-    const key = normalizeName(clean);
+    const phone = normalizePhone_(rawPhone) || extractPhoneFromText_(rawPhone);
+    if (!clean && !phone) return;
+    let key = phone && phoneToKey.has(phone) ? phoneToKey.get(phone) : (clean ? normalizeName(clean) : ('ph:' + phone));
     if (!map.has(key)) {
-      map.set(key, { name: clean, orders: [], receivables: [], closing: [], trials: [], washing: [], tasks: [], history2026: [] });
+      map.set(key, { name: clean || phone, phone: phone || '', orders: [], receivables: [], closing: [], trials: [], washing: [], tasks: [], history2026: [], visits: [] });
     }
-    map.get(key)[bucket].push(item);
+    const rec = map.get(key);
+    if (phone) {
+      phoneToKey.set(phone, key);
+      if (!rec.phone) rec.phone = phone;
+    }
+    rec[bucket].push(item);
   }
-  STATE.orders.forEach(o => add(o.Client, 'orders', o));
-  STATE.receivables.forEach(r => add(r.Client, 'receivables', r));
-  STATE.closing.forEach(c => add(c.Client, 'closing', c));
-  STATE.trials.forEach(t => add(t.Client, 'trials', t));
-  STATE.washing.forEach(w => add(w.Client, 'washing', w));
-  STATE.salesHistory2026.forEach(s => add(s.Client, 'history2026', s));
+  STATE.orders.forEach(o => add(o.Client, 'orders', o, o.Status_Detail || o.Specs));
+  STATE.receivables.forEach(r => add(r.Client, 'receivables', r, r.Notes));
+  STATE.closing.forEach(c => add(c.Client, 'closing', c, c.Details));
+  STATE.trials.forEach(t => add(t.Client, 'trials', t, t.Details));
+  STATE.washing.forEach(w => add(w.Client, 'washing', w, w.Phone_Address));
+  STATE.salesHistory2026.forEach(s => add(s.Client, 'history2026', s, ''));
+  (STATE.clientVisits || []).forEach(v => add(v.Client, 'visits', v, v.Phone));
   STATE.tasks.forEach(tk => {
     const guess = String(tk.Title || '').split('—')[0].split('-')[0].trim();
-    if (guess) add(guess, 'tasks', tk);
+    if (guess) add(guess, 'tasks', tk, tk.Notes);
   });
   return Array.from(map.values());
 }
@@ -1689,6 +1817,27 @@ function openClientProfile(clientName) {
       <div class="card" style="margin-bottom:8px;">
         <div class="card-top"><div class="card-title">${esc(t.Title)}</div><span class="badge ${t.Status==='Done'?'green':'gold'}">${esc(t.Status)}</span></div>
         <div class="card-sub">${esc(t.Category)} · Due: ${shortDate(t.Due_Date) || '—'} · ${esc(t.Notes)}</div>
+      </div>`).join('');
+  }
+
+  const clientPhones = new Set();
+  wash.forEach(w => { const p = extractPhoneFromText_(w.Phone_Address); if (p) clientPhones.add(p); });
+  trials.forEach(t => { const p = extractPhoneFromText_(t.Details); if (p) clientPhones.add(p); });
+  const visits = (STATE.clientVisits || []).filter(v => {
+    if (match(v.Client)) return true;
+    const vp = normalizePhone_(v.Phone);
+    return vp && clientPhones.has(vp);
+  });
+  if (visits.length) {
+    html += `<div class="sec-head"><div class="sec-title">Showroom Visits (Read-Only) <span class="sec-count">${visits.length}</span></div></div>`;
+    html += visits.map(v => `
+      <div class="card border-gold" style="margin-bottom:8px;">
+        <div class="card-top">
+          <div><div class="card-title">${esc(v.Client || 'Showroom Visitor')}</div><div class="card-sub">${shortDate(v.Date) || '—'}${v.Branch ? ' · ' + esc(v.Branch) : ''}${v.Staff ? ' · ' + esc(v.Staff) : ''}</div></div>
+          ${v.Phone ? `<span class="badge blue">${esc(v.Phone)}</span>` : ''}
+        </div>
+        ${v.Interest ? `<div class="card-sub" style="color:var(--ink);"><strong>Interest:</strong> ${esc(v.Interest)}</div>` : ''}
+        ${v.Notes ? `<div class="card-sub">${esc(v.Notes)}</div>` : ''}
       </div>`).join('');
   }
 
@@ -1883,7 +2032,14 @@ function renderOrderCard(o) {
           <h3 class="card-title">${esc(o.Client)}</h3>
           <div class="card-sub">${esc(o.ID)} · ${esc(o.Category)} · ${esc(o.Rugs || 1)} Rug(s)</div>
         </div>
-        <span class="badge ${isDelivered?'green':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold'))}">${esc(o.Stage)}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="badge ${isDelivered?'green':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold'))}">${esc(o.Stage)}</span>
+          ${cardMenuHtml([
+            { act: 'editOrder', row: o._row, label: '✏️ Edit' },
+            { act: 'clientProfile', name: o.Client || '', label: '👤 Client 360' },
+            { act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }
+          ])}
+        </div>
       </div>
       ${o.Specs ? `<div class="card-sub" style="color:var(--ink);">${esc(o.Specs)}</div>` : ''}
       <div class="stepper">${stepperHtml}</div>
@@ -1895,11 +2051,8 @@ function renderOrderCard(o) {
       ${o.Status_Detail ? `<div class="card-sub">${esc(o.Status_Detail)}</div>` : ''}
       <div class="btn-grid">
         ${next ? `<button class="act-btn primary" onclick="advanceStage(${o._row}, '${next.stage}')">${next.label}</button>`
-               : `<button class="act-btn green" disabled><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Completed</button>`}
-        <button class="act-btn" onclick="openOrderModal(${o._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-        <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>
-        <button class="act-btn" onclick='openClientProfile(${JSON.stringify(o.Client)})'><svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg> Client</button>
-        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Orders_Samples", ${o._row}, ${JSON.stringify(o.Client || o.Ref_ID || "Order")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+               : `<button class="act-btn green" disabled>✓ Completed</button>`}
+        <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp</a>
       </div>
     </div>`;
 }
@@ -1916,48 +2069,170 @@ function render() {
   updateDockBadges();
 }
 
+/* ==================== v21 STRICT TODAY-FIRST CHRONOLOGICAL SORTING & CORNER MENUS ==================== */
+function normalizeWashStage_(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'delivered') return 'Delivered';
+  if (s.includes('delivery') || s.includes('ready')) return 'Delivery Scheduled';
+  if (s.includes('factory') || s.includes('wash')) return 'In Factory';
+  return 'Pickup Day';
+}
+
+function getWashPriorityDate_(w) {
+  const st = normalizeWashStage_(w.Factory_Status);
+  if (st === 'Delivery Scheduled' && w.Delivery_Date) return String(w.Delivery_Date).slice(0, 10);
+  if (w.Pickup_Date) return String(w.Pickup_Date).slice(0, 10);
+  return String(w.Delivery_Date || '').slice(0, 10);
+}
+
+// Strict priority order: 0 = Today -> 1 = Tomorrow & Upcoming (nearest first) -> 2 = Overdue -> 3 = No Date (bottom)
+function sortChronoTodayFirst(items, getDateFn) {
+  const today = STATE.today || new Date().toISOString().slice(0, 10);
+  const rank = (d) => {
+    const s = String(d || '').slice(0, 10);
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return { b: 3, s: '9999-99-99' };
+    if (s === today) return { b: 0, s };
+    if (s > today) return { b: 1, s };
+    return { b: 2, s };
+  };
+  return (items || []).slice().sort((a, b) => {
+    const ra = rank(getDateFn(a));
+    const rb = rank(getDateFn(b));
+    if (ra.b !== rb.b) return ra.b - rb.b;
+    return ra.s.localeCompare(rb.s);
+  });
+}
+
+function cardMenuHtml(items) {
+  const btns = items.map(it => {
+    const attrs = [
+      `data-cact="${esc(it.act)}"`,
+      it.row !== undefined ? `data-row="${esc(String(it.row))}"` : '',
+      it.sheet ? `data-sheet="${esc(it.sheet)}"` : '',
+      it.id ? `data-id="${esc(it.id)}"` : '',
+      it.name ? `data-name="${esc(it.name)}"` : '',
+      it.title ? `data-title="${esc(it.title)}"` : '',
+      it.mtab ? `data-mtab="${esc(it.mtab)}"` : ''
+    ].filter(Boolean).join(' ');
+    return `<button type="button" class="card-menu-item ${it.danger ? 'danger' : ''}" ${attrs}>${it.label}</button>`;
+  }).join('');
+  return `<div class="card-menu-wrap"><button type="button" class="card-menu-btn" data-menu-toggle="1" aria-label="More options">⋯</button><div class="card-menu-pop">${btns}</div></div>`;
+}
+
+document.addEventListener('click', (e) => {
+  const tog = e.target.closest('[data-menu-toggle]');
+  if (tog) {
+    e.stopPropagation();
+    const pop = tog.parentElement.querySelector('.card-menu-pop');
+    const wasOpen = pop && pop.classList.contains('open');
+    document.querySelectorAll('.card-menu-pop.open').forEach(p => p.classList.remove('open'));
+    if (pop && !wasOpen) pop.classList.add('open');
+    return;
+  }
+  const item = e.target.closest('.card-menu-item[data-cact]');
+  if (item) {
+    e.stopPropagation();
+    document.querySelectorAll('.card-menu-pop.open').forEach(p => p.classList.remove('open'));
+    const act = item.getAttribute('data-cact');
+    const row = Number(item.getAttribute('data-row') || 0);
+    if (act === 'editOrder') openOrderModal(row);
+    else if (act === 'editTask') openTaskModal(row);
+    else if (act === 'editTrial') openTrialModal(row);
+    else if (act === 'editWashing') openWashingModal(row);
+    else if (act === 'editReceivable') openReceivableModal(row);
+    else if (act === 'editOutflow') openOutflowModal(row);
+    else if (act === 'clientProfile') openClientProfile(item.getAttribute('data-name') || '');
+    else if (act === 'archiveRow') deleteCardItem(item.getAttribute('data-sheet'), row, item.getAttribute('data-title') || 'item', item.getAttribute('data-id') || '');
+    else if (act === 'deleteOutflow') deleteMasterOutflow(row, item.getAttribute('data-mtab') || '', item.getAttribute('data-title') || 'Expense');
+    return;
+  }
+  document.querySelectorAll('.card-menu-pop.open').forEach(p => p.classList.remove('open'));
+});
+
 function renderToday() {
   const today = STATE.today;
-  const homeTrialsDue = STATE.tasks.filter(t =>
-    t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial') &&
-    (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
+  const activeWashing = sortChronoTodayFirst(
+    (STATE.washing || []).filter(w => normalizeWashStage_(w.Factory_Status) !== 'Delivered'),
+    getWashPriorityDate_
   );
-  const washingToday = (STATE.washing || []).filter(w => {
-    const st = String(w.Factory_Status || '').toLowerCase();
-    if (st === 'delivered') return false;
+  const washingToday = activeWashing.filter(w => {
+    const st = normalizeWashStage_(w.Factory_Status);
     const pDate = String(w.Pickup_Date || '').slice(0, 10);
     const dDate = String(w.Delivery_Date || '').slice(0, 10);
-    return (pDate && pDate <= today) || (dDate && dDate <= today) || st.includes('ready');
+    return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Delivery Scheduled';
   });
-  const dueTasks = STATE.tasks.filter(t =>
-    t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial') &&
-    (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)
+
+  const activeTrialRecords = sortChronoTodayFirst(
+    (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase())),
+    r => r.Date
+  ).filter(r => {
+    const dt = String(r.Date || '').slice(0, 10);
+    return !dt || dt <= today;
+  });
+
+  const homeTrialsTasks = sortChronoTodayFirst(
+    STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')),
+    t => t.Due_Date
   );
-  const readyOrDueOrders = STATE.orders.filter(o => {
-    const idx = getStageIndex(o.Stage);
-    if (idx === 4) return false;
-    if (idx === 3) return true;
-    const exp = computeExpectedDelivery(o);
-    if (!exp) return false;
-    const d = daysBetween(today, exp);
-    return d !== null && d <= 7;
-  });
+
+  const dueTasks = sortChronoTodayFirst(
+    STATE.tasks.filter(t => t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial')),
+    t => t.Due_Date
+  );
+
+  const readyOrDueOrders = sortChronoTodayFirst(
+    STATE.orders.filter(o => {
+      const idx = getStageIndex(o.Stage);
+      if (idx === 4) return false;
+      if (idx === 3) return true;
+      const exp = computeExpectedDelivery(o);
+      if (!exp) return false;
+      const d = daysBetween(today, exp);
+      return d !== null && d <= 7;
+    }),
+    o => computeExpectedDelivery(o)
+  );
+
   const overdueSameh = STATE.orders.filter(o => {
     const idx = getStageIndex(o.Stage);
     if (idx !== 0) return false;
     return String(o.Stage).toLowerCase().includes('overdue') || String(o.Priority).toLowerCase() === 'red';
   });
+
   const totalRem = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
+  const trialsCount = activeTrialRecords.length + homeTrialsTasks.length;
+
+  let sections = '';
+  if (washingToday.length) {
+    sections += `
+      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Washing Pickup &amp; Delivery <span class="sec-count">${washingToday.length}</span></div></div>
+      <div class="card-grid two-col">${washingToday.map(renderWashingCard).join('')}</div>`;
+  }
+  if (trialsCount) {
+    sections += `
+      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Home Trials <span class="sec-count">${trialsCount}</span></div></div>
+      <div class="card-grid two-col">${activeTrialRecords.map(renderTrialCard).join('')}${homeTrialsTasks.map(renderTaskCard).join('')}</div>`;
+  }
+  if (dueTasks.length) {
+    sections += `
+      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Tasks <span class="sec-count">${dueTasks.length}</span></div></div>
+      <div class="card-grid two-col">${dueTasks.map(renderTaskCard).join('')}</div>`;
+  }
+  if (readyOrDueOrders.length) {
+    sections += `
+      <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="1" y="4" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v6h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> Ready &amp; Due (7 Days) <span class="sec-count">${readyOrDueOrders.length}</span></div></div>
+      <div class="card-grid two-col">${readyOrDueOrders.map(renderOrderCard).join('')}</div>`;
+  }
+  if (overdueSameh.length) {
+    sections += `
+      <div class="sec-head"><div class="sec-title">Overdue Sameh (Photoshop / Samples) <span class="sec-count">${overdueSameh.length}</span></div></div>
+      <div class="card-grid two-col">${overdueSameh.map(renderOrderCard).join('')}</div>`;
+  }
+  if (!sections) {
+    sections = `<div class="empty">All caught up for today — nothing pending.</div>`;
+  }
 
   return `
-    <div class="toolbar">
-      <div class="sec-title" style="margin:0;">Daily Focus · ${shortDate(today)}</div>
-      <div class="add-group">
-        <button class="btn-sm" onclick="openWashingModal(null)">+ Washing</button>
-        <button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>
-      </div>
-    </div>
-
     <div class="quick-bar">
       <button class="quick-btn gold-accent" onclick="openOutflowModal(null)">💸 Quick Expense</button>
       <button class="quick-btn" onclick="jumpToStockChecker()">🔍 Check Stock</button>
@@ -1966,36 +2241,12 @@ function renderToday() {
     </div>
 
     <div class="kpi-grid">
-      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Trials / Wash Today</div><div class="kpi-val gold">${homeTrialsDue.length + washingToday.length}</div></div>
+      <div class="kpi-card clickable" onclick="openKpiDetail('trials')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Wash / Trials</div><div class="kpi-val gold">${washingToday.length + trialsCount}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('ready')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Ready / Due</div><div class="kpi-val">${readyOrDueOrders.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('sameh')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Overdue Sameh</div><div class="kpi-val red">${overdueSameh.length}</div></div>
       <div class="kpi-card clickable" onclick="openKpiDetail('balance')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Open Balance</div><div class="kpi-val">${fmtMoney(totalRem)}</div></div>
     </div>
-
-    <div class="today-split">
-      <div>
-        <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Home Trials Today <span class="sec-count">${homeTrialsDue.length}</span></div></div>
-        ${homeTrialsDue.length ? `<div class="card-grid">${homeTrialsDue.map(renderTaskCard).join('')}</div>`
-          : `<div class="empty compact">No Home Trials scheduled for today.</div>`}
-      </div>
-      <div>
-        <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Washing &amp; Delivery Today <span class="sec-count">${washingToday.length}</span></div></div>
-        ${washingToday.length ? `<div class="card-grid">${washingToday.map(renderWashingCard).join('')}</div>`
-          : `<div class="empty compact">No washing pickup or delivery due today.</div>`}
-      </div>
-    </div>
-
-    <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Today's Tasks <span class="sec-count">${dueTasks.length}</span></div></div>
-    ${dueTasks.length ? `<div class="card-grid two-col">${dueTasks.map(renderTaskCard).join('')}</div>`
-      : `<div class="empty compact">All caught up on tasks for today.</div>`}
-
-    <div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="1" y="4" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v6h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg> Ready &amp; Due (7 Days) <span class="sec-count">${readyOrDueOrders.length}</span></div></div>
-    ${readyOrDueOrders.length ? `<div class="card-grid two-col">${readyOrDueOrders.map(renderOrderCard).join('')}</div>`
-      : `<div class="empty compact">No deliveries due in the next 7 days.</div>`}
-
-    ${overdueSameh.length ? `
-      <div class="sec-head"><div class="sec-title">Overdue Sameh (Photoshop / Samples) <span class="sec-count">${overdueSameh.length}</span></div></div>
-      <div class="card-grid two-col">${overdueSameh.map(renderOrderCard).join('')}</div>` : ''}
+    ${sections}
   `;
 }
 
@@ -2039,15 +2290,24 @@ const SHEET_TO_STATE_KEY = {
   Orders_Samples: 'orders', Tasks: 'tasks', Cash_Receivables: 'receivables',
   Trials_Reserved: 'trials', Washing_Rugs: 'washing', Cash_Outflows: 'outflows', Accountability_Log: 'accountability'
 };
-function deleteCardItem(sheet, row, label) {
+async function deleteCardItem(sheet, row, label, idVal) {
   const name = String(label || 'this item').trim();
-  if (!confirm('Delete "' + name + '"?\n\nThis will permanently remove it from the Google Sheet.')) return;
+  if (!confirm('Archive "' + name + '"?\n\nYou can tap Undo right away or restore it from Archive_Trash anytime.')) return;
   const key = SHEET_TO_STATE_KEY[sheet];
-  apiPostFast({ action: 'deleteRow', sheet, row }, key, () => {
-    if (key && Array.isArray(STATE[key])) {
-      STATE[key] = STATE[key].filter(x => x._row !== row);
+  try {
+    const res = await apiPost({ action: 'deleteRow', sheet, row, id: idVal || '' });
+    if (res && res.ok) {
+      const arcId = res.archiveId || '';
+      toast('Archived: ' + name, arcId ? () => restoreArchivedItem(arcId, name) : null);
     }
-  }, 'Deleted: ' + name);
+  } catch (e) {}
+}
+
+async function restoreArchivedItem(archiveId, name) {
+  try {
+    const res = await apiPost({ action: 'restoreArchivedRow', archiveId });
+    if (res && res.ok) toast('Restored: ' + (name || 'Item'));
+  } catch (e) {}
 }
 
 function toggleReorderMode() {
@@ -2164,33 +2424,12 @@ function onGripTouchEnd() {
 }
 
 function renderReorderableList(listKey, items, renderFn, emptyText) {
-  const ordered = sortByCustomOrder(listKey, items);
-  if (!ordered.length) return `<div class="empty">${emptyText}</div>`;
-  const rm = !!STATE.reorderMode;
-  return `<div class="card-grid two-col">` + ordered.map((item, idx) => {
-    const key = getCardKey(item);
-    const ek = esc(key).replace(/'/g, "\'");
-    const bar = rm ? `
-      <div class="reorder-bar">
-        <span class="reorder-grip" ontouchstart="onGripTouchStart(event,'${listKey}','${ek}')" ontouchmove="onGripTouchMove(event)" ontouchend="onGripTouchEnd()">&#8801; Drag #${idx + 1}</span>
-        <div class="reorder-btns">
-          <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}','top')">Top</button>
-          <button class="reorder-btn" ${idx === 0 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}',-1)">&#8593;</button>
-          <button class="reorder-btn" ${idx === ordered.length - 1 ? 'disabled' : ''} onclick="moveCardOrder('${listKey}','${ek}',1)">&#8595;</button>
-        </div>
-      </div>` : '';
-    return `<div class="reorder-wrap" data-list="${listKey}" data-key="${esc(key)}" draggable="true"
-      ondragstart="onCardDragStart(event,'${listKey}','${ek}')"
-      ondragover="onCardDragOver(event,'${listKey}')"
-      ondragleave="onCardDragLeave(event)"
-      ondrop="onCardDrop(event,'${listKey}','${ek}')"
-      ondragend="onCardDragEnd(event)">${bar}${renderFn(item)}</div>`;
-  }).join('') + `</div>`;
+  if (!items || !items.length) return emptyText ? `<div class="empty">${emptyText}</div>` : '';
+  return `<div class="card-grid two-col">` + items.map(renderFn).join('') + `</div>`;
 }
 
 function reorderToggleBtnHtml() {
-  return `<button class="btn-sm ${STATE.reorderMode ? 'gold' : ''}" onclick="toggleReorderMode()">${STATE.reorderMode ? 'Done Reordering' : 'Reorder Cards'}</button>`
-    + (STATE.reorderMode ? `<button class="btn-sm" onclick="resetCustomOrder('*')">Reset Order</button>` : '');
+  return '';
 }
 
 
@@ -2211,10 +2450,9 @@ function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 function setSalesOrdersFilter(f) { STATE.ordersFilter = f; render(); }
 
 function renderSales() {
-  // Map legacy subtab names seamlessly
-  if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved') STATE.subTab.sales = 'trialsReserved';
-  if (STATE.subTab.sales === 'samples') { STATE.subTab.sales = 'orders'; STATE.ordersFilter = 'samples'; }
-  const validSubs = ['trialsReserved', 'washing', 'tasks', 'orders'];
+  // Map legacy subtab names seamlessly (Orders lives exclusively in Showroom -> Orders & Factory)
+  if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved' || STATE.subTab.sales === 'orders' || STATE.subTab.sales === 'samples') STATE.subTab.sales = 'trialsReserved';
+  const validSubs = ['trialsReserved', 'washing', 'tasks'];
   const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : 'trialsReserved';
 
   const allConfirmed = STATE.orders.filter(o => String(o.Category).toLowerCase().includes('order'));
@@ -2270,26 +2508,19 @@ function renderSales() {
         <button class="f-chip ${tf==='trials'?'active':''}" onclick="setSalesTrialsFilter('trials')">Home Trials (${trialEntries.length + legacyTrials.length})</button>
         <button class="f-chip ${tf==='reserved'?'active':''}" onclick="setSalesTrialsFilter('reserved')">Reserved Rugs (${resOnlyEntries.length})</button>
       </div>`;
+    const sortedTrials = sortChronoTodayFirst(shownTrials, t => t.Date);
+    const sortedLegacy = sortChronoTodayFirst(legacyTrials, t => t.Due_Date);
     body = ctrlBar + filterRow
-      + renderReorderableList('sales_reserved', shownTrials, renderTrialCard, showLegacy ? '' : 'No active Home Trials or Reserved Rugs.')
-      + (showLegacy ? `<div class="sec-head" style="margin-top:14px;"><div class="sec-title">Scheduled Trial Tasks <span class="sec-count">${legacyTrials.length}</span></div></div>` + renderReorderableList('sales_hometrials', legacyTrials, renderTaskCard, '') : '');
+      + renderReorderableList('sales_reserved', sortedTrials, renderTrialCard, showLegacy ? '' : 'No active Home Trials or Reserved Rugs.')
+      + (showLegacy ? `<div class="sec-head" style="margin-top:14px;"><div class="sec-title">Scheduled Trial Tasks <span class="sec-count">${sortedLegacy.length}</span></div></div>` + renderReorderableList('sales_hometrials', sortedLegacy, renderTaskCard, '') : '');
   } else if (sub === 'washing') {
     smartAddBtn = `<button class="btn-sm gold" onclick="openWashingModal(null)">+ Washing Rug</button>`;
-    body = ctrlBar + renderReorderableList('sales_washing', washing, renderWashingCard, 'No active washing or maintenance rugs.');
-  } else if (sub === 'tasks') {
-    smartAddBtn = `<button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>`;
-    body = ctrlBar + renderReorderableList('sales_tasks', regularTasks, renderTaskCard, 'No active tasks.');
+    const sortedWash = sortChronoTodayFirst(washing, getWashPriorityDate_);
+    body = ctrlBar + renderReorderableList('sales_washing', sortedWash, renderWashingCard, 'No active washing or maintenance rugs.');
   } else {
-    const of = STATE.ordersFilter || 'all';
-    smartAddBtn = `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Order / Sample</button>`;
-    const shownOrders = of === 'confirmed' ? confirmed : (of === 'samples' ? samples : ordersCombined);
-    const oChips = `
-      <div class="filter-chips" style="margin-bottom:10px;">
-        <button class="f-chip ${of==='all'?'active':''}" onclick="setSalesOrdersFilter('all')">All (${ordersCombined.length})</button>
-        <button class="f-chip ${of==='confirmed'?'active':''}" onclick="setSalesOrdersFilter('confirmed')">Confirmed Orders (${confirmed.length})</button>
-        <button class="f-chip ${of==='samples'?'active':''}" onclick="setSalesOrdersFilter('samples')">Samples (${samples.length})</button>
-      </div>`;
-    body = ctrlBar + oChips + renderReorderableList('sales_orders', shownOrders, renderOrderCard, 'No active orders or samples.');
+    smartAddBtn = `<button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>`;
+    const sortedTasks = sortChronoTodayFirst(regularTasks, t => t.Due_Date);
+    body = ctrlBar + renderReorderableList('sales_tasks', sortedTasks, renderTaskCard, 'No active tasks.');
   }
 
   return `
@@ -2298,7 +2529,6 @@ function renderSales() {
         <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
         <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Washing (${washing.length})</button>
         <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
-        <button class="pill ${sub==='orders'?'active':''}" onclick="setSubTab('sales','orders')">Orders (${ordersCombined.length})</button>
       </div>
       <div class="add-group">
         ${smartAddBtn}
@@ -2331,7 +2561,7 @@ function renderInventory() {
         </div>
         <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
       </div>
-      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div>${atSameh.length ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">💬 Sameh WhatsApp</button>` : ''}</div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
+      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div>${atSameh.length ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
       ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.') : ''}
       ${showReady ? `<div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.') : ''}
     `;
@@ -2385,7 +2615,8 @@ function renderInventory() {
 }
 
 function renderFinance() {
-  const sub = STATE.subTab.finance;
+  if (STATE.subTab.finance === 'monthend') STATE.subTab.finance = 'closing';
+  const sub = ['pending', 'outflows', 'closing'].includes(STATE.subTab.finance) ? STATE.subTab.finance : 'pending';
   const totalPending = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
   const totalClosed = STATE.closing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
   const totalOutflows = STATE.outflows.reduce((s, o) => s + (o.Is_Income ? 0 : Number(o.Amount_EGP || 0)), 0);
@@ -2411,8 +2642,9 @@ function renderFinance() {
     body = chips + (shown.length ? `<div class="card-grid two-col">${shown.map(renderReceivableCard).join('')}</div>`
       : `<div class="empty">No open receivables in this filter.</div>`);
   } else if (sub === 'closing') {
-    body = STATE.closing.length ? `
-      <div class="card-grid two-col">
+    const closedCards = STATE.closing.length ? `
+      <div class="sec-head"><div class="sec-title">Closed Sales (${esc(me.monthLabel)}) <span class="sec-count">${STATE.closing.length}</span></div></div>
+      <div class="card-grid two-col" style="margin-bottom:16px;">
         ${STATE.closing.map(c => `
           <div class="card border-green">
             <div class="card-top">
@@ -2426,9 +2658,8 @@ function renderFinance() {
             </div>
             ${c.Details ? `<div class="card-sub">${esc(c.Details)}</div>` : ''}
           </div>`).join('')}
-      </div>` : `<div class="empty">No monthly closed sales yet.</div>`;
-  } else if (sub === 'monthend') {
-    body = `
+      </div>` : '';
+    body = closedCards + `
       <div class="card border-gold dark-hero" style="margin-bottom:14px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.8px;text-transform:uppercase;">MONTH-END CLOSING PACK · ${esc(me.monthLabel)}</div>
@@ -2485,7 +2716,7 @@ function renderFinance() {
             <pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12px;background:var(--surface-soft);padding:10px;border-radius:10px;border:1px solid var(--border);color:var(--ink);">${esc(m.body)}</pre>
             <div class="btn-grid">
               <button class="act-btn" onclick="copyWaMsg('${m.id}')"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</button>
-              <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(m.body)}"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>
+              <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(m.body)}">${WA_SVG} WhatsApp</a>
             </div>
           </div>`).join('')}
       </div>
@@ -2493,6 +2724,9 @@ function renderFinance() {
   } else {
     const activeTabLabel = (me.treasury && me.treasury.monthTab) ? `${me.treasury.monthTab} ${me.treasury.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
     body = `
+      <button type="button" class="safe-snap-btn" onclick="openSafeSnapshotModal()">
+        📸 Safe &amp; Expenses Snapshot (${esc(activeTabLabel)}) · ${WA_SVG} Share on WhatsApp
+      </button>
       <div class="card border-gold" style="margin-bottom:12px;padding:12px 14px;">
         <div class="card-top" style="margin-bottom:0;">
           <div>
@@ -2510,13 +2744,15 @@ function renderFinance() {
                 <div class="card-title">${esc(o.Payee || o.Category || 'Cash Movement')}</div>
                 <div class="card-sub">${esc(o.Category || o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}</div>
               </div>
-              <span class="badge ${o.Is_Income ? 'green' : 'red'}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${o.Is_Income ? 'green' : 'red'}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
+                ${cardMenuHtml([
+                  { act: 'editOutflow', row: o._row, label: '✏️ Edit' },
+                  { act: 'deleteOutflow', row: o._row, mtab: o.Month_Tab || '', title: o.Payee || 'Expense', label: '🗑️ Delete', danger: true }
+                ])}
+              </div>
             </div>
             ${typeof o.Running_EGP === 'number' ? `<div class="meta-row"><span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span></div>` : ''}
-            <div class="btn-grid">
-              <button class="act-btn" onclick="openOutflowModal(${o._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-              <button class="act-btn danger" onclick='deleteMasterOutflow(${o._row}, ${JSON.stringify(o.Month_Tab || "")}, ${JSON.stringify(o.Payee || "Expense")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
-            </div>
           </div>`).join('')}
       </div>` : `<div class="empty">No expenses or cash movements logged for this month yet.</div>`);
   }
@@ -2534,15 +2770,14 @@ function renderFinance() {
     <div class="toolbar">
       <div class="pills">
         <button class="pill ${sub==='pending'?'active':''}" onclick="setSubTab('finance','pending')">Pending Payments (${STATE.receivables.length})</button>
-        <button class="pill ${sub==='closing'?'active':''}" onclick="setSubTab('finance','closing')">Monthly Closing (${STATE.closing.length})</button>
-        <button class="pill ${sub==='monthend'?'active':''}" onclick="setSubTab('finance','monthend')">Month-End &amp; Excel</button>
         <button class="pill ${sub==='outflows'?'active':''}" onclick="setSubTab('finance','outflows')">Expenses / Cheques (${STATE.outflows.length})</button>
+        <button class="pill ${sub==='closing'?'active':''}" onclick="setSubTab('finance','closing')">Monthly Closing (${STATE.closing.length})</button>
       </div>
       <div class="add-group">
         ${(STATE.availableYears && STATE.availableYears.length > 1)
           ? `<select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid var(--border);font-weight:700;cursor:pointer;" onchange="switchYear(this.value)" title="Switch Financial Year">${STATE.availableYears.map(y => `<option value="${y}" ${y === STATE.activeYear ? 'selected' : ''}>Year ${y}</option>`).join('')}</select>`
           : `<span class="badge gold" style="align-self:center;">${STATE.activeYear}</span>`}
-        ${sub==='monthend'
+        ${sub==='closing'
           ? `<button class="btn-sm gold" onclick="exportAllMonthEnd()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Export .xlsx</button>`
           : `<button class="btn-sm gold" onclick="openReceivableModal(null)">+ Receivable</button><button class="btn-sm dark" onclick="openOutflowModal(null)">+ Expense / Cheque</button>`}
       </div>
@@ -2733,17 +2968,32 @@ async function scDownloadPhoto(idx) {
   }
 }
 
-function scWhatsAppMsg(item) {
-  const lines = [
-    `KAHHAL LOOMS — Rug Details`,
-    `Code: ${item.sku}`
-  ];
-  if (item.description) lines.push(`Details: ${item.description}`);
-  if (item.catalogVatInclPrice > 0) {
-    lines.push(`Price: ${fmtMoney(item.catalogVatInclPrice)} EGP (VAT inclusive)`);
+function parseRugMaterialAndSize_(desc) {
+  const raw = String(desc || '').trim();
+  const sizeMatch = raw.match(/(\d{2,3}\s*[xX×*]\s*\d{2,3}(?:\s*cm)?)/i);
+  const size = sizeMatch ? sizeMatch[1].replace(/\s*[xX×*]\s*/g, ' × ').replace(/cm$/i, ' cm').trim() : '—';
+  let material = 'Handcrafted Rug';
+  const matMatch = raw.match(/(100%\s*(?:New\s*Zealand\s*)?(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Tencel)[^,\-\|\n]*|(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Jute|Linen)(?:\s*(?:&|and|\+|\/)\s*(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Linen))?)/i);
+  if (matMatch) {
+    material = matMatch[1].trim();
+  } else if (raw) {
+    const cleaned = raw.replace(sizeMatch ? sizeMatch[0] : '', '').replace(/^[\s,\-–|]+|[\s,\-–|]+$/g, '');
+    if (cleaned) material = cleaned.split(/[\|\n]/)[0].trim().slice(0, 60);
   }
-  if (item.photoDriveUrl) lines.push(`Photo: ${item.photoDriveUrl}`);
-  return lines.join('\n');
+  return { material, size };
+}
+
+function scWhatsAppMsg(item) {
+  const parsed = parseRugMaterialAndSize_(item.description || '');
+  const material = item.material || parsed.material;
+  const size = item.size || parsed.size;
+  const priceStr = item.catalogVatInclPrice > 0 ? `${fmtMoney(item.catalogVatInclPrice)} EGP` : 'Price Upon Request';
+  return [
+    `Code: ${item.sku || '—'}`,
+    `Material: ${material}`,
+    `Size: ${size}`,
+    `Price: ${priceStr}`
+  ].join('\n');
 }
 
 function renderStockChecker() {
@@ -2786,7 +3036,7 @@ function renderStockChecker() {
           <button class="act-btn primary" onclick="openShowroomPoster(${idx})" style="grid-column:span 2;background:linear-gradient(135deg,#1c1917,#292524);color:#f5d08a;border-color:rgba(212,175,55,0.5);">🖼️ Showroom Poster (Client Card)</button>
           <button class="act-btn" onclick='openTrialModal(null, ${JSON.stringify(item.sku)}, ${JSON.stringify(item.description || "")}, "Reserved Rug")'>Reserve / Trial</button>
           <button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button>
-          <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}">WhatsApp Text</a>
+          <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp Text</a>
           <button class="act-btn" onclick="scShareOrDownloadPhoto(${idx})">Share / Save JPG</button>
         </div>
       </div>
@@ -2827,16 +3077,21 @@ function renderTaskCard(t) {
     <div class="card ${isDone?'border-green':(isOverdue?'border-red':(isTrial?'border-gold':''))}">
       <div class="card-top">
         <div>
-          <div class="card-title">${''}${esc(t.Title)}</div>
+          <div class="card-title">${esc(t.Title)}</div>
           <div class="card-sub">${esc(t.Category)} · Due: <strong>${shortDate(t.Due_Date) || 'No date'}</strong></div>
         </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${dueCountdownBadgeHtml(t.Due_Date, isDone)}<span class="badge ${isDone?'green':(isOverdue?'red':'gold')}">${isOverdue?'Overdue':esc(t.Status)}</span></div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+          ${dueCountdownBadgeHtml(t.Due_Date, isDone)}
+          <span class="badge ${isDone?'green':(isOverdue?'red':'gold')}">${isOverdue?'Overdue':esc(t.Status)}</span>
+          ${cardMenuHtml([
+            { act: 'editTask', row: t._row, label: '✏️ Edit' },
+            { act: 'archiveRow', sheet: 'Tasks', row: t._row, id: t.Task_ID || '', title: t.Title || 'Task', label: '🗑️ Archive', danger: true }
+          ])}
+        </div>
       </div>
       ${t.Notes ? `<div class="card-sub">${esc(t.Notes)}</div>` : ''}
       <div class="btn-grid">
-        <button class="act-btn ${isDone?'':'green'}" onclick="toggleTask(${t._row})">${isDone?'Reopen':'<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Done'}</button>
-        <button class="act-btn" onclick="openTaskModal(${t._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Tasks", ${t._row}, ${JSON.stringify(t.Title || "Task")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+        <button class="act-btn ${isDone?'':'green'}" style="grid-column:span 2;" onclick="toggleTask(${t._row})">${isDone?'↺ Reopen Task':'✓ Mark Done'}</button>
       </div>
     </div>`;
 }
@@ -2848,40 +3103,65 @@ function renderTrialCard(t) {
     <div class="card ${st==='Sold'?'border-green':'border-gold'}">
       <div class="card-top">
         <div><div class="card-title">${esc(t.Client)}</div><div class="card-sub">${esc(t.SKU_or_Branch)} · ${esc(t.Category)}</div></div>
-        <span class="badge ${cls}">${esc(st)}</span>
+        <div style="display:flex;gap:5px;align-items:center;">
+          ${dueCountdownBadgeHtml(t.Date, st === 'Sold' || st === 'Released')}
+          <span class="badge ${cls}">${esc(st)}</span>
+          ${cardMenuHtml([
+            { act: 'editTrial', row: t._row, label: '✏️ Edit' },
+            { act: 'clientProfile', name: t.Client || '', label: '👤 Client 360' },
+            { act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || 'Reserved Rug', label: '🗑️ Archive', danger: true }
+          ])}
+        </div>
       </div>
       <div class="meta-row">
-        <span>Date: <strong>${shortDate(t.Date)}</strong></span>
+        <span>Date: <strong>${shortDate(t.Date) || '—'}</strong></span>
         ${t.Days_Active ? `<span>Active: <strong>${esc(t.Days_Active)}d</strong></span>` : ''}
       </div>
       ${t.Details ? `<div class="card-sub">${esc(t.Details)}</div>` : ''}
       <div class="btn-grid">
-        <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Mark Sold</button>
-        <button class="act-btn" onclick="setTrialStatus(${t._row}, '${st==='Released'?'Reserved':'Released'}')">${st==='Released'?'<svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Reserve':'Release'}</button>
-        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Trials_Reserved", ${t._row}, ${JSON.stringify(t.Client || t.SKU_or_Branch || "Reserved Rug")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+        <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')">✓ Mark Sold</button>
+        <button class="act-btn" onclick="setTrialStatus(${t._row}, '${st==='Released'?'Reserved':'Released'}')">${st==='Released'?'Reserve':'Release'}</button>
       </div>
     </div>`;
 }
 
 function renderWashingCard(w) {
-  const st = String(w.Factory_Status || 'Scheduled Pickup');
-  const nextMap = { 'Scheduled Pickup': 'In Factory (Washing)', 'In Factory (Washing)': 'Ready for Delivery', 'Ready for Delivery': 'Delivered' };
-  const nextSt = nextMap[st] || null;
+  const st = normalizeWashStage_(w.Factory_Status);
+  const WASH_STEPS = ['Pickup Day', 'In Factory', 'Delivery Scheduled', 'Delivered'];
+  const stepIdx = WASH_STEPS.indexOf(st);
+  const nextSt = stepIdx < 3 ? WASH_STEPS[stepIdx + 1] : null;
+  const daysInFactory = (st === 'In Factory' && w.Pickup_Date) ? Math.max(0, daysBetween(String(w.Pickup_Date).slice(0,10), STATE.today) || 0) : null;
+  const stepper = WASH_STEPS.map((lbl, i) => {
+    const cls = i < stepIdx || (stepIdx === 3 && i === 3) ? 'done' : (i === stepIdx ? 'active' : '');
+    const shortLbl = lbl === 'Delivery Scheduled' ? 'Delivery' : lbl;
+    return `<div class="ws-step ${cls}"><div class="ws-dot">${i < stepIdx || (stepIdx === 3 && i === 3) ? '✓' : (i + 1)}</div>${shortLbl}</div>`;
+  }).join('');
+  const prioDate = getWashPriorityDate_(w);
+  const waMsg = encodeURIComponent(`Hello ${w.Client}, updating you regarding your rug washing order (${w.Rugs_Detail || w.Wash_ID}) with KAHHAL LOOMS.`);
+
   return `
-    <div class="card ${st==='Delivered'?'border-green':(st==='Ready for Delivery'?'border-amber':'border-gold')}">
+    <div class="card ${st==='Delivered'?'border-green':(st==='Delivery Scheduled'?'border-amber':'border-gold')}">
       <div class="card-top">
         <div><div class="card-title">${esc(w.Client)}</div><div class="card-sub">${esc(w.Wash_ID)} · ${esc(w.Phone_Address)}</div></div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">${dueCountdownBadgeHtml(w.Delivery_Date || w.Pickup_Date, st === 'Delivered')}<span class="badge ${st==='Delivered'?'green':'blue'}">${esc(st)}</span></div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+          ${dueCountdownBadgeHtml(prioDate, st === 'Delivered')}
+          <span class="badge ${st==='Delivered'?'green':(st==='Delivery Scheduled'?'amber':'blue')}">${esc(st)}${daysInFactory !== null ? ` (${daysInFactory}d)` : ''}</span>
+          ${cardMenuHtml([
+            { act: 'editWashing', row: w._row, label: '✏️ Edit' },
+            { act: 'clientProfile', name: w.Client || '', label: '👤 Client 360' },
+            { act: 'archiveRow', sheet: 'Washing_Rugs', row: w._row, id: w.Wash_ID || '', title: w.Client || w.Wash_ID || 'Washing Rug', label: '🗑️ Archive', danger: true }
+          ])}
+        </div>
       </div>
       <div class="card-sub" style="color:var(--ink);">${esc(w.Rugs_Detail)}</div>
+      <div class="wash-stepper">${stepper}</div>
       <div class="meta-row">
         <span>Pickup: <strong>${shortDate(w.Pickup_Date) || '—'}</strong></span>
-        ${w.Delivery_Date ? `<span>Delivered: <strong>${shortDate(w.Delivery_Date)}</strong></span>` : ''}
+        ${w.Delivery_Date ? `<span>Delivery: <strong>${shortDate(w.Delivery_Date)}</strong></span>` : ''}
       </div>
       <div class="btn-grid">
         ${nextSt ? `<button class="act-btn primary" onclick="setWashingStatus(${w._row}, '${nextSt}')">→ ${nextSt}</button>` : `<button class="act-btn green" disabled>✓ Delivered</button>`}
-        <button class="act-btn" onclick="openWashingModal(${w._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Washing_Rugs", ${w._row}, ${JSON.stringify(w.Client || w.Wash_ID || "Washing Rug")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+        <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waMsg}">${WA_SVG} WhatsApp</a>
       </div>
     </div>`;
 }
@@ -2897,7 +3177,14 @@ function renderReceivableCard(r) {
     <div class="card ${rem<=0?'border-green':'border-red'}">
       <div class="card-top">
         <div><div class="card-title">${esc(r.Client)}</div><div class="card-sub">${esc(r.Ref_ID)} · ${esc(r.Inflow_Window)}</div></div>
-        <span class="badge ${rem<=0?'green':'red'}">${rem<=0?'Paid':'Rem: '+fmtMoney(rem)}</span>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <span class="badge ${rem<=0?'green':'red'}">${rem<=0?'Paid':'Rem: '+fmtMoney(rem)}</span>
+          ${cardMenuHtml([
+            { act: 'editReceivable', row: r._row, label: '✏️ Edit' },
+            { act: 'clientProfile', name: r.Client || '', label: '👤 Client 360' },
+            { act: 'archiveRow', sheet: 'Cash_Receivables', row: r._row, id: r.Ref_ID || '', title: r.Client || r.Ref_ID || 'Receivable', label: '🗑️ Archive', danger: true }
+          ])}
+        </div>
       </div>
       <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
       <div class="meta-row">
@@ -2907,10 +3194,7 @@ function renderReceivableCard(r) {
       ${r.Notes ? `<div class="card-sub">${esc(r.Notes)}</div>` : ''}
       <div class="btn-grid">
         <button class="act-btn primary" onclick="openPaymentModal(${r._row})">+ Record Payment</button>
-        <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waMsg}"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp</a>
-        <button class="act-btn" onclick="openReceivableModal(${r._row})"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg> Edit</button>
-        <button class="act-btn" onclick='openClientProfile(${JSON.stringify(r.Client)})'><svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg> Client</button>
-        <button class="act-btn danger" style="grid-column:span 2;" onclick='deleteCardItem("Cash_Receivables", ${r._row}, ${JSON.stringify(r.Client || r.Ref_ID || "Receivable")})'><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg> Delete</button>
+        <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waMsg}">${WA_SVG} WhatsApp</a>
       </div>
     </div>`;
 }
@@ -2941,11 +3225,19 @@ function setTrialStatus(row, status) {
   }, 'Status → ' + status);
 }
 function setWashingStatus(row, status) {
-  apiPostFast({ action: 'updateWashingStatus', row, status }, 'washing', () => {
-    const w = STATE.washing.find(x => x._row === row);
+  const w = STATE.washing.find(x => x._row === row);
+  let deliveryDate = '';
+  if (status === 'Delivery Scheduled') {
+    const defDt = (w && w.Delivery_Date) ? String(w.Delivery_Date).slice(0, 10) : (STATE.today || new Date().toISOString().slice(0, 10));
+    const entered = prompt('Enter Scheduled Delivery Date (YYYY-MM-DD):', defDt);
+    if (entered === null) return;
+    deliveryDate = String(entered || '').trim();
+  }
+  apiPostFast({ action: 'updateWashingStatus', row, id: w ? w.Wash_ID : '', status, deliveryDate }, 'washing', () => {
     if (w) {
       w.Factory_Status = status;
-      if (status === 'Delivered') w.Delivery_Date = STATE.today || new Date().toISOString().slice(0, 10);
+      if (deliveryDate) w.Delivery_Date = deliveryDate;
+      else if (status === 'Delivered' && !w.Delivery_Date) w.Delivery_Date = STATE.today || new Date().toISOString().slice(0, 10);
     }
   }, 'Washing → ' + status);
 }
@@ -3237,11 +3529,16 @@ function openPaymentModal(row) {
 function submitPayment(row) {
   const amount = Number(document.getElementById('p_amt').value || 0);
   if (amount <= 0) return toast('Enter valid amount');
+  const r = STATE.receivables.find(x => x._row === row);
+  const rem = r ? Number(r.Remaining_EGP || 0) : 0;
+  if (rem > 0 && amount > rem) {
+    if (!confirm(`Amount (${fmtMoney(amount)} EGP) is greater than remaining balance (${fmtMoney(rem)} EGP).\n\nRecord this overpayment anyway?`)) return;
+  }
   const method = document.getElementById('p_method').value;
   const note = document.getElementById('p_note').value.trim();
+  const requestId = 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   closeModal();
-  apiPostFast({ action: 'recordPayment', row, amount, method, note }, 'receivables', () => {
-    const r = STATE.receivables.find(x => x._row === row);
+  apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId }, 'receivables', () => {
     if (r) {
       r.Paid_EGP = Number(r.Paid_EGP || 0) + amount;
       r.Remaining_EGP = Math.max(0, Number(r.Total_EGP || 0) - r.Paid_EGP);
@@ -3308,6 +3605,14 @@ function openOutflowModal(row) {
       <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. مواصلات، بوفيه، كهرباء..." /></div>
       <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
       <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
+      <div class="field-group full">
+        <label>Cheque / Receipt Photo (Optional)</label>
+        <div class="photo-pick-row">
+          <label class="photo-pick-btn">📷 افتح الكاميرا مباشرة<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
+          <label class="photo-pick-btn">🖼️ اختار من الجاليري<input type="file" accept="image/*" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
+        </div>
+        <div id="o_photo_preview" style="margin-top:8px;display:none;text-align:center;"></div>
+      </div>
     </div>
     <input type="hidden" id="o_mtab" value="${esc(o.Month_Tab || '')}" />
     <button class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save to Master Sheet</button>
@@ -3337,7 +3642,23 @@ async function submitOutflow(row) {
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     saveDashCache();
     render();
-    toast(res.duplicateSkipped ? 'Already exists in Master Sheet (no duplicate added)' : 'Saved directly to Master Sheet & Safe updated');
+    if (res.duplicateSkipped) {
+      toast('Already exists in Master Sheet (no duplicate added)');
+    } else if (res.mirrorStatus) {
+      const ms = res.mirrorStatus;
+      const warns = [];
+      if (ms.expenses && ms.expenses.attempted && !ms.expenses.ok) warns.push('expenses: ' + ms.expenses.error);
+      if (ms.monthlyPayment && ms.monthlyPayment.attempted && !ms.monthlyPayment.ok) warns.push('Monthly Payment: ' + ms.monthlyPayment.error);
+      if (warns.length) {
+        toast('Saved to Master Sheet — ⚠️ Sync warning: ' + warns.join(' | '));
+      } else if (ms.synced && ms.synced.length) {
+        toast('Saved to Master Sheet + ' + ms.synced.join(' & ') + ' ✓');
+      } else {
+        toast('Saved to Master Sheet & Safe updated ✓');
+      }
+    } else {
+      toast('Saved directly to Master Sheet & Safe updated');
+    }
   } catch (e) {
     setLoading(false);
     toast('Connection failed — please retry');
@@ -3398,32 +3719,32 @@ function submitTrial(row) {
 }
 
 function openWashingModal(row) {
-  const w = row ? STATE.washing.find(x => x._row === row) : { Pickup_Date: STATE.today, Factory_Status: 'Scheduled Pickup' };
+  const w = row ? STATE.washing.find(x => x._row === row) : { Pickup_Date: STATE.today, Factory_Status: 'Pickup Day', Delivery_Date: '' };
+  const curSt = normalizeWashStage_(w.Factory_Status);
   openModal(row ? 'Edit Washing Rug' : 'Add Washing / Maintenance', `
     <div class="form-grid">
       <div class="field-group full"><label>Client Name</label><input id="w_client" value="${esc(w.Client||'')}" /></div>
-      <div class="field-group"><label>Phone / Address</label><input id="w_addr" value="${esc(w.Phone_Address||'')}" /></div>
+      <div class="field-group full"><label>Phone / Address</label><input id="w_addr" value="${esc(w.Phone_Address||'')}" /></div>
       <div class="field-group"><label>Pickup Date</label><input id="w_date" type="date" value="${esc(w.Pickup_Date||STATE.today)}" /></div>
+      <div class="field-group"><label>Delivery Date (Optional)</label><input id="w_ddate" type="date" value="${esc(w.Delivery_Date||'')}" /></div>
       <div class="field-group full"><label>Rugs Detail</label><input id="w_det" value="${esc(w.Rugs_Detail||'')}" /></div>
-      <div class="field-group full"><label>Status</label><select id="w_st">${['Scheduled Pickup','In Factory (Washing)','Ready for Delivery','Delivered'].map(s=>`<option ${w.Factory_Status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Stage</label><select id="w_st">${['Pickup Day','In Factory','Delivery Scheduled','Delivered'].map(s=>`<option ${curSt===s?'selected':''}>${s}</option>`).join('')}</select></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitWashing(${row||'null'})">Save</button>
   `);
 }
 function submitWashing(row) {
+  const existing = row ? STATE.washing.find(x => x._row === row) : null;
   const data = {
+    Wash_ID: existing ? existing.Wash_ID : '',
     Client: document.getElementById('w_client').value.trim(), Phone_Address: document.getElementById('w_addr').value.trim(),
-    Pickup_Date: document.getElementById('w_date').value, Rugs_Detail: document.getElementById('w_det').value.trim(),
-    Factory_Status: document.getElementById('w_st').value
+    Pickup_Date: document.getElementById('w_date').value, Delivery_Date: document.getElementById('w_ddate').value,
+    Rugs_Detail: document.getElementById('w_det').value.trim(), Factory_Status: document.getElementById('w_st').value
   };
   closeModal();
-  apiPostFast({ action: 'saveWashing', row, data }, 'washing', () => {
-    if (row) {
-      const w = STATE.washing.find(x => x._row === row);
-      if (w) Object.assign(w, data);
-    } else {
-      STATE.washing.push(Object.assign({ _row: -Date.now() }, data));
-    }
+  apiPostFast({ action: 'saveWashing', row, id: existing ? existing.Wash_ID : '', data }, 'washing', () => {
+    if (existing) Object.assign(existing, data);
+    else STATE.washing.push(Object.assign({ _row: -Date.now() }, data));
   }, 'Washing saved');
 }
 
@@ -4320,25 +4641,32 @@ async function openShowroomPoster(idx) {
   ctx.font = '700 26px "Segoe UI", Arial, sans-serif';
   ctx.fillText(`SKU · ${item.sku || ''}`, W / 2, 964);
 
-  // Rug description / size / material
+  // Rug description / size / material — clean 2-3 line centered wrap with auto-shrinking font inside gold border
+  const descText = String(item.description || 'Handcrafted KAHHAL LOOMS Rug').trim();
+  const maxDescW = W - 210;
+  let descFontSize = 30;
+  if (descText.length > 65) descFontSize = 26;
+  if (descText.length > 105) descFontSize = 23;
   ctx.fillStyle = '#1C1917';
-  ctx.font = '600 32px Georgia, serif';
-  _wrapCanvasText(ctx, item.description || 'Handcrafted KAHHAL LOOMS Rug', W / 2, 1018, W - 180, 44, 2);
+  ctx.font = `600 ${descFontSize}px Georgia, serif`;
+  const descLineH = Math.round(descFontSize * 1.32);
+  _wrapCanvasText(ctx, descText, W / 2, 1008, maxDescW, descLineH, 3);
 
-  // VAT-Inclusive Price Box ONLY (no internal pre-VAT / cost)
+  // Clean Centered Price Box (no 'Inclusive of 14% VAT' subtitle)
   const vatPrice = Number(item.catalogVatInclPrice || 0);
   ctx.fillStyle = '#1C1917';
-  ctx.fillRect(190, 1106, W - 380, 108);
+  ctx.fillRect(190, 1112, W - 380, 102);
   ctx.strokeStyle = '#C9A86A';
   ctx.lineWidth = 2;
-  ctx.strokeRect(190, 1106, W - 380, 108);
+  ctx.strokeRect(190, 1112, W - 380, 102);
 
+  ctx.save();
   ctx.fillStyle = '#F5D08A';
-  ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(vatPrice > 0 ? `${fmtMoney(vatPrice)} EGP` : 'Price Upon Request', W / 2, 1164);
-  ctx.fillStyle = 'rgba(255,255,255,0.78)';
-  ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
-  ctx.fillText('Inclusive of 14% VAT', W / 2, 1198);
+  ctx.font = '800 46px "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(vatPrice > 0 ? `${fmtMoney(vatPrice)} EGP` : 'Price Upon Request', W / 2, 1163);
+  ctx.restore();
 
   // Footer
   ctx.fillStyle = '#78716C';
@@ -4349,14 +4677,14 @@ async function openShowroomPoster(idx) {
     if (!blob) return toast('Could not render poster');
     _lastPosterBlob = blob;
     _lastPosterFilename = `KAHHAL_LOOMS_${item.sku || 'Rug'}.png`;
-    _lastPosterCaption = `KAHHAL LOOMS — ${item.sku}\n${item.description || ''}${vatPrice > 0 ? `\nPrice: ${fmtMoney(vatPrice)} EGP (Inc. VAT)` : ''}`;
+    _lastPosterCaption = scWhatsAppMsg(item);
     const previewUrl = URL.createObjectURL(blob);
     openModal(`Showroom Poster · ${item.sku}`, `
       <div style="text-align:center;">
         <img src="${previewUrl}" class="poster-preview-img" alt="Showroom Poster" />
       </div>
       <div class="btn-grid" style="margin-top:12px;">
-        <button class="act-btn wa" onclick="shareLastPoster()">Share to WhatsApp</button>
+        <button class="act-btn wa" onclick="shareLastPoster()">${WA_SVG} Share to WhatsApp</button>
         <button class="act-btn primary" onclick="downloadLastPoster()">Download PNG</button>
       </div>
     `);
@@ -4493,7 +4821,7 @@ function openSamehFollowupModal() {
     <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">تم استبعاد عينات CL وحساب أيام العمل بدون يوم الأحد تلقائياً.</div>
     <textarea id="samehWaTxt" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:rtl;line-height:1.6;">${esc(msg)}</textarea>
     <div class="btn-grid" style="margin-top:12px;">
-      <button class="act-btn wa" onclick="sendSamehWa()">فتح في واتساب</button>
+      <button class="act-btn wa" onclick="sendSamehWa()">${WA_SVG} فتح في واتساب</button>
       <button class="act-btn" onclick="copySamehWa()">نسخ الرسالة</button>
     </div>
   `);
@@ -4509,6 +4837,205 @@ function copySamehWa() {
   const txt = (document.getElementById('samehWaTxt') || {}).value || '';
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => toast('تم نسخ الرسالة')).catch(() => toast('انسخها يدوياً'));
+}
+
+/* ==================== v21 CHEQUE PHOTO PREVIEW & MONTHLY SAFE SNAPSHOT (PNG + WHATSAPP) ==================== */
+function previewOutflowPhoto(input) {
+  const box = document.getElementById('o_photo_preview');
+  if (!box || !input || !input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    box.style.display = 'block';
+    box.innerHTML = `<img src="${ev.target.result}" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid var(--border);" alt="Receipt Preview" />`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+let _lastSafeSnapBlob = null;
+let _lastSafeSnapFilename = 'KAHHAL_LOOMS_Safe_Snapshot.png';
+let _lastSafeSnapCaption = '';
+
+function openSafeSnapshotModal() {
+  const me = STATE.monthEnd || {};
+  const tr = me.treasury || {};
+  const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
+  // Filter ONLY filled rows (zero empty rows)
+  const rows = (STATE.outflows || []).filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0));
+  const totalIn = rows.reduce((s, o) => s + (o.Is_Income ? Number(o.Amount_EGP || 0) : 0), 0);
+  const totalOut = rows.reduce((s, o) => s + (!o.Is_Income ? Number(o.Amount_EGP || 0) : 0), 0);
+  const closingBal = typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0);
+  const openingBal = typeof tr.openingBalance === 'number' ? Number(tr.openingBalance) : (closingBal - totalIn + totalOut);
+
+  const W = 1080;
+  const headerH = 270;
+  const tableHeadH = 54;
+  const rowH = 52;
+  const footerH = 120;
+  const H = Math.max(560, headerH + tableHeadH + Math.max(1, rows.length) * rowH + footerH);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(0, 0, W, H);
+
+  // Dark Header Banner
+  ctx.fillStyle = '#1C1917';
+  ctx.fillRect(0, 0, W, 136);
+  ctx.fillStyle = '#C9A86A';
+  ctx.fillRect(0, 132, W, 4);
+
+  ctx.fillStyle = '#F5D08A';
+  ctx.font = '700 32px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('KAHHAL LOOMS', 44, 58);
+  ctx.fillStyle = 'rgba(255,255,255,0.82)';
+  ctx.font = '500 22px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`Monthly Safe & Expenses · ${monthLabel}`, 44, 96);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`Closing Safe Balance`, W - 44, 54);
+  ctx.fillStyle = '#F5D08A';
+  ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`${fmtMoney(closingBal)} EGP`, W - 44, 98);
+
+  // 4-Box Summary Strip starting with Opening Balance
+  const stripY = 154;
+  const boxW = (W - 88 - 36) / 4;
+  const stats = [
+    { lbl: 'OPENING BALANCE', val: fmtMoney(openingBal) + ' EGP', color: '#1C1917', bg: '#FFFFFF' },
+    { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(totalIn) + ' EGP', color: '#15803D', bg: '#F0FDF4' },
+    { lbl: 'TOTAL EXPENSES', val: '-' + fmtMoney(totalOut) + ' EGP', color: '#B91C1C', bg: '#FEF2F2' },
+    { lbl: 'CLOSING BALANCE', val: fmtMoney(closingBal) + ' EGP', color: '#9E7C3B', bg: '#FFFBEB' }
+  ];
+  stats.forEach((st, i) => {
+    const bx = 44 + i * (boxW + 12);
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(bx, stripY, boxW, 92);
+    ctx.strokeStyle = '#E5DFD3';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, stripY, boxW, 92);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#78716C';
+    ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(st.lbl, bx + 14, stripY + 30);
+    ctx.fillStyle = st.color;
+    ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(st.val, bx + 14, stripY + 68);
+  });
+
+  // Table Header
+  let y = headerH;
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(44, y, W - 88, tableHeadH);
+  const cols = [
+    { x: 58, align: 'left', lbl: 'DATE' },
+    { x: 185, align: 'left', lbl: 'DESCRIPTION / CATEGORY' },
+    { x: 645, align: 'right', lbl: 'IN (+)' },
+    { x: 815, align: 'right', lbl: 'OUT (-)' },
+    { x: W - 58, align: 'right', lbl: 'BALANCE' }
+  ];
+  ctx.fillStyle = '#F5D08A';
+  ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+  cols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.lbl, c.x, y + 34); });
+  y += tableHeadH;
+
+  // Table Rows (ALL filled rows only — zero empty rows)
+  if (!rows.length) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(44, y, W - 88, rowH);
+    ctx.fillStyle = '#78716C';
+    ctx.textAlign = 'center';
+    ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('No transactions logged for this month yet.', W / 2, y + 33);
+    y += rowH;
+  } else {
+    rows.forEach((o, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F6F3EC';
+      ctx.fillRect(44, y, W - 88, rowH);
+      ctx.strokeStyle = '#EAE4D8';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(44, y + rowH); ctx.lineTo(W - 44, y + rowH); ctx.stroke();
+
+      const dt = shortDate(o.Date) || '—';
+      const rawDesc = `${o.Payee || o.Category || 'Entry'}${o.Method ? ' (' + o.Method + ')' : ''}`;
+      const desc = rawDesc.length > 36 ? rawDesc.slice(0, 35) + '…' : rawDesc;
+      const inVal = o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
+      const outVal = !o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
+      const balVal = typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—';
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#57534E';
+      ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(dt, 58, y + 33);
+
+      ctx.fillStyle = '#1C1917';
+      ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(desc, 185, y + 33);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = o.Is_Income ? '#15803D' : '#A8A29E';
+      ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(inVal, 645, y + 33);
+
+      ctx.fillStyle = !o.Is_Income ? '#B91C1C' : '#A8A29E';
+      ctx.fillText(outVal, 815, y + 33);
+
+      ctx.fillStyle = '#1C1917';
+      ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(balVal, W - 58, y + 33);
+      y += rowH;
+    });
+  }
+
+  // Closing Footer Bar
+  ctx.fillStyle = '#1C1917';
+  ctx.fillRect(44, y + 12, W - 88, 64);
+  ctx.fillStyle = '#F5D08A';
+  ctx.textAlign = 'left';
+  ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`Total Rows: ${rows.length}  ·  Opening: ${fmtMoney(openingBal)} EGP`, 64, y + 51);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
+  ctx.fillText(`Closing Safe: ${fmtMoney(closingBal)} EGP`, W - 64, y + 52);
+
+  canvas.toBlob(blob => {
+    if (!blob) return toast('Could not generate snapshot');
+    _lastSafeSnapBlob = blob;
+    _lastSafeSnapFilename = `KAHHAL_LOOMS_Safe_${monthLabel.replace(/\s+/g, '_')}.png`;
+    _lastSafeSnapCaption = `KAHHAL LOOMS — Safe & Expenses (${monthLabel})\nOpening: ${fmtMoney(openingBal)} EGP\nClosing: ${fmtMoney(closingBal)} EGP`;
+    const url = URL.createObjectURL(blob);
+    openModal(`Safe Snapshot · ${monthLabel}`, `
+      <div style="text-align:center;max-height:58vh;overflow:auto;border:1px solid var(--border);border-radius:10px;background:#FAF8F4;">
+        <img src="${url}" style="width:100%;height:auto;display:block;" alt="Safe Snapshot" />
+      </div>
+      <div class="btn-grid" style="margin-top:12px;">
+        <button class="act-btn wa" onclick="shareSafeSnapshot()">${WA_SVG} Share on WhatsApp</button>
+        <button class="act-btn primary" onclick="downloadSafeSnapshot()">Download PNG</button>
+      </div>
+    `);
+  }, 'image/png', 0.95);
+}
+
+async function shareSafeSnapshot() {
+  if (!_lastSafeSnapBlob) return;
+  await shareOrDownloadBlob(_lastSafeSnapBlob, _lastSafeSnapFilename, 'KAHHAL LOOMS Safe Snapshot', _lastSafeSnapCaption);
+}
+
+function downloadSafeSnapshot() {
+  if (!_lastSafeSnapBlob) return;
+  const url = URL.createObjectURL(_lastSafeSnapBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = _lastSafeSnapFilename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Snapshot PNG downloaded');
 }
 
 </script>
