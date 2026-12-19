@@ -935,12 +935,16 @@
 
 /* ==================== v21 PHASE 1 UI UPGRADES ==================== */
 .wa-ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: -3px; }
+.card { box-sizing: border-box; max-width: 100%; }
+.card-top { max-width: 100%; gap: 8px; }
+.card-top > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.card-top > :last-child { flex: 0 1 auto; min-width: 0; max-width: 58%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
 .card-menu-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
 .card-menu-btn {
-  width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border);
-  background: var(--surface-soft); color: var(--muted); font-size: 16px; font-weight: 800;
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-soft); color: var(--muted); font-size: 15px; font-weight: 800;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-  line-height: 1; padding: 0; transition: background .15s, color .15s;
+  line-height: 1; padding: 0; flex-shrink: 0; transition: background .15s, color .15s;
 }
 .card-menu-btn:hover { background: var(--border); color: var(--ink); }
 .card-menu-pop {
@@ -1957,8 +1961,21 @@ function copyWaMsg(id) {
   navigator.clipboard.writeText(msg.body).then(() => toast('Copied: ' + msg.title)).catch(() => toast('Ready to copy'));
 }
 
-/* ==================== NAVIGATION ==================== */
-function switchTab(tab) {
+/* ==================== NAVIGATION & MOBILE BACK SWIPE ==================== */
+const _navStack = [];
+let _modalHistoryPushed = false;
+try { history.replaceState({ klRoot: true }, ''); } catch (e) {}
+
+function pushNavHistory_(prevTab, prevSub) {
+  _navStack.push({ tab: prevTab, sub: prevSub });
+  if (_navStack.length > 30) _navStack.shift();
+  try { history.pushState({ klNav: true, tab: STATE.activeTab }, ''); } catch (e) {}
+}
+
+function switchTab(tab, skipHistory) {
+  if (!skipHistory && tab !== STATE.activeTab) {
+    pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
+  }
   STATE.activeTab = tab;
   document.querySelectorAll('#floatingDock .nav-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -1967,10 +1984,35 @@ function switchTab(tab) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function setSubTab(mainTab, sub) {
+function setSubTab(mainTab, sub, skipHistory) {
+  if (!skipHistory && (STATE.activeTab !== mainTab || STATE.subTab[mainTab] !== sub)) {
+    pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
+  }
   STATE.subTab[mainTab] = sub;
+  if (STATE.activeTab !== mainTab) {
+    STATE.activeTab = mainTab;
+    document.querySelectorAll('#floatingDock .nav-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === mainTab);
+    });
+  }
   render();
 }
+
+window.addEventListener('popstate', () => {
+  const mb = document.getElementById('modalBackdrop');
+  if (mb && mb.style.display === 'flex') {
+    _modalHistoryPushed = false;
+    closeModal(true);
+    return;
+  }
+  if (_navStack.length > 0) {
+    const prev = _navStack.pop();
+    if (prev && prev.tab) {
+      if (prev.sub) STATE.subTab[prev.tab] = prev.sub;
+      switchTab(prev.tab, true);
+    }
+  }
+});
 
 /* ==================== ORDER CARD WITH 5-STEP STEPPER ==================== */
 function renderOrderCard(o) {
@@ -3440,11 +3482,25 @@ function openKpiDetail(type) {
 }
 
 function openModal(title, html) {
+  const mb = document.getElementById('modalBackdrop');
+  const wasOpen = mb && mb.style.display === 'flex';
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('modalBackdrop').style.display = 'flex';
+  mb.style.display = 'flex';
+  if (!wasOpen) {
+    _modalHistoryPushed = true;
+    try { history.pushState({ klModal: true }, ''); } catch (e) {}
+  }
 }
-function closeModal() { document.getElementById('modalBackdrop').style.display = 'none'; }
+function closeModal(fromPopState) {
+  const mb = document.getElementById('modalBackdrop');
+  if (!mb || mb.style.display === 'none') return;
+  mb.style.display = 'none';
+  if (!fromPopState && _modalHistoryPushed) {
+    _modalHistoryPushed = false;
+    try { history.back(); } catch (e) {}
+  }
+}
 
 function openOrderModal(row) {
   const o = row ? STATE.orders.find(x => x._row === row) : {};
