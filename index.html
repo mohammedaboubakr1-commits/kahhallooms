@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v23 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v24 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1273,6 +1273,25 @@ body.modal-open, html.modal-open {
   overscroll-behavior: none !important;
 }
 
+
+/* ==================== MOBILE 60FPS SMOOTHNESS (ZERO FREEZING / LAG) ==================== */
+@media (max-width: 768px) {
+  body { background-attachment: scroll !important; }
+  .card, .kpi-card, .empty, .quick-btn, .pills, .f-chip, .card-menu-btn, .act-btn, .stepper, .wash-stepper, .field-group input, .field-group select, .field-group textarea {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .card, .kpi-card, .empty, .quick-btn {
+    background: rgba(255, 255, 255, 0.92) !important;
+  }
+  .kpi-card.dark, .card.dark-hero, .quick-btn.gold-accent {
+    background: rgba(28, 25, 23, 0.90) !important;
+  }
+  .topbar, #floatingDock, .floating-dock {
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -1493,6 +1512,7 @@ function addBusinessDaysExclSunday(iso, busDays) {
   const p = String(iso).slice(0, 10).split('-').map(Number);
   if (p.length !== 3) return '';
   const d = new Date(p[0], p[1] - 1, p[2]);
+  if (isNaN(d.getTime())) return '';
   let added = 0;
   while (added < busDays) {
     d.setDate(d.getDate() + 1);
@@ -1631,7 +1651,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-function saveDashCache() {
+let _dashCacheTimer = null;
+function saveDashCache(immediate) {
+  const _write = () => {
   try {
     const snap = {
       today: STATE.today,
@@ -1653,6 +1675,10 @@ function saveDashCache() {
     };
     localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
   } catch (e) {}
+  };
+  if (immediate) { if (_dashCacheTimer) { clearTimeout(_dashCacheTimer); _dashCacheTimer = null; } _write(); return; }
+  if (_dashCacheTimer) clearTimeout(_dashCacheTimer);
+  _dashCacheTimer = setTimeout(() => { _dashCacheTimer = null; _write(); }, 350);
 }
 
 function loadDashCache() {
@@ -2589,7 +2615,7 @@ document.addEventListener('click', (e) => {
 function isOrderOverdueSameh(o) {
   if (!o) return false;
   const idx = getStageIndex(o.Stage);
-  const flow = getOrderFlow(o.Category);
+  const flow = getOrderFlowType(o);
   // Waiting Sameh (idx 0) or Sample+PS waiting Sample Drawing (idx 1)
   if (flow === 'sample_ps') { if (idx > 1) return false; }
   else { if (idx !== 0) return false; }
@@ -3266,23 +3292,32 @@ function renderFinance() {
         </div>
       </div>` + (STATE.outflows.length ? `
       <div class="card-grid two-col">
-        ${STATE.outflows.map(o => `
+        ${STATE.outflows.map(o => {
+          const rawPayee = String(o.Payee || o.Category || 'Cash Movement');
+          const recMatch = rawPayee.match(/\[Receipt:\s*(https?:\/\/[^\]]+)\]/i);
+          const recUrl = recMatch ? recMatch[1].trim() : '';
+          const cleanPayee = recMatch ? rawPayee.replace(recMatch[0], '').trim() : rawPayee;
+          return `
           <div class="card ${o.Is_Income ? 'border-green' : 'border-amber'}">
             <div class="card-top">
               <div style="min-width:0;flex:1;">
-                <div class="card-title">${esc(o.Payee || o.Category || 'Cash Movement')}</div>
+                <div class="card-title">${esc(cleanPayee || o.Category || 'Cash Movement')}</div>
                 <div class="card-sub">${esc(o.Category || o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}</div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="badge ${o.Is_Income ? 'green' : 'red'}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
                 ${cardMenuHtml([
                   { act: 'editOutflow', row: o._row, label: '✏️ Edit' },
-                  { act: 'deleteOutflow', row: o._row, mtab: o.Month_Tab || '', title: o.Payee || 'Expense', label: '🗑️ Delete', danger: true }
+                  { act: 'deleteOutflow', row: o._row, mtab: o.Month_Tab || '', title: cleanPayee || 'Expense', label: '🗑️ Delete', danger: true }
                 ])}
               </div>
             </div>
-            ${typeof o.Running_EGP === 'number' ? `<div class="meta-row"><span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span></div>` : ''}
-          </div>`).join('')}
+            <div class="meta-row" style="justify-content:space-between;align-items:center;">
+              ${typeof o.Running_EGP === 'number' ? `<span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span>` : '<span></span>'}
+              ${recUrl ? `<a class="btn-sm gold" target="_blank" rel="noopener noreferrer" href="${esc(recUrl)}" style="text-decoration:none;">📎 View Receipt</a>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
       </div>` : `<div class="empty">No expenses or cash movements logged for this month yet.</div>`);
   }
 
@@ -3963,7 +3998,7 @@ function openKpiDetail(type) {
       ? items.map(o => {
           const wa = encodeURIComponent(o.WhatsApp_Draft || `Following up on ${o.ID} (${o.Client}).`);
           const nxt = getNextStage(o) || { stage: 'Photoshop Rcvd', label: 'Photoshop Rcvd' };
-          const flow = getOrderFlow(o.Category);
+          const flow = getOrderFlowType(o);
           const sla = flow === 'order' ? 3 : 2;
           const due = o.Confirmed_Date ? addBusinessDaysExclSunday(String(o.Confirmed_Date).slice(0, 10), sla) : '';
           const calcOver = due && STATE.today ? Math.max(0, daysBetween(due, STATE.today) || 0) : 0;
@@ -4334,8 +4369,10 @@ const MASTER_EXPENSE_CATS = [
 ];
 
 let _pendingOutflowPhoto = '';
+let _outflowPhotoLoading = false;
 function openOutflowModal(row) {
   _pendingOutflowPhoto = '';
+  _outflowPhotoLoading = false;
   const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: '' };
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
@@ -4361,7 +4398,7 @@ function openOutflowModal(row) {
       </div>
     </div>
     <input type="hidden" id="o_mtab" value="${esc(o.Month_Tab || '')}" />
-    <button class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save to Master Sheet</button>
+    <button id="o_save_btn" class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save to Master Sheet</button>
   `);
 }
 
@@ -4378,7 +4415,9 @@ async function submitOutflow(row) {
     Month_Tab: document.getElementById('o_mtab').value || '',
     Photo_Base64: _pendingOutflowPhoto || ''
   };
+  if (_outflowPhotoLoading) return toast('Please wait 1 second — photo is still preparing...');
   if (!data.Payee || !(data.Amount_EGP > 0)) return toast('Enter description & a positive amount');
+  const hadPhoto = !!data.Photo_Base64;
   _pendingOutflowPhoto = '';
   closeModal();
   setLoading(true);
@@ -4390,7 +4429,7 @@ async function submitOutflow(row) {
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     saveDashCache();
     render();
-    const photoTag = res.receiptUrl ? ' + Receipt saved to Drive' : '';
+    const photoTag = res.receiptUrl ? ' + Receipt saved to Drive ✓' : (res.photoError ? ' (⚠️ Photo error: ' + res.photoError + ')' : (hadPhoto ? ' (⚠️ Deploy v24 Code.gs to save photo to Drive)' : ''));
     if (res.duplicateSkipped) {
       toast('Already exists in Master Sheet (no duplicate added)');
     } else if (res.legacySyncNote) {
@@ -5660,9 +5699,9 @@ function openSamehFollowupModal() {
 
   openModal(`Sameh Follow-Up (${filtered.length} Items)`, `
     <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">CL samples excluded automatically.</div>
-    <textarea id="samehWaTxt" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:ltr;text-align:left;line-height:1.6;">${esc(msg)}</textarea>
+    <textarea id="samehWaTxt" rows="9" oninput="const a=document.getElementById('samehWaLink');if(a)a.href='https://wa.me/?text='+encodeURIComponent(this.value);" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:ltr;text-align:left;line-height:1.6;">${esc(msg)}</textarea>
     <div class="btn-grid" style="margin-top:12px;">
-      <button class="act-btn wa" onclick="sendSamehWa()">${WA_SVG} Open in WhatsApp</button>
+      <a id="samehWaLink" class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(msg)}">${WA_SVG} Open in WhatsApp</a>
       <button class="act-btn" onclick="copySamehWa()">Copy Message</button>
     </div>
   `);
@@ -5671,7 +5710,9 @@ function openSamehFollowupModal() {
 function sendSamehWa() {
   const txt = (document.getElementById('samehWaTxt') || {}).value || '';
   if (!txt) return;
-  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  const u = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  const w = window.open(u, '_blank', 'noopener,noreferrer');
+  if (!w) window.location.href = u;
 }
 
 function copySamehWa() {
@@ -5683,12 +5724,25 @@ function copySamehWa() {
 /* ==================== v21 CHEQUE PHOTO PREVIEW & MONTHLY SAFE SNAPSHOT (PNG + WHATSAPP) ==================== */
 function previewOutflowPhoto(input) {
   const box = document.getElementById('o_photo_preview');
+  const btn = document.getElementById('o_save_btn');
   if (!box || !input || !input.files || !input.files[0]) return;
+  _outflowPhotoLoading = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Preparing photo...'; }
   const reader = new FileReader();
+  reader.onerror = () => {
+    _outflowPhotoLoading = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'Save to Master Sheet'; }
+    toast('Could not read photo — please try again');
+  };
   reader.onload = (ev) => {
     const img = new Image();
+    img.onerror = () => {
+      _outflowPhotoLoading = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Save to Master Sheet'; }
+      toast('Unsupported image format');
+    };
     img.onload = () => {
-      const maxDim = 1200;
+      const maxDim = 1000;
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -5697,9 +5751,11 @@ function previewOutflowPhoto(input) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
-      _pendingOutflowPhoto = c.toDataURL('image/jpeg', 0.8);
+      _pendingOutflowPhoto = c.toDataURL('image/jpeg', 0.72);
+      _outflowPhotoLoading = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Save to Master Sheet'; }
       box.style.display = 'block';
-      box.innerHTML = `<img src="${_pendingOutflowPhoto}" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid var(--border);" alt="Receipt Preview" /><div style="font-size:11px;color:var(--green);margin-top:4px;font-weight:600;">✓ Attached — will upload to Drive on Save <button type="button" style="margin-left:8px;border:none;background:none;color:var(--red);cursor:pointer;font-weight:700;" onclick="_pendingOutflowPhoto='';document.getElementById('o_photo_preview').style.display='none';">Remove</button></div>`;
+      box.innerHTML = `<img src="${_pendingOutflowPhoto}" style="max-height:140px;max-width:100%;border-radius:10px;border:1px solid var(--border);" alt="Receipt Preview" /><div style="font-size:11px;color:var(--green);margin-top:4px;font-weight:600;">✓ Photo ready — will upload to Drive on Save <button type="button" style="margin-left:8px;border:none;background:none;color:var(--red);cursor:pointer;font-weight:700;" onclick="_pendingOutflowPhoto='';document.getElementById('o_photo_preview').style.display='none';">Remove</button></div>`;
     };
     img.src = ev.target.result;
   };
