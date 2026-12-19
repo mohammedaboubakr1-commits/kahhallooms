@@ -5578,26 +5578,47 @@ function businessDaysExclSunday_(fromDateStr, toDateStr) {
   return days;
 }
 
+function describeSamehPendingStatus_(o) {
+  const flow = getOrderFlowType(o);
+  const idx = getStageIndex(o.Stage);
+  const stLower = String(o.Stage || '').toLowerCase();
+  if (flow === 'order') {
+    if (idx === 0) return 'Waiting for Production Drawing';
+    return 'Production Drawing received, ready to send to Qalyub';
+  }
+  if (flow === 'sample_ps') {
+    if (idx === 0) return 'Waiting for Rug Photoshop Drawing and Sample Production Drawing';
+    if (!stLower.includes('sample drawing')) return 'Rug Photoshop Drawing received, waiting for Sample Production Drawing';
+    return 'Sample Production Drawing received, ready to send to Qalyub';
+  }
+  if (flow === 'photoshop') {
+    if (idx === 0) return 'Waiting for Rug Photoshop Drawing';
+    return 'Rug Photoshop Drawing received, ready to send to client';
+  }
+  if (idx === 0) return 'Waiting for Sample Production Drawing';
+  return 'Sample Production Drawing received, ready to send to Qalyub';
+}
+
 function openSamehFollowupModal() {
   const activeOrders = (STATE.orders || []).filter(o => getStageIndex(o.Stage) <= 1);
   const filtered = activeOrders.filter(o => {
-    const blob = `${o.Ref_ID||''} ${o.Client||''} ${o.Item_or_Design||''} ${o.Notes||''}`;
+    const blob = `${o.ID||''} ${o.Ref_ID||''} ${o.Client||''} ${o.Specs||''} ${o.Status_Detail||''} ${o.Item_or_Design||''} ${o.Notes||''}`;
     return !/\bCL\d*\b/i.test(blob);
   });
   if (!filtered.length) return toast('No pending samples or designs with Sameh right now');
 
   const lines = filtered.map((o, i) => {
-    const startDt = o.Confirmed_Date || o.Date || '';
-    const wDays = businessDaysExclSunday_(startDt, STATE.today);
-    const label = [o.Client, o.Item_or_Design || o.Ref_ID].filter(Boolean).join(' — ');
-    const stage = o.Stage || 'Pending';
-    return `${i + 1}. ${label} (${stage}${wDays !== null ? ` · ${wDays} أيام عمل` : ''})`;
+    const rawId = String(o.ID || o.Ref_ID || '').trim();
+    const showId = /^(POT|POHK|POK)/i.test(rawId) ? rawId : '';
+    const title = [o.Client, showId].filter(Boolean).join(' - ');
+    const statusText = describeSamehPendingStatus_(o);
+    return `${i + 1}. ${title}: ${statusText}`;
   });
-  const msg = `صباح الخير يا أستاذ سامح،\nبرجاء متابعة وموافاتنا بحالة الطلبات والرسومات التالية (بدون أيام الأحد):\n\n${lines.join('\n')}\n\nشكراً جزيلاً لحضرتك.`;
+  const msg = lines.join('\n');
 
   openModal(`Sameh Follow-Up (${filtered.length} Items)`, `
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">CL samples excluded and working days calculated automatically (excluding Sundays).</div>
-    <textarea id="samehWaTxt" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:rtl;line-height:1.6;">${esc(msg)}</textarea>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">CL samples excluded automatically.</div>
+    <textarea id="samehWaTxt" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:ltr;text-align:left;line-height:1.6;">${esc(msg)}</textarea>
     <div class="btn-grid" style="margin-top:12px;">
       <button class="act-btn wa" onclick="sendSamehWa()">${WA_SVG} Open in WhatsApp</button>
       <button class="act-btn" onclick="copySamehWa()">Copy Message</button>
