@@ -71,12 +71,14 @@
     .field-group { text-align: left; margin-bottom: 14px; }
     .field-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
     .field-group input, .field-group select, .field-group textarea {
-      width: 100%; padding: 11px 12px; border-radius: 12px;
-      border: 1.5px solid var(--border); background: var(--surface-soft);
-      color: var(--ink); outline: none; transition: border-color .15s;
+      width: 100%; padding: 11px 13px; border-radius: 12px;
+      border: 1.5px solid #E2DDD4; background: #FFFFFF;
+      color: var(--ink); outline: none; transition: border-color .15s, box-shadow .15s;
+      box-shadow: 0 1px 2px rgba(28,25,23,0.03);
     }
     .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
-      border-color: var(--gold); background: #fff;
+      border-color: var(--gold); background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(197,160,89,0.16);
     }
     .btn-primary {
       width: 100%; padding: 12px 16px; border: none; border-radius: 12px;
@@ -870,11 +872,15 @@
     .today-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     @media (min-width: 768px) { .today-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
     .empty.compact { padding: 12px 14px; font-size: 12px; text-align: left; }
-    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .filter-chips {
+      display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; gap: 6px; align-items: center; margin-bottom: 10px; padding-bottom: 2px; max-width: 100%;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
     .f-chip {
       border: 1px solid var(--border); background: var(--surface); color: var(--muted);
       border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-      transition: all .15s ease;
+      transition: all .15s ease; flex-shrink: 0; white-space: nowrap;
     }
     .f-chip.active { background: #3D3935; color: #FFFFFF; border-color: #3D3935; }
 
@@ -917,11 +923,13 @@
       color: #f5d08a; border-color: rgba(212,175,55,0.45);
     }
     .voice-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 10px 14px; margin-bottom: 12px; border-radius: 10px;
-      border: 1.5px dashed var(--gold); background: var(--gold-soft);
-      color: var(--gold-dark); font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 8px 14px; margin-bottom: 12px; border-radius: 999px;
+      border: 1px solid rgba(197,160,89,0.55); background: var(--gold-soft);
+      color: var(--gold-dark); font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: background .15s, border-color .15s;
     }
+    .voice-btn:hover { border-color: var(--gold); background: #F7EEDB; }
     .voice-btn.listening {
       background: #fee2e2; border-color: #dc2626; color: #b91c1c;
       animation: klPulse 1.1s infinite;
@@ -936,9 +944,9 @@
 /* ==================== v21 PHASE 1 UI UPGRADES ==================== */
 .wa-ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: -3px; }
 .card { box-sizing: border-box; max-width: 100%; }
-.card-top { max-width: 100%; gap: 8px; }
-.card-top > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-.card-top > :last-child { flex: 0 1 auto; min-width: 0; max-width: 58%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.card-top { max-width: 100%; gap: 8px; flex-wrap: wrap; row-gap: 6px; }
+.card-top > :first-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.card-top > :last-child { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px; margin-left: auto; }
 .card-menu-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
 .card-menu-btn {
   width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
@@ -1344,7 +1352,7 @@ function hasAnyStateKey(data) {
 
 async function apiPost(payload) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    toast('مفيش نت دلوقتي — حاول تاني لما الاتصال يرجع');
+    toast('No internet connection — please try again when online');
     throw new Error('Offline');
   }
   const url = localStorage.getItem(STORAGE_URL);
@@ -1378,7 +1386,7 @@ async function apiPost(payload) {
 /* Instant 0ms Optimistic Update + Sequential Background Sync */
 function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    toast('مفيش نت دلوقتي — حاول تاني لما الاتصال يرجع');
+    toast('No internet connection — please try again when online');
     return;
   }
   const url = localStorage.getItem(STORAGE_URL);
@@ -1419,9 +1427,6 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
       // Only overwrite local state once the last queued background mutation finishes
       if (_pendingBgSyncs <= 1 && hasAnyStateKey(data)) {
         applyData(data);
-      } else if (hasAnyStateKey(data)) {
-        // Still update real _row numbers silently if needed
-        applyData(data, true);
       }
     } catch (err) {
       if (snapshot && stateKey) {
@@ -1964,6 +1969,7 @@ function copyWaMsg(id) {
 /* ==================== NAVIGATION & MOBILE BACK SWIPE ==================== */
 const _navStack = [];
 let _modalHistoryPushed = false;
+let _ignoreNextPopState = false;
 try { history.replaceState({ klRoot: true }, ''); } catch (e) {}
 
 function pushNavHistory_(prevTab, prevSub) {
@@ -1999,6 +2005,7 @@ function setSubTab(mainTab, sub, skipHistory) {
 }
 
 window.addEventListener('popstate', () => {
+  if (_ignoreNextPopState) { _ignoreNextPopState = false; return; }
   const mb = document.getElementById('modalBackdrop');
   if (mb && mb.style.display === 'flex') {
     _modalHistoryPushed = false;
@@ -3243,7 +3250,8 @@ function renderReceivableCard(r) {
 
 /* ==================== ACTIONS & MODALS ==================== */
 function advanceStage(row, stage) {
-  apiPostFast({ action: 'advanceOrderStage', row, stage }, 'orders', () => {
+  const existing = STATE.orders.find(x => x._row === row);
+  apiPostFast({ action: 'advanceOrderStage', row, id: existing ? existing.ID : '', stage }, 'orders', () => {
     const o = STATE.orders.find(x => x._row === row);
     if (!o) return;
     o.Stage = stage;
@@ -3255,13 +3263,15 @@ function advanceStage(row, stage) {
   }, 'Stage → ' + stage);
 }
 function toggleTask(row) {
-  apiPostFast({ action: 'toggleTask', row }, 'tasks', () => {
+  const existing = STATE.tasks.find(x => x._row === row);
+  apiPostFast({ action: 'toggleTask', row, id: existing ? existing.Task_ID : '' }, 'tasks', () => {
     const t = STATE.tasks.find(x => x._row === row);
     if (t) t.Status = (String(t.Status || '').trim() === 'Done' ? 'Open' : 'Done');
   }, 'Task updated');
 }
 function setTrialStatus(row, status) {
-  apiPostFast({ action: 'updateTrialStatus', row, status }, 'trials', () => {
+  const existing = STATE.trials.find(x => x._row === row);
+  apiPostFast({ action: 'updateTrialStatus', row, id: existing ? existing.Record_ID : '', status }, 'trials', () => {
     const t = STATE.trials.find(x => x._row === row);
     if (t) t.Status = status;
   }, 'Status → ' + status);
@@ -3283,12 +3293,7 @@ function setWashingStatus(row, status) {
     }
   }, 'Washing → ' + status);
 }
-function toggleOutflow(row) {
-  apiPostFast({ action: 'toggleOutflowStatus', row }, 'outflows', () => {
-    const o = STATE.outflows.find(x => x._row === row);
-    if (o) o.Status = (String(o.Status || '').trim() === 'Paid' ? 'Pending' : 'Paid');
-  }, 'Outflow updated');
-}
+
 
 
 
@@ -3498,7 +3503,8 @@ function closeModal(fromPopState) {
   mb.style.display = 'none';
   if (!fromPopState && _modalHistoryPushed) {
     _modalHistoryPushed = false;
-    try { history.back(); } catch (e) {}
+    _ignoreNextPopState = true;
+    try { history.back(); } catch (e) { _ignoreNextPopState = false; }
   }
 }
 
@@ -3524,15 +3530,18 @@ function openOrderModal(row) {
   `);
 }
 function submitOrder(row) {
+  const existing = row ? STATE.orders.find(x => x._row === row) : null;
   const data = {
-    ID: document.getElementById('f_id').value.trim(), Category: document.getElementById('f_cat').value,
+    ID: document.getElementById('f_id').value.trim() || (existing ? existing.ID : ''),
+    Category: document.getElementById('f_cat').value,
     Client: document.getElementById('f_client').value.trim(), Stage: document.getElementById('f_stage').value,
-    Confirmed_Date: document.getElementById('f_conf').value, Rugs: Number(document.getElementById('f_rugs').value || 1),
+    Confirmed_Date: document.getElementById('f_conf').value, Rugs: Math.max(1, Number(document.getElementById('f_rugs').value || 1)),
     Expected_Delivery: document.getElementById('f_exp').value, Specs: document.getElementById('f_specs').value.trim(),
     Status_Detail: document.getElementById('f_detail').value.trim()
   };
+  if (!data.Client) return toast('Enter client name');
   closeModal();
-  apiPostFast({ action: 'saveOrder', row, data }, 'orders', () => {
+  apiPostFast({ action: 'saveOrder', row, id: existing ? existing.ID : '', data }, 'orders', () => {
     if (row) {
       const o = STATE.orders.find(x => x._row === row);
       if (o) Object.assign(o, data);
@@ -3555,12 +3564,18 @@ function openTaskModal(row, defaultCat) {
   `);
 }
 function submitTask(row) {
+  const existing = row ? STATE.tasks.find(x => x._row === row) : null;
   const data = {
+    Task_ID: existing ? (existing.Task_ID || '') : '',
     Title: document.getElementById('t_title').value.trim(), Category: document.getElementById('t_cat').value,
-    Due_Date: document.getElementById('t_due').value, Priority: 'High', Status: 'Open', Notes: document.getElementById('t_notes').value.trim()
+    Due_Date: document.getElementById('t_due').value,
+    Priority: existing ? (existing.Priority || 'Normal') : 'High',
+    Status: existing ? (existing.Status || 'Open') : 'Open',
+    Notes: document.getElementById('t_notes').value.trim()
   };
+  if (!data.Title) return toast('Enter task title');
   closeModal();
-  apiPostFast({ action: 'saveTask', row, data }, 'tasks', () => {
+  apiPostFast({ action: 'saveTask', row, id: existing ? existing.Task_ID : '', data }, 'tasks', () => {
     if (row) {
       const t = STATE.tasks.find(x => x._row === row);
       if (t) Object.assign(t, data);
@@ -3572,6 +3587,7 @@ function submitTask(row) {
 
 function openPaymentModal(row) {
   const r = STATE.receivables.find(x => x._row === row);
+  if (!r) return toast('Receivable not found — please refresh');
   openModal('Record Payment — ' + r.Client, `
     <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong>${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
     <div class="form-grid">
@@ -3596,8 +3612,8 @@ function submitPayment(row) {
   closeModal();
   apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId }, 'receivables', () => {
     if (r) {
-      r.Paid_EGP = Number(r.Paid_EGP || 0) + amount;
-      r.Remaining_EGP = Math.max(0, Number(r.Total_EGP || 0) - r.Paid_EGP);
+      r.Paid_EGP = +(Number(r.Paid_EGP || 0) + amount).toFixed(2);
+      r.Remaining_EGP = Math.max(0, +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2));
       r.Notes = ((r.Notes || '') + ' | Paid ' + amount.toLocaleString() + ' (' + method + ')').trim();
     }
   }, 'Payment recorded');
@@ -3618,15 +3634,19 @@ function openReceivableModal(row) {
   `);
 }
 function submitReceivable(row) {
+  const existing = row ? STATE.receivables.find(x => x._row === row) : null;
   const tot = Number(document.getElementById('r_tot').value || 0);
   const paid = Number(document.getElementById('r_paid').value || 0);
   const data = {
-    Ref_ID: document.getElementById('r_ref').value.trim(), Inflow_Window: document.getElementById('r_win').value,
+    Ref_ID: document.getElementById('r_ref').value.trim() || (existing ? existing.Ref_ID : ''),
+    Inflow_Window: document.getElementById('r_win').value,
     Client: document.getElementById('r_client').value.trim(), Total_EGP: tot, Paid_EGP: paid,
     Remaining_EGP: Math.max(0, tot - paid), Notes: document.getElementById('r_notes').value.trim()
   };
+  if (!data.Client) return toast('Enter client name');
+  if (tot < 0 || paid < 0) return toast('Amounts cannot be negative');
   closeModal();
-  apiPostFast({ action: 'saveReceivable', row, data }, 'receivables', () => {
+  apiPostFast({ action: 'saveReceivable', row, id: existing ? existing.Ref_ID : '', data }, 'receivables', () => {
     if (row) {
       const r = STATE.receivables.find(x => x._row === row);
       if (r) Object.assign(r, data);
@@ -3650,7 +3670,7 @@ function openOutflowModal(row) {
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
   openModal(row ? 'Edit Master Sheet Entry' : 'Log Expense / Cash Movement', `
-    ${!row ? `<button type="button" id="voiceExpBtn" class="voice-btn" onclick="startVoiceExpense()">🎤 سجل المصروف بالصوت (مثال: مواصلات 250 جنيه كاش)</button>` : ''}
+    ${!row ? `<button type="button" id="voiceExpBtn" class="voice-btn" onclick="startVoiceExpense()">🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)</button>` : ''}
     <div class="form-grid">
       <div class="field-group"><label>Direction</label><select id="o_dir">
         <option value="expense" ${!o.Is_Income ? 'selected' : ''}>Expense (Cash Out)</option>
@@ -3658,14 +3678,14 @@ function openOutflowModal(row) {
       </select></div>
       <div class="field-group"><label>Payment Method</label><select id="o_method">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
       <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. مواصلات، بوفيه، كهرباء..." /></div>
+      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." /></div>
       <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
       <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
       <div class="field-group full">
         <label>Cheque / Receipt Photo (Optional)</label>
         <div class="photo-pick-row">
-          <label class="photo-pick-btn">📷 افتح الكاميرا مباشرة<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
-          <label class="photo-pick-btn">🖼️ اختار من الجاليري<input type="file" accept="image/*" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
+          <label class="photo-pick-btn">📷 Open Camera<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
+          <label class="photo-pick-btn">🖼️ Choose from Gallery<input type="file" accept="image/*" style="display:none;" onchange="previewOutflowPhoto(this)" /></label>
         </div>
         <div id="o_photo_preview" style="margin-top:8px;display:none;text-align:center;"></div>
       </div>
@@ -3687,7 +3707,7 @@ async function submitOutflow(row) {
     Date: document.getElementById('o_date').value || STATE.today,
     Month_Tab: document.getElementById('o_mtab').value || ''
   };
-  if (!data.Payee || !data.Amount_EGP) return toast('Enter description & amount');
+  if (!data.Payee || !(data.Amount_EGP > 0)) return toast('Enter description & a positive amount');
   closeModal();
   setLoading(true);
   try {
@@ -3722,17 +3742,18 @@ async function submitOutflow(row) {
 }
 
 async function deleteMasterOutflow(row, monthTab, label) {
-  if (!confirm(`Delete "${label}" from Master Financial System (${monthTab})?`)) return;
+  if (!confirm(`Archive "${label}" from Master Financial System (${monthTab})?\n\nYou can tap Undo right away or restore it from Archive_Trash.`)) return;
   setLoading(true);
   try {
     const res = await apiPost({ action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear });
     setLoading(false);
-    if (!res || !res.ok) return toast((res && res.error) || 'Delete failed');
+    if (!res || !res.ok) return toast((res && res.error) || 'Archive failed');
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     saveDashCache();
     render();
-    toast('Deleted from Master Sheet & Safe updated');
+    const arcId = res.archiveId || '';
+    toast('Archived from Master Sheet & Safe updated', arcId ? () => restoreArchivedItem(arcId, label) : null);
   } catch (e) {
     setLoading(false);
     toast('Connection failed — please retry');
@@ -3758,13 +3779,17 @@ function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
   `);
 }
 function submitTrial(row) {
+  const existing = row ? STATE.trials.find(x => x._row === row) : null;
   const data = {
+    Record_ID: existing ? (existing.Record_ID || '') : '',
+    Days_Active: existing ? Number(existing.Days_Active || 0) : 0,
     Category: document.getElementById('tr_cat').value, Status: document.getElementById('tr_st').value,
     Client: document.getElementById('tr_client').value.trim(), SKU_or_Branch: document.getElementById('tr_sku').value.trim(),
     Date: document.getElementById('tr_date').value, Details: document.getElementById('tr_det').value.trim()
   };
+  if (!data.Client) return toast('Enter client name');
   closeModal();
-  apiPostFast({ action: 'saveTrial', row, data }, 'trials', () => {
+  apiPostFast({ action: 'saveTrial', row, id: existing ? existing.Record_ID : '', data }, 'trials', () => {
     if (row) {
       const t = STATE.trials.find(x => x._row === row);
       if (t) Object.assign(t, data);
@@ -3966,7 +3991,8 @@ function qtOnAddressChange(val) {
 function buildStockTotalsHtml(q) {
   const curr = q.currency || 'EGP';
   let rugsSub = 0;
-  q.items.forEach(it => { rugsSub += Math.max(1, Number(it.qty || 1)) * Number(it.unitPrice || 0); });
+  q.items.forEach(it => { rugsSub += +(Math.max(1, Number(it.qty || 1)) * Number(it.unitPrice || 0)).toFixed(2); });
+  rugsSub = +rugsSub.toFixed(2);
   const discPct = Number(q.discountPct || 0);
   const discVal = +(rugsSub * (discPct / 100)).toFixed(2);
   const afterDisc = +(rugsSub - discVal).toFixed(2);
@@ -4323,10 +4349,11 @@ function calcTuftedItem(it) {
 function buildTuftedTotalsHtml(q) {
   let subtotal = 0;
   q.items.forEach(it => { subtotal += calcTuftedItem(it).total; });
+  subtotal = +subtotal.toFixed(2);
   const discPct = Number(q.discountPct || 0);
   const discVal = +(subtotal * (discPct / 100)).toFixed(2);
   const afterDisc = +(subtotal - discVal).toFixed(2);
-  const vatPct = Number(q.vatPct || 14);
+  const vatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
   const vatVal = +(afterDisc * (vatPct / 100)).toFixed(2);
   const grandTotal = +(afterDisc + vatVal).toFixed(2);
   const paid = Number(q.amountPaid || 0);
@@ -4812,11 +4839,11 @@ function startVoiceExpense() {
   rec.lang = 'ar-EG';
   rec.interimResults = false;
   rec.maxAlternatives = 1;
-  if (btn) { btn.classList.add('listening'); btn.textContent = '🔴 جاري الاستماع... اتكلم دلوقتي'; }
+  if (btn) { btn.classList.add('listening'); btn.textContent = '🔴 Listening... speak now'; }
   rec.onresult = (e) => {
     const transcript = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : '';
-    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 سجل المصروف بالصوت (مثال: مواصلات 250 جنيه كاش)'; }
-    if (!transcript) return toast('مسمعتش حاجة، جرّب تاني');
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)'; }
+    if (!transcript) return toast('Nothing heard — please try again');
     const p = parseVoiceExpenseText_(transcript);
     const dirEl = document.getElementById('o_dir');
     const metEl = document.getElementById('o_method');
@@ -4828,14 +4855,14 @@ function startVoiceExpense() {
     if (catEl && Array.from(catEl.options).some(o => o.value === p.category)) catEl.value = p.category;
     if (payEl) payEl.value = p.description;
     if (amtEl && p.amount > 0) amtEl.value = p.amount;
-    toast(`تم التسجيل: ${p.description}`);
+    toast(`Captured: ${p.description}`);
   };
   rec.onerror = () => {
-    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 سجل المصروف بالصوت (مثال: مواصلات 250 جنيه كاش)'; }
-    toast('اتأكد إن إذن الميكروفون مسموح وجرّب تاني');
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)'; }
+    toast('Please allow microphone permission and try again');
   };
   rec.onend = () => {
-    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 سجل المصروف بالصوت (مثال: مواصلات 250 جنيه كاش)'; }
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)'; }
   };
   rec.start();
 }
@@ -4862,7 +4889,7 @@ function openSamehFollowupModal() {
     const blob = `${o.Ref_ID||''} ${o.Client||''} ${o.Item_or_Design||''} ${o.Notes||''}`;
     return !/\bCL\d*\b/i.test(blob);
   });
-  if (!filtered.length) return toast('مفيش عينات أو رسومات متأخرة عند سامح حالياً');
+  if (!filtered.length) return toast('No pending samples or designs with Sameh right now');
 
   const lines = filtered.map((o, i) => {
     const startDt = o.Confirmed_Date || o.Date || '';
@@ -4873,12 +4900,12 @@ function openSamehFollowupModal() {
   });
   const msg = `صباح الخير يا أستاذ سامح،\nبرجاء متابعة وموافاتنا بحالة الطلبات والرسومات التالية (بدون أيام الأحد):\n\n${lines.join('\n')}\n\nشكراً جزيلاً لحضرتك.`;
 
-  openModal(`متابعة سامح (${filtered.length} طلبات)`, `
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">تم استبعاد عينات CL وحساب أيام العمل بدون يوم الأحد تلقائياً.</div>
+  openModal(`Sameh Follow-Up (${filtered.length} Items)`, `
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">CL samples excluded and working days calculated automatically (excluding Sundays).</div>
     <textarea id="samehWaTxt" rows="9" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13.5px;direction:rtl;line-height:1.6;">${esc(msg)}</textarea>
     <div class="btn-grid" style="margin-top:12px;">
-      <button class="act-btn wa" onclick="sendSamehWa()">${WA_SVG} فتح في واتساب</button>
-      <button class="act-btn" onclick="copySamehWa()">نسخ الرسالة</button>
+      <button class="act-btn wa" onclick="sendSamehWa()">${WA_SVG} Open in WhatsApp</button>
+      <button class="act-btn" onclick="copySamehWa()">Copy Message</button>
     </div>
   `);
 }
@@ -4892,7 +4919,7 @@ function sendSamehWa() {
 function copySamehWa() {
   const txt = (document.getElementById('samehWaTxt') || {}).value || '';
   if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => toast('تم نسخ الرسالة')).catch(() => toast('انسخها يدوياً'));
+  navigator.clipboard.writeText(txt).then(() => toast('Message copied')).catch(() => toast('Please copy manually'));
 }
 
 /* ==================== v21 CHEQUE PHOTO PREVIEW & MONTHLY SAFE SNAPSHOT (PNG + WHATSAPP) ==================== */
@@ -4921,10 +4948,18 @@ function openSafeSnapshotModal() {
     .slice()
     .sort((a, b) => (Number(a._row || 0) - Number(b._row || 0)));
   const isCashMove = o => /cash/i.test(String(o.Method || ''));
-  const totalIn = typeof tr.monthIn === 'number' ? Number(tr.monthIn) : rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0);
-  const totalOut = typeof tr.monthOut === 'number' ? Number(tr.monthOut) : rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0);
-  const closingBal = typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0));
-  const openingBal = typeof tr.monthOpening === 'number' ? Number(tr.monthOpening) : (closingBal - totalIn + totalOut);
+  const cashInRows = +rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
+  const cashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
+  const nonCashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && !isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
+  const closingBal = +(typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0))).toFixed(2);
+  const sheetIn = typeof tr.monthIn === 'number' ? +Number(tr.monthIn).toFixed(2) : cashInRows;
+  const sheetOut = typeof tr.monthOut === 'number' ? +Number(tr.monthOut).toFixed(2) : cashOutRows;
+  const sheetOpen = typeof tr.monthOpening === 'number' ? +Number(tr.monthOpening).toFixed(2) : +(closingBal - sheetIn + cashOutRows).toFixed(2);
+  // Enforce exact Cash Safe reconciliation: Opening + Cash In - Cash Out = Closing
+  const reconcilesWithSheetOut = Math.abs((sheetOpen + sheetIn - sheetOut) - closingBal) < 0.05;
+  const totalIn = sheetIn;
+  const totalOut = reconcilesWithSheetOut ? sheetOut : cashOutRows;
+  const openingBal = Math.abs((sheetOpen + totalIn - totalOut) - closingBal) < 0.05 ? sheetOpen : +(closingBal - totalIn + totalOut).toFixed(2);
 
   const W = 1080;
   const headerH = 270;
@@ -4970,7 +5005,7 @@ function openSafeSnapshotModal() {
   const stats = [
     { lbl: 'OPENING BALANCE', val: fmtMoney(openingBal) + ' EGP', color: '#1C1917', bg: '#FFFFFF' },
     { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(totalIn) + ' EGP', color: '#15803D', bg: '#F0FDF4' },
-    { lbl: 'TOTAL EXPENSES', val: '-' + fmtMoney(totalOut) + ' EGP', color: '#B91C1C', bg: '#FEF2F2' },
+    { lbl: 'TOTAL CASH OUT', val: '-' + fmtMoney(totalOut) + ' EGP', color: '#B91C1C', bg: '#FEF2F2' },
     { lbl: 'CLOSING BALANCE', val: fmtMoney(closingBal) + ' EGP', color: '#9E7C3B', bg: '#FFFBEB' }
   ];
   stats.forEach((st, i) => {
@@ -5016,15 +5051,17 @@ function openSafeSnapshotModal() {
     y += rowH;
   } else {
     rows.forEach((o, idx) => {
-      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F6F3EC';
+      const isNonCash = !isCashMove(o);
+      ctx.fillStyle = isNonCash ? '#EEF2F6' : (idx % 2 === 0 ? '#FFFFFF' : '#F6F3EC');
       ctx.fillRect(44, y, W - 88, rowH);
-      ctx.strokeStyle = '#EAE4D8';
+      ctx.strokeStyle = isNonCash ? '#D8E0EA' : '#EAE4D8';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(44, y + rowH); ctx.lineTo(W - 44, y + rowH); ctx.stroke();
 
       const dt = shortDate(o.Date) || '—';
       const rawDesc = `${o.Payee || o.Category || 'Entry'}${o.Method ? ' (' + o.Method + ')' : ''}`;
-      const desc = rawDesc.length > 36 ? rawDesc.slice(0, 35) + '…' : rawDesc;
+      const maxLen = isNonCash ? 29 : 36;
+      const desc = rawDesc.length > maxLen ? rawDesc.slice(0, maxLen - 1) + '…' : rawDesc;
       const inVal = o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
       const outVal = !o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
       const balVal = typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—';
@@ -5034,20 +5071,33 @@ function openSafeSnapshotModal() {
       ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
       ctx.fillText(dt, 58, y + 33);
 
-      ctx.fillStyle = '#1C1917';
+      let descX = 185;
+      if (isNonCash) {
+        const tagTxt = /cheque|check/i.test(String(o.Method || '')) ? 'CHEQUE' : 'BANK';
+        ctx.fillStyle = '#DCE4EE';
+        ctx.fillRect(185, y + 14, 70, 24);
+        ctx.fillStyle = '#334155';
+        ctx.font = '800 12px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tagTxt, 220, y + 30);
+        ctx.textAlign = 'left';
+        descX = 264;
+      }
+
+      ctx.fillStyle = isNonCash ? '#334155' : '#1C1917';
       ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(desc, 185, y + 33);
+      ctx.fillText(desc, descX, y + 33);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = o.Is_Income ? '#15803D' : '#A8A29E';
       ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
       ctx.fillText(inVal, 645, y + 33);
 
-      ctx.fillStyle = !o.Is_Income ? '#B91C1C' : '#A8A29E';
+      ctx.fillStyle = !o.Is_Income ? (isNonCash ? '#475569' : '#B91C1C') : '#A8A29E';
       ctx.fillText(outVal, 815, y + 33);
 
-      ctx.fillStyle = '#1C1917';
-      ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = isNonCash ? '#64748B' : '#1C1917';
+      ctx.font = isNonCash ? '600 17px "Segoe UI", Arial, sans-serif' : '700 18px "Segoe UI", Arial, sans-serif';
       ctx.fillText(balVal, W - 58, y + 33);
       y += rowH;
     });
@@ -5059,7 +5109,7 @@ function openSafeSnapshotModal() {
   ctx.fillStyle = '#F5D08A';
   ctx.textAlign = 'left';
   ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Total Rows: ${rows.length}  ·  Opening: ${fmtMoney(openingBal)} EGP`, 64, y + 51);
+  ctx.fillText(`Rows: ${rows.length}  ·  Opening: ${fmtMoney(openingBal)} EGP${nonCashOutRows > 0 ? '  ·  Cheques/Bank: ' + fmtMoney(nonCashOutRows) + ' EGP' : ''}`, 64, y + 51);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
