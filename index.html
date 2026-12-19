@@ -1401,11 +1401,31 @@ let STATE = {
 
 const PROD_STAGES = [
   { key: 'Confirmed', label: 'Confirmed', dateKey: 'Confirmed_Date' },
-  { key: 'Photoshop Rcvd', label: 'Photoshop', dateKey: 'Photoshop_Date' },
+  { key: 'Photoshop Rcvd', label: 'Prod. Drawing', dateKey: 'Photoshop_Date' },
   { key: 'Sent to Qalyub', label: 'Qalyub', dateKey: 'Qalyub_Date' },
   { key: 'Ready for Delivery', label: 'Ready', dateKey: 'Ready_Date' },
   { key: 'Delivered', label: 'Delivered', dateKey: 'Delivered_Date' }
 ];
+const SAMPLE_STAGES = [
+  { key: 'Requested', label: 'Requested', dateKey: 'Confirmed_Date' },
+  { key: 'Photoshop Rcvd', label: 'Shop Drawing', dateKey: 'Photoshop_Date' },
+  { key: 'Sent to Qalyub', label: 'Qalyub Sample', dateKey: 'Qalyub_Date' },
+  { key: 'Ready for Delivery', label: 'At Showroom', dateKey: 'Ready_Date' },
+  { key: 'Delivered', label: 'Delivered', dateKey: 'Delivered_Date' }
+];
+const PHOTOSHOP_STAGES = [
+  { key: 'Requested', label: 'Requested', dateKey: 'Confirmed_Date', stageIdx: 0 },
+  { key: 'Photoshop Rcvd', label: 'Photoshop Rcvd', dateKey: 'Photoshop_Date', stageIdx: 1 },
+  { key: 'Delivered', label: 'Sent to Client', dateKey: 'Delivered_Date', stageIdx: 4 }
+];
+
+function getOrderFlowType(order) {
+  const cat = String((order && order.Category) || '').toLowerCase();
+  const id = String((order && order.ID) || '').toUpperCase().trim();
+  if (cat.includes('order') || /^(POT|POHK|POK)/.test(id)) return 'order';
+  if (cat.includes('photoshop') && !cat.includes('sample')) return 'photoshop';
+  return 'sample';
+}
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1467,10 +1487,25 @@ function getStageIndex(stageStr) {
 
 function getNextStage(order) {
   const idx = getStageIndex(order.Stage);
-  if (idx === 0) return { stage: 'Photoshop Rcvd', label: '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Photoshop Rcvd' };
-  if (idx === 1) return { stage: 'Sent to Qalyub', label: '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Send to Qalyub' };
-  if (idx === 2) return { stage: 'Ready for Delivery', label: '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Ready for Delivery' };
-  if (idx === 3) return { stage: 'Delivered', label: '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Mark Delivered' };
+  const flow = getOrderFlowType(order);
+  const chk = '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+  const arr = '<svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  if (flow === 'photoshop') {
+    if (idx === 0) return { stage: 'Photoshop Rcvd', label: chk + ' Photoshop Rcvd' };
+    if (idx === 1) return { stage: 'Delivered', label: chk + ' Sent to Client' };
+    return null;
+  }
+  if (flow === 'sample') {
+    if (idx === 0) return { stage: 'Photoshop Rcvd', label: chk + ' Shop Drawing Rcvd' };
+    if (idx === 1) return { stage: 'Sent to Qalyub', label: arr + ' Send Sample to Qalyub' };
+    if (idx === 2) return { stage: 'Ready for Delivery', label: chk + ' At Showroom' };
+    if (idx === 3) return { stage: 'Delivered', label: chk + ' Delivered to Client' };
+    return null;
+  }
+  if (idx === 0) return { stage: 'Photoshop Rcvd', label: chk + ' Prod. Drawing Rcvd' };
+  if (idx === 1) return { stage: 'Sent to Qalyub', label: arr + ' Send to Qalyub' };
+  if (idx === 2) return { stage: 'Ready for Delivery', label: chk + ' Ready for Delivery' };
+  if (idx === 3) return { stage: 'Delivered', label: chk + ' Mark Delivered' };
   return null;
 }
 
@@ -2268,17 +2303,20 @@ window.addEventListener('popstate', () => {
   }
 });
 
-/* ==================== ORDER CARD WITH 5-STEP STEPPER ==================== */
+/* ==================== ORDER / SAMPLE / PHOTOSHOP CARD ==================== */
 function renderOrderCard(o) {
+  const flow = getOrderFlowType(o);
   const stageIdx = getStageIndex(o.Stage);
   const next = getNextStage(o);
   const expDate = computeExpectedDelivery(o);
   const diff = expDate ? daysBetween(STATE.today, expDate) : null;
-  const samehDue = o.Confirmed_Date ? addBusinessDaysExclSunday(o.Confirmed_Date, 3) : '';
+  const samehSlaDays = flow === 'order' ? 3 : 2;
+  const samehDue = o.Confirmed_Date ? addBusinessDaysExclSunday(o.Confirmed_Date, samehSlaDays) : '';
   const isDelivered = stageIdx === 4;
-  const isSample = String(o.Category || '').toLowerCase().includes('sample');
+  const isSample = flow === 'sample';
+  const isPsOnly = flow === 'photoshop';
 
-  let borderCls = 'border-gold';
+  let borderCls = isPsOnly ? 'border-blue' : (isSample ? 'border-amber' : 'border-gold');
   if (isDelivered) borderCls = 'border-green';
   else if (String(o.Priority).toLowerCase() === 'red' || (diff !== null && diff < 0)) borderCls = 'border-red';
   else if (stageIdx === 3) borderCls = 'border-amber';
@@ -2287,15 +2325,18 @@ function renderOrderCard(o) {
   let etaText = '';
   if (isDelivered) {
     etaCls = 'done';
-    etaText = `Delivered on ${shortDate(o.Delivered_Date) || shortDate(STATE.today)}`;
+    etaText = `${isPsOnly ? 'Sent to client' : 'Delivered'} on ${shortDate(o.Delivered_Date) || shortDate(STATE.today)}`;
   } else if (stageIdx === 0 && samehDue) {
     const sDiff = daysBetween(STATE.today, samehDue);
+    const estPart = (!isPsOnly && expDate) ? ` · Est.: ${shortDate(expDate)}` : '';
     if (sDiff < 0) {
       etaCls = 'overdue';
-      etaText = `Sameh Overdue (${Math.abs(sDiff)}d past ${shortDate(samehDue)}) · Est.: ${shortDate(expDate)}`;
+      etaText = `Sameh Overdue (${Math.abs(sDiff)}d past ${shortDate(samehDue)})${estPart}`;
     } else {
-      etaText = `Sameh Due: ${shortDate(samehDue)} · Est. Delivery: ${shortDate(expDate)}`;
+      etaText = `Sameh Due: ${shortDate(samehDue)}${estPart}`;
     }
+  } else if (isPsOnly && stageIdx === 1) {
+    etaText = `Photoshop received ${shortDate(o.Photoshop_Date) || ''} — Ready to send to client`.trim();
   } else if (expDate) {
     const kindLbl = isSample ? 'Sample ETA (7 bus. days)' : 'Expected Delivery';
     if (diff < 0) {
@@ -2308,16 +2349,56 @@ function renderOrderCard(o) {
     }
   }
 
-  const stepperHtml = PROD_STAGES.map((st, idx) => {
-    const cls = idx < stageIdx ? 'done' : (idx === stageIdx ? (isDelivered ? 'done' : 'current') : '');
-    const dt = o[st.dateKey] ? shortDate(o[st.dateKey]) : '';
-    return `
-      <div class="step-item ${cls}">
-        <div class="step-dot">${idx < stageIdx || (isDelivered && idx === 4) ? '✓' : (idx + 1)}</div>
-        <div class="step-lbl">${st.label}</div>
-        <div class="step-date">${dt}</div>
-      </div>`;
-  }).join('');
+  let stepperHtml = '';
+  if (isPsOnly) {
+    const curStep = isDelivered ? 2 : (stageIdx >= 1 ? 1 : 0);
+    stepperHtml = PHOTOSHOP_STAGES.map((st, idx) => {
+      const cls = idx < curStep ? 'done' : (idx === curStep ? (isDelivered ? 'done' : 'current') : '');
+      const dt = o[st.dateKey] ? shortDate(o[st.dateKey]) : '';
+      return `
+        <div class="step-item ${cls}">
+          <div class="step-dot">${idx < curStep || (isDelivered && idx === 2) ? '✓' : (idx + 1)}</div>
+          <div class="step-lbl">${st.label}</div>
+          <div class="step-date">${dt}</div>
+        </div>`;
+    }).join('');
+  } else {
+    const stages = isSample ? SAMPLE_STAGES : PROD_STAGES;
+    stepperHtml = stages.map((st, idx) => {
+      const cls = idx < stageIdx ? 'done' : (idx === stageIdx ? (isDelivered ? 'done' : 'current') : '');
+      const dt = o[st.dateKey] ? shortDate(o[st.dateKey]) : '';
+      return `
+        <div class="step-item ${cls}">
+          <div class="step-dot">${idx < stageIdx || (isDelivered && idx === 4) ? '✓' : (idx + 1)}</div>
+          <div class="step-lbl">${st.label}</div>
+          <div class="step-date">${dt}</div>
+        </div>`;
+    }).join('');
+  }
+
+  let displayStage = o.Stage || (flow === 'order' ? 'Waiting Sameh' : 'Requested');
+  if (isPsOnly && isDelivered) displayStage = 'Sent to Client';
+  else if (isSample && stageIdx === 3) displayStage = 'At Showroom';
+  else if (flow !== 'order' && stageIdx === 0 && !String(o.Stage || '').toLowerCase().includes('overdue')) displayStage = 'Requested';
+
+  const typePill = flow === 'order'
+    ? `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#2C2824;color:#F1D3A2;margin-right:5px;vertical-align:middle;">ORDER</span>`
+    : (isPsOnly
+        ? `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#EBF4FF;color:#1D63B8;margin-right:5px;vertical-align:middle;">PHOTOSHOP</span>`
+        : `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#FEF3C7;color:#92400E;margin-right:5px;vertical-align:middle;">SAMPLE</span>`);
+
+  const menuItems = [
+    { act: 'editOrder', row: o._row, label: '✏️ Edit' },
+    ...(flow !== 'order' ? [{ act: 'convertToOrder', row: o._row, label: '🔄 Convert to Order (PO)' }] : []),
+    { act: 'clientProfile', name: o.Client || '', label: '👤 Client 360' },
+    { act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }
+  ];
+
+  const primaryActionBtn = next
+    ? `<button class="act-btn primary" onclick="advanceStage(${o._row}, '${next.stage}')">${next.label}</button>`
+    : (flow !== 'order'
+        ? `<button class="act-btn primary" onclick="openConvertToOrderModal(${o._row})">🔄 Convert to Order</button>`
+        : `<button class="act-btn green" disabled>✓ Completed</button>`);
 
   const waText = encodeURIComponent(o.WhatsApp_Draft || `Hello, following up on KAHHAL LOOMS ${o.ID} (${o.Client}).`);
 
@@ -2326,15 +2407,11 @@ function renderOrderCard(o) {
       <div class="card-top">
         <div>
           <h3 class="card-title">${esc(o.Client)}</h3>
-          <div class="card-sub">${esc(o.ID)} · ${esc(o.Category)} · ${esc(o.Rugs || 1)} Rug(s)</div>
+          <div class="card-sub">${typePill}${esc(o.ID)} · ${esc(o.Category)} · ${esc(o.Rugs || 1)} Rug(s)</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <span class="badge ${isDelivered?'green':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold'))}">${esc(o.Stage)}</span>
-          ${cardMenuHtml([
-            { act: 'editOrder', row: o._row, label: '✏️ Edit' },
-            { act: 'clientProfile', name: o.Client || '', label: '👤 Client 360' },
-            { act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }
-          ])}
+          <span class="badge ${isDelivered?'green':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold'))}">${esc(displayStage)}</span>
+          ${cardMenuHtml(menuItems)}
         </div>
       </div>
       ${o.Specs ? `<div class="card-sub" style="color:var(--ink);">${esc(o.Specs)}</div>` : ''}
@@ -2346,8 +2423,7 @@ function renderOrderCard(o) {
       </div>
       ${o.Status_Detail ? `<div class="card-sub">${esc(o.Status_Detail)}</div>` : ''}
       <div class="btn-grid">
-        ${next ? `<button class="act-btn primary" onclick="advanceStage(${o._row}, '${next.stage}')">${next.label}</button>`
-               : `<button class="act-btn green" disabled>✓ Completed</button>`}
+        ${primaryActionBtn}
         <a class="act-btn wa" target="_blank" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp</a>
       </div>
     </div>`;
@@ -2432,6 +2508,7 @@ document.addEventListener('click', (e) => {
     const act = item.getAttribute('data-cact');
     const row = Number(item.getAttribute('data-row') || 0);
     if (act === 'editOrder') openOrderModal(row);
+    else if (act === 'convertToOrder') openConvertToOrderModal(row);
     else if (act === 'editTask') openTaskModal(row);
     else if (act === 'editTrial') openTrialModal(row);
     else if (act === 'editWashing') openWashingModal(row);
@@ -2909,29 +2986,34 @@ function renderSales() {
 function renderInventory() {
   const sub = (['stock', 'catalogs', 'pipeline'].includes(STATE.subTab.inventory)) ? STATE.subTab.inventory : 'stock';
   const activeOrders = STATE.orders.filter(o => getStageIndex(o.Stage) < 4);
-  const atSameh = activeOrders.filter(o => getStageIndex(o.Stage) <= 1);
-  const atQalyub = activeOrders.filter(o => getStageIndex(o.Stage) === 2);
-  const ready = activeOrders.filter(o => getStageIndex(o.Stage) === 3);
+  const confirmedOnly = activeOrders.filter(o => getOrderFlowType(o) === 'order');
+  const samplesOnly = activeOrders.filter(o => getOrderFlowType(o) !== 'order');
   const pf = STATE.pipelineFilter || 'all';
+  const basePool = pf === 'orders' ? confirmedOnly : (pf === 'samples' ? samplesOnly : activeOrders);
+  const atSameh = basePool.filter(o => getStageIndex(o.Stage) <= 1);
+  const atQalyub = basePool.filter(o => getStageIndex(o.Stage) === 2);
+  const ready = basePool.filter(o => getStageIndex(o.Stage) === 3);
 
   let body = '';
   if (sub === 'pipeline') {
-    const showSameh = pf === 'all' || pf === 'sameh';
-    const showQalyub = pf === 'all' || pf === 'qalyub';
-    const showReady = pf === 'all' || pf === 'ready';
+    const showSameh = ['all', 'orders', 'samples', 'sameh'].includes(pf);
+    const showQalyub = ['all', 'orders', 'samples', 'qalyub'].includes(pf);
+    const showReady = ['all', 'orders', 'samples', 'ready'].includes(pf);
     body = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div class="filter-chips" style="margin-bottom:0;">
           <button class="f-chip ${pf==='all'?'active':''}" onclick="setPipelineFilter('all')">All (${activeOrders.length})</button>
-          <button class="f-chip ${pf==='sameh'?'active':''}" onclick="setPipelineFilter('sameh')">Sameh (${atSameh.length})</button>
-          <button class="f-chip ${pf==='qalyub'?'active':''}" onclick="setPipelineFilter('qalyub')">Qalyub (${atQalyub.length})</button>
-          <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPipelineFilter('ready')">Ready (${ready.length})</button>
+          <button class="f-chip ${pf==='orders'?'active':''}" onclick="setPipelineFilter('orders')">Orders (${confirmedOnly.length})</button>
+          <button class="f-chip ${pf==='samples'?'active':''}" onclick="setPipelineFilter('samples')">Samples &amp; PS (${samplesOnly.length})</button>
+          <button class="f-chip ${pf==='sameh'?'active':''}" onclick="setPipelineFilter('sameh')">Sameh (${activeOrders.filter(o => getStageIndex(o.Stage) <= 1).length})</button>
+          <button class="f-chip ${pf==='qalyub'?'active':''}" onclick="setPipelineFilter('qalyub')">Qalyub (${activeOrders.filter(o => getStageIndex(o.Stage) === 2).length})</button>
+          <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPipelineFilter('ready')">Ready (${activeOrders.filter(o => getStageIndex(o.Stage) === 3).length})</button>
         </div>
         <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
       </div>
-      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh <span class="sec-count">${atSameh.length}</span></div>${atSameh.length ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
-      ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No orders currently in Qalyub production.') : ''}
-      ${showReady ? `<div class="sec-head"><div class="sec-title">Ready for Delivery <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No orders waiting for delivery.') : ''}
+      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh / Client Review <span class="sec-count">${atSameh.length}</span></div>${atSameh.length ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
+      ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No items currently in Qalyub production.') : ''}
+      ${showReady ? `<div class="sec-head"><div class="sec-title">Ready / At Showroom <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No items waiting for delivery.') : ''}
     `;
   } else if (sub === 'stock') {
     body = renderStockChecker();
@@ -3898,9 +3980,9 @@ function openOrderModal(row) {
       </div>
       <div class="field-group full"><label>Client Name</label><input id="f_client" value="${esc(o.Client||'')}" /></div>
       <div class="field-group"><label>Stage</label>
-        <select id="f_stage">${['Waiting Sameh','Overdue Sameh','Photoshop Rcvd','Sent to Qalyub','Ready for Delivery','Delivered'].map(s=>`<option ${o.Stage===s?'selected':''}>${s}</option>`).join('')}</select>
+        <select id="f_stage">${['Requested','Waiting Sameh','Overdue Sameh','Photoshop Rcvd','Sent to Qalyub','Ready for Delivery','Delivered'].map(s=>`<option ${o.Stage===s?'selected':''}>${s}</option>`).join('')}</select>
       </div>
-      <div class="field-group"><label>Confirmed Date</label><input id="f_conf" type="date" value="${esc(o.Confirmed_Date||STATE.today)}" /></div>
+      <div class="field-group"><label>Confirmed / Request Date</label><input id="f_conf" type="date" value="${esc(o.Confirmed_Date||STATE.today)}" /></div>
       <div class="field-group"><label>Rugs Count</label><input id="f_rugs" type="number" value="${esc(o.Rugs||1)}" /></div>
       <div class="field-group"><label>Expected Delivery</label><input id="f_exp" type="date" value="${esc(o.Expected_Delivery||'')}" /></div>
       <div class="field-group full"><label>Specs</label><textarea id="f_specs" rows="2">${esc(o.Specs||'')}</textarea></div>
@@ -3929,6 +4011,57 @@ function submitOrder(row) {
       STATE.orders.push(Object.assign({ _row: -Date.now(), Priority: 'Yellow', Overdue_Days: 0 }, data));
     }
   }, 'Order saved');
+}
+
+
+function openConvertToOrderModal(row) {
+  const s = STATE.orders.find(x => x._row === row);
+  if (!s) return;
+  openModal('Convert to Confirmed Order', `
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+      Converting <strong>${esc(s.ID)}</strong> (${esc(s.Client)}) into a new Confirmed Order starting at Step 1 (Confirmed).
+    </div>
+    <div class="form-grid">
+      <div class="field-group"><label>Order Type</label>
+        <select id="co_prefix" onchange="const el=document.getElementById('co_id'); if(!el.value || /^(POT|POHK|POK)$/.test(el.value)) el.value=this.value;">
+          <option value="POT">POT — Hand Tufted</option>
+          <option value="POHK">POHK — Hand Knotted</option>
+          <option value="POK">POK — Kilim</option>
+        </select>
+      </div>
+      <div class="field-group"><label>PO Number</label><input id="co_id" value="POT" placeholder="e.g. POT26070" /></div>
+      <div class="field-group"><label>Confirmed Date</label><input id="co_conf" type="date" value="${esc(STATE.today)}" /></div>
+      <div class="field-group"><label>Rugs Count</label><input id="co_rugs" type="number" value="${esc(s.Rugs||1)}" /></div>
+      <div class="field-group full"><label>Specs</label><textarea id="co_specs" rows="2">${esc(s.Specs||'')}</textarea></div>
+      <div class="field-group full"><label>Notes</label><input id="co_detail" value="${esc('Converted from ' + (s.ID || 'Sample') + ' — Waiting Production Photoshop from Sameh')}" /></div>
+    </div>
+    <button class="btn-primary btn-gold" onclick="submitConvertToOrder(${row})">Create Confirmed Order</button>
+  `);
+}
+
+function submitConvertToOrder(sampleRow) {
+  const s = STATE.orders.find(x => x._row === sampleRow);
+  if (!s) return;
+  const poId = document.getElementById('co_id').value.trim();
+  if (!poId || /^(POT|POHK|POK)$/i.test(poId)) return toast('Enter the full PO number (e.g. POT26070)');
+  const data = {
+    ID: poId,
+    Category: 'Confirmed Order',
+    Client: s.Client || '',
+    Stage: 'Waiting Sameh',
+    Confirmed_Date: document.getElementById('co_conf').value || STATE.today,
+    Rugs: Math.max(1, Number(document.getElementById('co_rugs').value || 1)),
+    Expected_Delivery: '',
+    Specs: document.getElementById('co_specs').value.trim(),
+    Status_Detail: document.getElementById('co_detail').value.trim()
+  };
+  closeModal();
+  if (getStageIndex(s.Stage) < 4) {
+    advanceStage(sampleRow, 'Delivered');
+  }
+  apiPostFast({ action: 'saveOrder', row: null, id: '', data }, 'orders', () => {
+    STATE.orders.push(Object.assign({ _row: -Date.now(), Priority: 'Yellow', Overdue_Days: 0 }, data));
+  }, 'Order ' + poId + ' created');
 }
 
 function openTaskModal(row, defaultCat) {
