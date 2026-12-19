@@ -3289,16 +3289,50 @@ async function scDownloadPhoto(idx) {
   }
 }
 
+function formatRugSizeCm_(text) {
+  const s = String(text || '').trim();
+  if (!s) return '';
+  // Match both meters (e.g. 2.70x2.00, 3 x 2) and centimeters (e.g. 270x200, 300 x 200 cm)
+  const m = s.match(/(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
+  if (m) {
+    let a = parseFloat(m[1]);
+    let b = parseFloat(m[2]);
+    if (!isNaN(a) && !isNaN(b) && a > 0 && b > 0) {
+      // Convert meters (<= 25) to centimeters (e.g. 2.70x2.00 -> 270x200)
+      if (a <= 25 && b <= 25) {
+        a = Math.round(a * 100);
+        b = Math.round(b * 100);
+      } else {
+        a = Math.round(a);
+        b = Math.round(b);
+      }
+      return `${a}x${b}`;
+    }
+  }
+  // Round rug fallback (e.g. Diameter 2.00 or 200 cm)
+  const r = s.match(/(?:diam(?:eter)?|round|Ø)\s*[:\-]?\s*(\d+(?:\.\d+)?)/i);
+  if (r) {
+    let d = parseFloat(r[1]);
+    if (!isNaN(d) && d > 0) {
+      d = d <= 25 ? Math.round(d * 100) : Math.round(d);
+      return `${d} cm Round`;
+    }
+  }
+  return '';
+}
+
 function parseRugMaterialAndSize_(desc) {
   const raw = String(desc || '').trim();
-  const sizeMatch = raw.match(/(\d{2,3}\s*[xX×*]\s*\d{2,3}(?:\s*cm)?)/i);
-  const size = sizeMatch ? sizeMatch[1].replace(/\s*[xX×*]\s*/g, ' × ').replace(/cm$/i, ' cm').trim() : '—';
+  const size = formatRugSizeCm_(raw) || '—';
   let material = 'Handcrafted Rug';
-  const matMatch = raw.match(/(100%\s*(?:New\s*Zealand\s*)?(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Tencel)[^,\-\|\n]*|(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Jute|Linen)(?:\s*(?:&|and|\+|\/)\s*(?:Wool|Silk|Bamboo\s*Silk|Viscose|Cotton|Linen))?)/i);
-  if (matMatch) {
+  const matLabel = raw.match(/Material\s*:\s*([^\-\|\n,]+)/i);
+  const matMatch = raw.match(/(100%\s*(?:Natural\s*|New\s*Zealand\s*|Art\s*|Bamboo\s*)?(?:Wool|Silk|Viscose|Cotton|Tencel|Acrylic)[^,\-\|\n]*|(?:Natural\s*|New\s*Zealand\s*|Art\s*|Bamboo\s*)?(?:Wool|Silk|Viscose|Cotton|Jute|Linen|Acrylic)(?:\s*(?:&|and|\+|\/)\s*(?:Natural\s*|Art\s*|Bamboo\s*)?(?:Wool|Silk|Viscose|Cotton|Jute|Linen|Acrylic))?)/i);
+  if (matLabel && matLabel[1].trim()) {
+    material = matLabel[1].trim();
+  } else if (matMatch) {
     material = matMatch[1].trim();
   } else if (raw) {
-    const cleaned = raw.replace(sizeMatch ? sizeMatch[0] : '', '').replace(/^[\s,\-–|]+|[\s,\-–|]+$/g, '');
+    const cleaned = raw.replace(/^[\s,\-–|]+|[\s,\-–|]+$/g, '');
     if (cleaned) material = cleaned.split(/[\|\n]/)[0].trim().slice(0, 60);
   }
   return { material, size };
@@ -3307,7 +3341,7 @@ function parseRugMaterialAndSize_(desc) {
 function scWhatsAppMsg(item) {
   const parsed = parseRugMaterialAndSize_(item.description || '');
   const material = item.material || parsed.material;
-  const size = item.size || parsed.size;
+  const size = formatRugSizeCm_(item.size) || parsed.size;
   const priceStr = item.catalogVatInclPrice > 0 ? `${fmtMoney(item.catalogVatInclPrice)} EGP` : 'Price Upon Request';
   return [
     `Code: ${item.sku || '—'}`,
