@@ -6239,6 +6239,300 @@ function previewOutflowPhoto(input) {
 let _lastSafeSnapBlob = null;
 let _lastSafeSnapFilename = 'KAHHAL_LOOMS_Safe_Snapshot.png';
 let _lastSafeSnapCaption = '';
+let _lastSafeSnapPdfContext = null;
+
+function _safeSnapCalcScale(W, H, preferredScale) {
+  const MAX_CANVAS_H = 14400;
+  const MAX_CANVAS_AREA = 48000000;
+  const maxByH = MAX_CANVAS_H / H;
+  const maxByArea = Math.sqrt(MAX_CANVAS_AREA / (W * H));
+  const raw = Math.min(preferredScale || 3, maxByH, maxByArea);
+  return Math.max(1.5, Math.floor(raw * 10) / 10);
+}
+
+function _drawSafeSnapTableHeader(ctx, W, y, tableHeadH) {
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(44, y, W - 88, tableHeadH);
+  const cols = [
+    { x: 58, align: 'left', lbl: 'DATE' },
+    { x: 185, align: 'left', lbl: 'DESCRIPTION / CATEGORY' },
+    { x: 645, align: 'right', lbl: 'IN (+)' },
+    { x: 815, align: 'right', lbl: 'OUT (-)' },
+    { x: W - 58, align: 'right', lbl: 'BALANCE' }
+  ];
+  ctx.fillStyle = '#F5D08A';
+  ctx.font = '700 16px "Cairo", "Segoe UI", Arial, sans-serif';
+  cols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.lbl, c.x, y + 34); });
+  return y + tableHeadH;
+}
+
+function _drawSafeSnapRows(ctx, W, yStart, rowsSlice, startIdx, rowH, isCashMove) {
+  let y = yStart;
+  if (!rowsSlice.length) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(44, y, W - 88, rowH);
+    ctx.fillStyle = '#78716C';
+    ctx.textAlign = 'center';
+    ctx.font = '500 20px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText('No transactions logged for this month yet.', W / 2, y + 33);
+    return y + rowH;
+  }
+  rowsSlice.forEach((o, i) => {
+    const idx = startIdx + i;
+    const isNonCash = !isCashMove(o);
+    ctx.fillStyle = isNonCash ? '#EEF2F6' : (idx % 2 === 0 ? '#FFFFFF' : '#F6F3EC');
+    ctx.fillRect(44, y, W - 88, rowH);
+    ctx.strokeStyle = isNonCash ? '#D8E0EA' : '#EAE4D8';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(44, y + rowH); ctx.lineTo(W - 44, y + rowH); ctx.stroke();
+
+    const dt = shortDate(o.Date) || '—';
+    const rawDesc = `${o.Payee || o.Category || 'Entry'}${o.Method ? ' (' + o.Method + ')' : ''}`;
+    const maxLen = isNonCash ? 29 : 36;
+    const desc = rawDesc.length > maxLen ? rawDesc.slice(0, maxLen - 1) + '…' : rawDesc;
+    const inVal = o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
+    const outVal = !o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
+    const balVal = typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—';
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#57534E';
+    ctx.font = '600 17px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(dt, 58, y + 33);
+
+    let descX = 185;
+    if (isNonCash) {
+      const tagTxt = /cheque|check/i.test(String(o.Method || '')) ? 'CHEQUE' : 'BANK';
+      ctx.fillStyle = '#DCE4EE';
+      ctx.fillRect(185, y + 14, 70, 24);
+      ctx.fillStyle = '#334155';
+      ctx.font = '800 12px "Cairo", "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tagTxt, 220, y + 30);
+      ctx.textAlign = 'left';
+      descX = 264;
+    }
+
+    ctx.fillStyle = isNonCash ? '#334155' : '#1C1917';
+    ctx.font = '600 18px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(desc, descX, y + 33);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = o.Is_Income ? '#15803D' : '#A8A29E';
+    ctx.font = '700 18px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(inVal, 645, y + 33);
+
+    ctx.fillStyle = !o.Is_Income ? (isNonCash ? '#475569' : '#B91C1C') : '#A8A29E';
+    ctx.fillText(outVal, 815, y + 33);
+
+    ctx.fillStyle = isNonCash ? '#64748B' : '#1C1917';
+    ctx.font = isNonCash ? '600 17px "Cairo", "Segoe UI", Arial, sans-serif' : '700 18px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(balVal, W - 58, y + 33);
+    y += rowH;
+  });
+  return y;
+}
+
+function _renderSafeSnapPageCanvas(meta, rowsSlice, startIdx, opts) {
+  const W = 1080;
+  const isFirst = opts.isFirst !== false;
+  const isLast = opts.isLast !== false;
+  const pageNum = opts.pageNum || 1;
+  const totalPages = opts.totalPages || 1;
+  const headerH = isFirst ? 270 : 100;
+  const tableHeadH = 54;
+  const rowH = 52;
+  const footerH = isLast ? 120 : 62;
+  const H = Math.max(isFirst && isLast ? 560 : 320, headerH + tableHeadH + Math.max(1, rowsSlice.length) * rowH + footerH);
+  const SCALE = _safeSnapCalcScale(W, H, opts.preferredScale || 3);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * SCALE);
+  canvas.height = Math.round(H * SCALE);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // Background
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(0, 0, W, H);
+
+  if (isFirst) {
+    // Full Dark Header Banner
+    ctx.fillStyle = '#1C1917';
+    ctx.fillRect(0, 0, W, 136);
+    ctx.fillStyle = '#C9A86A';
+    ctx.fillRect(0, 132, W, 4);
+
+    let drewLogo = false;
+    if (meta.logoImg) {
+      try {
+        const lh = 52;
+        const lw = Math.round((meta.logoImg.width / meta.logoImg.height) * lh);
+        ctx.drawImage(meta.logoImg, 44, 22, lw, lh);
+        drewLogo = true;
+      } catch (e) {}
+    }
+    ctx.textAlign = 'left';
+    if (!drewLogo) {
+      ctx.fillStyle = '#F5D08A';
+      ctx.font = '700 32px Georgia, serif';
+      ctx.fillText('KAHHAL LOOMS', 44, 58);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '500 21px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`Monthly Safe & Expenses · ${meta.monthLabel}`, 44, drewLogo ? 104 : 96);
+
+    if (Math.abs(meta.safeDiscrepancy) >= 0.05) {
+      const diffTxt = 'RECON DIFF: ' + (meta.safeDiscrepancy > 0 ? '+' : '') + fmtMoney(meta.safeDiscrepancy) + ' EGP';
+      ctx.font = '700 15px "Cairo", "Segoe UI", Arial, sans-serif';
+      const bw = Math.min(360, Math.max(240, Math.ceil(ctx.measureText(diffTxt).width) + 28));
+      const bx = Math.round((W - bw) / 2);
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(bx, 22, bw, 32);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.fillText(diffTxt, Math.round(W / 2), 43);
+      ctx.textAlign = 'left';
+    }
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = '600 18px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText('Closing Safe Balance', W - 44, 54);
+    ctx.fillStyle = '#F5D08A';
+    ctx.font = '800 34px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`${fmtMoney(meta.closingBal)} EGP`, W - 44, 98);
+
+    // 4-Box Summary Strip
+    const stripY = 154;
+    const boxW = (W - 88 - 36) / 4;
+    const stats = [
+      { lbl: 'OPENING BALANCE', val: fmtMoney(meta.openingBal) + ' EGP', color: '#1C1917', bg: '#FFFFFF' },
+      { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(meta.totalIn) + ' EGP', color: '#15803D', bg: '#F0FDF4' },
+      { lbl: 'TOTAL CASH OUT', val: '-' + fmtMoney(meta.totalOut) + ' EGP', color: '#B91C1C', bg: '#FEF2F2' },
+      { lbl: 'CLOSING BALANCE', val: fmtMoney(meta.closingBal) + ' EGP', color: '#9E7C3B', bg: '#FFFBEB' }
+    ];
+    stats.forEach((st, i) => {
+      const bx = 44 + i * (boxW + 12);
+      ctx.fillStyle = st.bg;
+      ctx.fillRect(bx, stripY, boxW, 92);
+      ctx.strokeStyle = '#E5DFD3';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, stripY, boxW, 92);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#78716C';
+      ctx.font = '700 14px "Cairo", "Segoe UI", Arial, sans-serif';
+      ctx.fillText(st.lbl, bx + 14, stripY + 30);
+      ctx.fillStyle = st.color;
+      ctx.font = '800 22px "Cairo", "Segoe UI", Arial, sans-serif';
+      ctx.fillText(st.val, bx + 14, stripY + 68);
+    });
+  } else {
+    // Compact Continuation Header for Multi-Page PDF
+    ctx.fillStyle = '#1C1917';
+    ctx.fillRect(0, 0, W, 76);
+    ctx.fillStyle = '#C9A86A';
+    ctx.fillRect(0, 72, W, 4);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#F5D08A';
+    ctx.font = '700 22px Georgia, serif';
+    ctx.fillText(`KAHHAL LOOMS  ·  Monthly Safe & Expenses (${meta.monthLabel})`, 44, 46);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '600 18px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`Page ${pageNum} of ${totalPages}`, W - 44, 46);
+  }
+
+  let y = _drawSafeSnapTableHeader(ctx, W, headerH, tableHeadH);
+  y = _drawSafeSnapRows(ctx, W, y, rowsSlice, startIdx, rowH, meta.isCashMove);
+
+  if (isLast) {
+    ctx.fillStyle = '#1C1917';
+    ctx.fillRect(44, y + 12, W - 88, 64);
+    ctx.fillStyle = '#F5D08A';
+    ctx.textAlign = 'left';
+    ctx.font = '700 20px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`Rows: ${meta.totalRows}  ·  Opening: ${fmtMoney(meta.openingBal)} EGP${meta.nonCashOutRows > 0 ? '  ·  Cheques/Bank: ' + fmtMoney(meta.nonCashOutRows) + ' EGP' : ''}`, 64, y + 51);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 24px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`Closing Safe: ${fmtMoney(meta.closingBal)} EGP`, W - 64, y + 52);
+  }
+  if (totalPages > 1) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#78716C';
+    ctx.font = '600 14px "Cairo", "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`Page ${pageNum} / ${totalPages}`, W - 44, H - 16);
+  }
+
+  return { canvas, scale: SCALE };
+}
+
+function _buildPdfFromJpegPages(pages) {
+  // Pure-JS standards-compliant PDF 1.4 writer embedding high-DPI JPEG page streams (zero compression loss in WhatsApp)
+  const enc = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  const pushStr = s => { const b = enc.encode(s); chunks.push(b); offset += b.length; };
+  const pushBytes = b => { chunks.push(b); offset += b.length; };
+
+  const numPages = pages.length;
+  // Obj 1: Catalog, Obj 2: Pages, then for each page i:
+  // imgObj = 3 + i*3, contentObj = 4 + i*3, pageObj = 5 + i*3
+  const offsets = new Array(3 + numPages * 3).fill(0);
+
+  pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+
+  offsets[1] = offset;
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  const kids = [];
+  for (let i = 0; i < numPages; i++) kids.push(`${5 + i * 3} 0 R`);
+  offsets[2] = offset;
+  pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${numPages} >>\nendobj\n`);
+
+  for (let i = 0; i < numPages; i++) {
+    const p = pages[i];
+    const imgId = 3 + i * 3;
+    const contentId = 4 + i * 3;
+    const pageId = 5 + i * 3;
+    // Scale page width to standard A4 width (595.28 pt) preserving exact aspect ratio
+    const ptW = 595.28;
+    const ptH = +(ptW * (p.height / p.width)).toFixed(2);
+
+    offsets[imgId] = offset;
+    pushStr(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);
+    pushBytes(p.bytes);
+    pushStr('\nendstream\nendobj\n');
+
+    const streamStr = `q\n${ptW.toFixed(2)} 0 0 ${ptH.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
+    const streamBytes = enc.encode(streamStr);
+    offsets[contentId] = offset;
+    pushStr(`${contentId} 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n`);
+    pushBytes(streamBytes);
+    pushStr('endstream\nendobj\n');
+
+    offsets[pageId] = offset;
+    pushStr(`${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW.toFixed(2)} ${ptH.toFixed(2)}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`);
+  }
+
+  const xrefOffset = offset;
+  const totalObjs = 2 + numPages * 3;
+  pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+  for (let id = 1; id <= totalObjs; id++) {
+    pushStr(String(offsets[id]).padStart(10, '0') + ' 00000 n \n');
+  }
+  pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+function _canvasToBlobAsync(canvas, mimeType, quality) {
+  return new Promise(resolve => {
+    try { canvas.toBlob(b => resolve(b || null), mimeType, quality); }
+    catch (e) { resolve(null); }
+  });
+}
 
 async function openSafeSnapshotModal() {
   const me = STATE.monthEnd || {};
@@ -6264,202 +6558,49 @@ async function openSafeSnapshotModal() {
   const openingBal = sheetOpen;
   const safeDiscrepancy = +((openingBal + totalIn - totalOut) - closingBal).toFixed(2);
 
-  const W = 1080;
-  const headerH = 270;
-  const tableHeadH = 54;
-  const rowH = 52;
-  const footerH = 120;
-  const H = Math.max(560, headerH + tableHeadH + Math.max(1, rows.length) * rowH + footerH);
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  // Background
-  ctx.fillStyle = '#FAF8F4';
-  ctx.fillRect(0, 0, W, H);
-
-  // Dark Header Banner
-  ctx.fillStyle = '#1C1917';
-  ctx.fillRect(0, 0, W, 136);
-  ctx.fillStyle = '#C9A86A';
-  ctx.fillRect(0, 132, W, 4);
-
-  // Draw official KAHHAL LOOMS logo in top-left of banner (fallback to text)
-  let drewLogo = false;
+  let logoImg = null;
   const snapLogo = document.querySelector('.topbar img');
   if (snapLogo && snapLogo.src) {
-    try {
-      const lImg = await _loadImageAsync(snapLogo.src);
-      const lh = 52;
-      const lw = Math.round((lImg.width / lImg.height) * lh);
-      ctx.drawImage(lImg, 44, 22, lw, lh);
-      drewLogo = true;
-    } catch (e) {}
-  }
-  ctx.textAlign = 'left';
-  if (!drewLogo) {
-    ctx.fillStyle = '#F5D08A';
-    ctx.font = '700 32px Georgia, serif';
-    ctx.fillText('KAHHAL LOOMS', 44, 58);
-  }
-  ctx.fillStyle = 'rgba(255,255,255,0.82)';
-  ctx.font = '500 21px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Monthly Safe & Expenses · ${monthLabel}`, 44, drewLogo ? 104 : 96);
-  if (Math.abs(safeDiscrepancy) >= 0.05) {
-    const diffTxt = 'RECON DIFF: ' + (safeDiscrepancy > 0 ? '+' : '') + fmtMoney(safeDiscrepancy) + ' EGP';
-    ctx.font = '700 15px "Segoe UI", Arial, sans-serif';
-    const bw = Math.min(360, Math.max(240, Math.ceil(ctx.measureText(diffTxt).width) + 28));
-    const bx = Math.round((W - bw) / 2);
-    ctx.fillStyle = '#DC2626';
-    ctx.fillRect(bx, 22, bw, 32);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.fillText(diffTxt, Math.round(W / 2), 43);
-    ctx.textAlign = 'left';
+    try { logoImg = await _loadImageAsync(snapLogo.src); } catch (e) {}
   }
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(255,255,255,0.68)';
-  ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Closing Safe Balance`, W - 44, 54);
-  ctx.fillStyle = '#F5D08A';
-  ctx.font = '800 34px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`${fmtMoney(closingBal)} EGP`, W - 44, 98);
+  const meta = {
+    monthLabel, openingBal, totalIn, totalOut, closingBal,
+    nonCashOutRows, safeDiscrepancy, isCashMove, logoImg,
+    totalRows: rows.length
+  };
 
-  // 4-Box Summary Strip starting with Opening Balance
-  const stripY = 154;
-  const boxW = (W - 88 - 36) / 4;
-  const stats = [
-    { lbl: 'OPENING BALANCE', val: fmtMoney(openingBal) + ' EGP', color: '#1C1917', bg: '#FFFFFF' },
-    { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(totalIn) + ' EGP', color: '#15803D', bg: '#F0FDF4' },
-    { lbl: 'TOTAL CASH OUT', val: '-' + fmtMoney(totalOut) + ' EGP', color: '#B91C1C', bg: '#FEF2F2' },
-    { lbl: 'CLOSING BALANCE', val: fmtMoney(closingBal) + ' EGP', color: '#9E7C3B', bg: '#FFFBEB' }
-  ];
-  stats.forEach((st, i) => {
-    const bx = 44 + i * (boxW + 12);
-    ctx.fillStyle = st.bg;
-    ctx.fillRect(bx, stripY, boxW, 92);
-    ctx.strokeStyle = '#E5DFD3';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(bx, stripY, boxW, 92);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#78716C';
-    ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(st.lbl, bx + 14, stripY + 30);
-    ctx.fillStyle = st.color;
-    ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(st.val, bx + 14, stripY + 68);
-  });
-
-  // Table Header
-  let y = headerH;
-  ctx.fillStyle = '#292524';
-  ctx.fillRect(44, y, W - 88, tableHeadH);
-  const cols = [
-    { x: 58, align: 'left', lbl: 'DATE' },
-    { x: 185, align: 'left', lbl: 'DESCRIPTION / CATEGORY' },
-    { x: 645, align: 'right', lbl: 'IN (+)' },
-    { x: 815, align: 'right', lbl: 'OUT (-)' },
-    { x: W - 58, align: 'right', lbl: 'BALANCE' }
-  ];
-  ctx.fillStyle = '#F5D08A';
-  ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
-  cols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.lbl, c.x, y + 34); });
-  y += tableHeadH;
-
-  // Table Rows (ALL filled rows only — zero empty rows)
-  if (!rows.length) {
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(44, y, W - 88, rowH);
-    ctx.fillStyle = '#78716C';
-    ctx.textAlign = 'center';
-    ctx.font = '500 20px "Segoe UI", Arial, sans-serif';
-    ctx.fillText('No transactions logged for this month yet.', W / 2, y + 33);
-    y += rowH;
-  } else {
-    rows.forEach((o, idx) => {
-      const isNonCash = !isCashMove(o);
-      ctx.fillStyle = isNonCash ? '#EEF2F6' : (idx % 2 === 0 ? '#FFFFFF' : '#F6F3EC');
-      ctx.fillRect(44, y, W - 88, rowH);
-      ctx.strokeStyle = isNonCash ? '#D8E0EA' : '#EAE4D8';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(44, y + rowH); ctx.lineTo(W - 44, y + rowH); ctx.stroke();
-
-      const dt = shortDate(o.Date) || '—';
-      const rawDesc = `${o.Payee || o.Category || 'Entry'}${o.Method ? ' (' + o.Method + ')' : ''}`;
-      const maxLen = isNonCash ? 29 : 36;
-      const desc = rawDesc.length > maxLen ? rawDesc.slice(0, maxLen - 1) + '…' : rawDesc;
-      const inVal = o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
-      const outVal = !o.Is_Income ? fmtMoney(o.Amount_EGP) : '—';
-      const balVal = typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—';
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#57534E';
-      ctx.font = '600 17px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(dt, 58, y + 33);
-
-      let descX = 185;
-      if (isNonCash) {
-        const tagTxt = /cheque|check/i.test(String(o.Method || '')) ? 'CHEQUE' : 'BANK';
-        ctx.fillStyle = '#DCE4EE';
-        ctx.fillRect(185, y + 14, 70, 24);
-        ctx.fillStyle = '#334155';
-        ctx.font = '800 12px "Segoe UI", Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(tagTxt, 220, y + 30);
-        ctx.textAlign = 'left';
-        descX = 264;
-      }
-
-      ctx.fillStyle = isNonCash ? '#334155' : '#1C1917';
-      ctx.font = '600 18px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(desc, descX, y + 33);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = o.Is_Income ? '#15803D' : '#A8A29E';
-      ctx.font = '700 18px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(inVal, 645, y + 33);
-
-      ctx.fillStyle = !o.Is_Income ? (isNonCash ? '#475569' : '#B91C1C') : '#A8A29E';
-      ctx.fillText(outVal, 815, y + 33);
-
-      ctx.fillStyle = isNonCash ? '#64748B' : '#1C1917';
-      ctx.font = isNonCash ? '600 17px "Segoe UI", Arial, sans-serif' : '700 18px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(balVal, W - 58, y + 33);
-      y += rowH;
-    });
+  let rendered = _renderSafeSnapPageCanvas(meta, rows, 0, { isFirst: true, isLast: true, preferredScale: 3 });
+  let blob = await _canvasToBlobAsync(rendered.canvas, 'image/png');
+  if (!blob && rendered.scale > 2) {
+    rendered = _renderSafeSnapPageCanvas(meta, rows, 0, { isFirst: true, isLast: true, preferredScale: 2 });
+    blob = await _canvasToBlobAsync(rendered.canvas, 'image/png');
   }
+  if (!blob) return toast('Could not generate snapshot');
 
-  // Closing Footer Bar
-  ctx.fillStyle = '#1C1917';
-  ctx.fillRect(44, y + 12, W - 88, 64);
-  ctx.fillStyle = '#F5D08A';
-  ctx.textAlign = 'left';
-  ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Rows: ${rows.length}  ·  Opening: ${fmtMoney(openingBal)} EGP${nonCashOutRows > 0 ? '  ·  Cheques/Bank: ' + fmtMoney(nonCashOutRows) + ' EGP' : ''}`, 64, y + 51);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 24px "Segoe UI", Arial, sans-serif';
-  ctx.fillText(`Closing Safe: ${fmtMoney(closingBal)} EGP`, W - 64, y + 52);
+  _lastSafeSnapBlob = blob;
+  _lastSafeSnapFilename = `KAHHAL_LOOMS_Safe_${monthLabel.replace(/\s+/g, '_')}.png`;
+  _lastSafeSnapCaption = `KAHHAL LOOMS — Safe & Expenses (${monthLabel})\nOpening: ${fmtMoney(openingBal)} EGP\nClosing: ${fmtMoney(closingBal)} EGP`;
+  _lastSafeSnapPdfContext = { rows, meta };
 
-  canvas.toBlob(blob => {
-    if (!blob) return toast('Could not generate snapshot');
-    _lastSafeSnapBlob = blob;
-    _lastSafeSnapFilename = `KAHHAL_LOOMS_Safe_${monthLabel.replace(/\s+/g, '_')}.png`;
-    _lastSafeSnapCaption = `KAHHAL LOOMS — Safe & Expenses (${monthLabel})\nOpening: ${fmtMoney(openingBal)} EGP\nClosing: ${fmtMoney(closingBal)} EGP`;
-    const url = URL.createObjectURL(blob);
-    openModal(`Safe Snapshot · ${monthLabel}`, `
-      <div style="text-align:center;max-height:58vh;overflow:auto;border:1px solid var(--border);border-radius:10px;background:#FAF8F4;">
-        <img src="${url}" style="width:100%;height:auto;display:block;" alt="Safe Snapshot" />
-      </div>
-      <div class="btn-grid" style="margin-top:12px;">
-        <button class="act-btn wa" onclick="shareSafeSnapshot()">${WA_SVG} Share on WhatsApp</button>
-        <button class="act-btn primary" onclick="downloadSafeSnapshot()">Download PNG</button>
-      </div>
-    `);
-  }, 'image/png', 0.95);
+  const url = URL.createObjectURL(blob);
+  const resBadge = `Ultra-HD · ${rendered.canvas.width}×${rendered.canvas.height} px (${rendered.scale}×)`;
+  openModal(`Safe Snapshot · ${monthLabel}`, `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span><strong>${resBadge}</strong></span>
+      <span>PDF = Zero WhatsApp compression</span>
+    </div>
+    <div style="text-align:center;max-height:54vh;overflow:auto;border:1px solid var(--border);border-radius:10px;background:#FAF8F4;">
+      <img src="${url}" style="width:100%;height:auto;display:block;" alt="Safe Snapshot" />
+    </div>
+    <div class="btn-grid" style="margin-top:12px;">
+      <button class="act-btn wa" onclick="shareSafeSnapshot()">${WA_SVG} Share HD Image</button>
+      <button class="act-btn primary" onclick="downloadSafeSnapshot()">Download PNG</button>
+    </div>
+    <button class="act-btn" style="width:100%;margin-top:8px;background:#1C1917;color:#F5D08A;border:1px solid #C9A86A;font-weight:700;" onclick="shareSafeSnapshotPdf()">Share as PDF (100% Sharp · No Compression)</button>
+  `);
 }
 
 async function shareSafeSnapshot() {
@@ -6474,7 +6615,46 @@ function downloadSafeSnapshot() {
   a.href = url; a.download = _lastSafeSnapFilename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast('Snapshot PNG downloaded');
+  toast('Ultra-HD Snapshot PNG downloaded');
+}
+
+async function shareSafeSnapshotPdf() {
+  if (!_lastSafeSnapPdfContext) return;
+  const { rows, meta } = _lastSafeSnapPdfContext;
+  toast('Preparing Ultra-HD PDF…');
+  try {
+    // Split cleanly between table rows so every page has ideal A4 readability (24 rows on page 1, 28 on continuation pages)
+    const chunks = [];
+    if (!rows.length) {
+      chunks.push({ slice: [], startIdx: 0 });
+    } else {
+      let cursor = 0;
+      while (cursor < rows.length) {
+        const limit = chunks.length === 0 ? 24 : 28;
+        chunks.push({ slice: rows.slice(cursor, cursor + limit), startIdx: cursor });
+        cursor += limit;
+      }
+    }
+    const pages = [];
+    for (let i = 0; i < chunks.length; i++) {
+      const r = _renderSafeSnapPageCanvas(meta, chunks[i].slice, chunks[i].startIdx, {
+        isFirst: i === 0,
+        isLast: i === chunks.length - 1,
+        pageNum: i + 1,
+        totalPages: chunks.length,
+        preferredScale: 3
+      });
+      const jpgBlob = await _canvasToBlobAsync(r.canvas, 'image/jpeg', 0.96);
+      if (!jpgBlob) throw new Error('JPEG encode failed');
+      const buf = new Uint8Array(await jpgBlob.arrayBuffer());
+      pages.push({ width: r.canvas.width, height: r.canvas.height, bytes: buf });
+    }
+    const pdfBlob = _buildPdfFromJpegPages(pages);
+    const pdfName = `KAHHAL_LOOMS_Safe_${meta.monthLabel.replace(/\s+/g, '_')}.pdf`;
+    await shareOrDownloadBlob(pdfBlob, pdfName, 'KAHHAL LOOMS Safe Snapshot (PDF)', _lastSafeSnapCaption);
+  } catch (e) {
+    toast('Could not generate PDF');
+  }
 }
 
 </script>
