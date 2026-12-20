@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v26 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v28 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -2537,14 +2537,14 @@ function render() {
 function normalizeWashStage_(raw) {
   const s = String(raw || '').trim().toLowerCase();
   if (s === 'delivered') return 'Delivered';
-  if (s.includes('delivery') || s.includes('ready')) return 'Delivery Scheduled';
+  if (s.includes('finish') || s.includes('ready') || s.includes('delivery')) return 'Finished';
   if (s.includes('factory') || s.includes('wash')) return 'In Factory';
-  return 'Pickup Day';
+  return 'Pickup';
 }
 
 function getWashPriorityDate_(w) {
   const st = normalizeWashStage_(w.Factory_Status);
-  if (st === 'Delivery Scheduled' && w.Delivery_Date) return String(w.Delivery_Date).slice(0, 10);
+  if (st === 'Finished' && w.Delivery_Date) return String(w.Delivery_Date).slice(0, 10);
   if (w.Pickup_Date) return String(w.Pickup_Date).slice(0, 10);
   return String(w.Delivery_Date || '').slice(0, 10);
 }
@@ -2643,7 +2643,7 @@ function renderToday() {
     const st = normalizeWashStage_(w.Factory_Status);
     const pDate = String(w.Pickup_Date || '').slice(0, 10);
     const dDate = String(w.Delivery_Date || '').slice(0, 10);
-    return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Delivery Scheduled';
+    return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Finished';
   });
 
   const activeTrialRecords = sortChronoTodayFirst(
@@ -3727,25 +3727,25 @@ function renderTrialCard(t) {
 
 function renderWashingCard(w) {
   const st = normalizeWashStage_(w.Factory_Status);
-  const WASH_STEPS = ['Pickup Day', 'In Factory', 'Delivery Scheduled', 'Delivered'];
+  const WASH_STEPS = ['Pickup', 'In Factory', 'Finished', 'Delivered'];
   const stepIdx = WASH_STEPS.indexOf(st);
   const nextSt = stepIdx < 3 ? WASH_STEPS[stepIdx + 1] : null;
   const daysInFactory = (st === 'In Factory' && w.Pickup_Date) ? Math.max(0, daysBetween(String(w.Pickup_Date).slice(0,10), STATE.today) || 0) : null;
   const stepper = WASH_STEPS.map((lbl, i) => {
     const cls = i < stepIdx || (stepIdx === 3 && i === 3) ? 'done' : (i === stepIdx ? 'active' : '');
-    const shortLbl = lbl === 'Delivery Scheduled' ? 'Delivery' : lbl;
+    const shortLbl = lbl === 'Finished' ? 'Finished' : lbl;
     return `<div class="ws-step ${cls}"><div class="ws-dot">${i < stepIdx || (stepIdx === 3 && i === 3) ? '✓' : (i + 1)}</div>${shortLbl}</div>`;
   }).join('');
   const prioDate = getWashPriorityDate_(w);
   const waMsg = encodeURIComponent(`Hello ${w.Client}, updating you regarding your rug cleaning & maintenance order (${w.Rugs_Detail || w.Wash_ID}) with KAHHAL LOOMS.`);
 
   return `
-    <div class="card ${st==='Delivered'?'border-green':(st==='Delivery Scheduled'?'border-amber':'border-gold')}">
+    <div class="card ${st==='Delivered'?'border-green':(st==='Finished'?'border-amber':'border-gold')}">
       <div class="card-top">
         <div><div class="card-title">${esc(w.Client)}</div><div class="card-sub">${esc(w.Wash_ID)} · ${esc(w.Phone_Address)}</div></div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
           ${dueCountdownBadgeHtml(prioDate, st === 'Delivered')}
-          <span class="badge ${st==='Delivered'?'green':(st==='Delivery Scheduled'?'amber':'blue')}">${esc(st)}${daysInFactory !== null ? ` (${daysInFactory}d)` : ''}</span>
+          <span class="badge ${st==='Delivered'?'green':(st==='Finished'?'amber':'blue')}">${esc(st)}${daysInFactory !== null ? ` (${daysInFactory}d)` : ''}</span>
           ${cardMenuHtml([
             { act: 'editWashing', row: w._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: w.Client || '', label: '👤 Client 360' },
@@ -3831,9 +3831,9 @@ function setTrialStatus(row, status) {
 function setWashingStatus(row, status) {
   const w = STATE.washing.find(x => x._row === row);
   let deliveryDate = '';
-  if (status === 'Delivery Scheduled') {
-    const defDt = (w && w.Delivery_Date) ? String(w.Delivery_Date).slice(0, 10) : (STATE.today || new Date().toISOString().slice(0, 10));
-    const entered = prompt('Enter Scheduled Delivery Date (YYYY-MM-DD):', defDt);
+  if (status === 'Finished') {
+    const defDt = (w && w.Delivery_Date) ? String(w.Delivery_Date).slice(0, 10) : '';
+    const entered = prompt('Optional: Delivery Date (YYYY-MM-DD), or leave blank if just Finished:', defDt);
     if (entered === null) return;
     deliveryDate = String(entered || '').trim();
   }
@@ -3943,7 +3943,7 @@ function openKpiDetail(type) {
       const st = normalizeWashStage_(w.Factory_Status);
       const pDate = String(w.Pickup_Date || '').slice(0, 10);
       const dDate = String(w.Delivery_Date || '').slice(0, 10);
-      return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Delivery Scheduled';
+      return (pDate && pDate <= today) || (dDate && dDate <= today) || st === 'Finished';
     });
     const body = items.length
       ? items.map(renderWashingCard).join('')
@@ -4559,7 +4559,7 @@ function submitTrial(row) {
 }
 
 function openWashingModal(row) {
-  const w = row ? STATE.washing.find(x => x._row === row) : { Pickup_Date: STATE.today, Factory_Status: 'Pickup Day', Delivery_Date: '' };
+  const w = row ? STATE.washing.find(x => x._row === row) : { Pickup_Date: STATE.today, Factory_Status: 'Pickup', Delivery_Date: '' };
   const curSt = normalizeWashStage_(w.Factory_Status);
   openModal(row ? 'Edit Cleaning & Maintenance' : 'Add Cleaning & Maintenance', `
     <div class="form-grid">
@@ -4568,7 +4568,7 @@ function openWashingModal(row) {
       <div class="field-group"><label>Pickup Date</label><input id="w_date" type="date" value="${esc(w.Pickup_Date||STATE.today)}" /></div>
       <div class="field-group"><label>Delivery Date (Optional)</label><input id="w_ddate" type="date" value="${esc(w.Delivery_Date||'')}" /></div>
       <div class="field-group full"><label>Rugs Detail</label><input id="w_det" value="${esc(w.Rugs_Detail||'')}" /></div>
-      <div class="field-group full"><label>Stage</label><select id="w_st">${['Pickup Day','In Factory','Delivery Scheduled','Delivered'].map(s=>`<option ${curSt===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Stage</label><select id="w_st">${['Pickup','In Factory','Finished','Delivered'].map(s=>`<option ${curSt===s?'selected':''}>${s}</option>`).join('')}</select></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitWashing(${row||'null'})">Save</button>
   `);
