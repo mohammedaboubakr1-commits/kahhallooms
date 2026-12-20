@@ -1,7 +1,7 @@
 {
-  "name": "KAHHAL LOOMS Command Center",
+  "name": "KAHHAL LOOMS",
   "short_name": "KAHHAL LOOMS",
-  "description": "KAHHAL LOOMS \u2014 Executive Command Center & Showroom Operations",
+  "description": "KAHHAL LOOMS — Executive Command Center & Showroom Operations",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
