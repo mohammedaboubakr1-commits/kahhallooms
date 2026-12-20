@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kl-command-center-v40';
-const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'kl-command-center-v4.1';
+const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(
