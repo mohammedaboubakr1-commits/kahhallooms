@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAHHAL LOOMS" />
   <link rel="manifest" href="manifest.json" />
-  <title>KAHHAL LOOMS — Command Center v28 · One UI</title>
+  <title>KAHHAL LOOMS — Command Center v30 · One UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1426,7 +1426,7 @@ let STATE = {
   },
   quoteStock: {
     client: '', tel: '', address: '', email: '',
-    date: new Date().toISOString().slice(0, 10),
+    date: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
     discountPct: 0, vatPct: 14, amountPaid: 0, vatInclusive: false,
     currency: 'EGP', exchangeRate: 1,
     includeShipping: false, shippingCost: 0, shippingCountry: '',
@@ -1435,7 +1435,7 @@ let STATE = {
   },
   quoteTufted: {
     client: '', tel: '', address: '', email: '', poNum: '',
-    date: new Date().toISOString().slice(0, 10),
+    date: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
     discountPct: 0, vatPct: 14, amountPaid: 0, syncToCommandCenter: false,
     items: [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }],
     result: null, statusMsg: ''
@@ -1779,6 +1779,8 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
       if (_pendingBgSyncs <= 1 && hasAnyStateKey(data)) {
         applyData(data);
       }
+      if (data.safeError) toast('⚠️ Payment saved, but Safe not updated: ' + data.safeError);
+      else if (data.postedToSafe) toast('Cash In posted to Master Safe ✓');
     } catch (err) {
       if (snapshot && stateKey) {
         STATE[stateKey] = snapshot;
@@ -1810,6 +1812,13 @@ function applyData(data, skipCacheSave) {
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
   if (Array.isArray(data.clientVisits)) STATE.clientVisits = data.clientVisits;
+  if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
+    Object.assign(TUFTED_RATES, data.tuftedRates);
+  }
+  if (!skipCacheSave && data.scriptVersion !== 'v30' && !window._klVerWarned) {
+    window._klVerWarned = true;
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'older than v30') + ' (App is v30) — please deploy latest Code.gs'), 1200);
+  }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
   if (!skipCacheSave) saveDashCache();
@@ -2101,7 +2110,7 @@ function openClientProfile(clientName) {
   const wash = STATE.washing.filter(w => match(w.Client));
   const tasks = STATE.tasks.filter(t => normalizeName(t.Title + ' ' + t.Notes).includes(q));
 
-  const totalRem = recs.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
+  const totalRem = recs.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
 
   let html = `
     <div class="kpi-grid" style="margin-bottom:12px;">
@@ -2679,7 +2688,7 @@ function renderToday() {
 
   const overdueSameh = STATE.orders.filter(isOrderOverdueSameh);
 
-  const totalRem = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
+  const totalRem = STATE.receivables.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
   const trialsCount = activeTrialRecords.length + homeTrialsTasks.length;
 
   let sections = '';
@@ -3174,7 +3183,7 @@ function renderInventory() {
 function renderFinance() {
   if (STATE.subTab.finance === 'monthend') STATE.subTab.finance = 'closing';
   const sub = ['pending', 'outflows', 'closing'].includes(STATE.subTab.finance) ? STATE.subTab.finance : 'pending';
-  const totalPending = STATE.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
+  const totalPending = STATE.receivables.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
   const totalClosed = STATE.closing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
   const totalOutflows = STATE.outflows.reduce((s, o) => s + (o.Is_Income ? 0 : Number(o.Amount_EGP || 0)), 0);
   const me = STATE.monthEnd || { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
@@ -3816,9 +3825,10 @@ function advanceStage(row, stage) {
 }
 function toggleTask(row) {
   const existing = STATE.tasks.find(x => x._row === row);
-  apiPostFast({ action: 'toggleTask', row, id: existing ? existing.Task_ID : '' }, 'tasks', () => {
+  const nextStatus = (String(existing && existing.Status || '').trim() === 'Done') ? 'Open' : 'Done';
+  apiPostFast({ action: 'toggleTask', row, id: existing ? existing.Task_ID : '', targetStatus: nextStatus }, 'tasks', () => {
     const t = STATE.tasks.find(x => x._row === row);
-    if (t) t.Status = (String(t.Status || '').trim() === 'Done' ? 'Open' : 'Done');
+    if (t) t.Status = nextStatus;
   }, 'Task updated');
 }
 function setTrialStatus(row, status) {
@@ -4029,7 +4039,7 @@ function openKpiDetail(type) {
     const items = STATE.receivables
       .slice()
       .sort((a, b) => Number(b.Remaining_EGP || 0) - Number(a.Remaining_EGP || 0));
-    const total = items.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
+    const total = items.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
     const rowsHtml = items.length
       ? items.map(r => {
           const tot = Number(r.Total_EGP || 0);
@@ -4350,8 +4360,8 @@ function submitPayment(row) {
   if (amount <= 0) return toast('Enter valid amount');
   const r = STATE.receivables.find(x => x._row === row);
   const rem = r ? Number(r.Remaining_EGP || 0) : 0;
-  if (rem > 0 && amount > rem) {
-    if (!confirm(`Amount (${fmtMoney(amount)} EGP) is greater than remaining balance (${fmtMoney(rem)} EGP).\n\nRecord this overpayment anyway?`)) return;
+  if (amount > Math.max(0, rem)) {
+    if (!confirm(`Amount (${fmtMoney(amount)} EGP) is greater than remaining balance (${fmtMoney(Math.max(0, rem))} EGP).\n\nRecord this overpayment anyway?`)) return;
   }
   const method = document.getElementById('p_method').value;
   const note = document.getElementById('p_note').value.trim();
@@ -4364,7 +4374,7 @@ function submitPayment(row) {
       r.Remaining_EGP = +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2);
       r.Notes = ((r.Notes || '') + ' | Paid ' + amount.toLocaleString() + ' (' + method + ')').trim();
     }
-  }, postToSafe ? 'Payment recorded & posted to Safe' : 'Payment recorded');
+  }, postToSafe ? 'Payment saved — syncing Cash In to Safe...' : 'Payment recorded');
 }
 
 function openReceivableModal(row) {
@@ -4463,18 +4473,24 @@ async function submitOutflow(row) {
   if (_outflowPhotoLoading) return toast('Please wait 1 second — photo is still preparing...');
   if (!data.Payee || !(data.Amount_EGP > 0)) return toast('Enter description & a positive amount');
   const hadPhoto = !!data.Photo_Base64;
-  _pendingOutflowPhoto = '';
-  closeModal();
+  const saveBtn = document.getElementById('o_save_btn');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+  const reqId = 'OUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   setLoading(true);
   try {
-    const res = await apiPost({ action: 'saveOutflow', row, data, year: STATE.activeYear });
+    const res = await apiPost({ action: 'saveOutflow', row, data, year: STATE.activeYear, requestId: reqId });
     setLoading(false);
-    if (!res || !res.ok) return toast((res && res.error) || 'Save failed');
+    if (!res || !res.ok) {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save to Master Sheet'; }
+      return toast((res && res.error) || 'Save failed');
+    }
+    _pendingOutflowPhoto = '';
+    closeModal();
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     saveDashCache();
     render();
-    const photoTag = res.receiptUrl ? ' + Receipt saved to Drive ✓' : (res.photoError ? ' (⚠️ Photo error: ' + res.photoError + ')' : (hadPhoto ? ' (⚠️ Deploy v24 Code.gs to save photo to Drive)' : ''));
+    const photoTag = res.receiptUrl ? ' + Receipt saved to Drive ✓' : (res.photoError ? ' (⚠️ Photo error: ' + res.photoError + ')' : (hadPhoto ? ' (⚠️ Deploy v30 Code.gs to save photo to Drive)' : ''));
     if (res.duplicateSkipped) {
       toast('Already exists in Master Sheet (no duplicate added)');
     } else if (res.legacySyncNote) {
@@ -4496,6 +4512,7 @@ async function submitOutflow(row) {
     }
   } catch (e) {
     setLoading(false);
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save to Master Sheet'; }
     // apiPost already displays error toast
   }
 }
@@ -4504,7 +4521,13 @@ async function deleteMasterOutflow(row, monthTab, label) {
   if (!confirm(`Archive "${label}" from Master Financial System (${monthTab})?\n\nYou can tap Undo right away or restore it from Archive_Trash.`)) return;
   setLoading(true);
   try {
-    const res = await apiPost({ action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear });
+    const curEntry = (STATE.outflows || []).find(x => Number(x._row) === Number(row) && String(x.Month_Tab || '') === String(monthTab || ''));
+    const delPayload = { action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear };
+    if (curEntry) {
+      delPayload.expectedDate = curEntry.Date || '';
+      delPayload.expectedAmount = Number(curEntry.Amount_EGP || 0);
+    }
+    const res = await apiPost(delPayload);
     setLoading(false);
     if (!res || !res.ok) return toast((res && res.error) || 'Archive failed');
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
@@ -4903,6 +4926,7 @@ function renderQuoteStock() {
 }
 
 function qtStockAdd() {
+  if (STATE.quoteStock.items.length >= 7) return toast('Stock template supports max 7 SKUs per file — split into 2 quotations');
   STATE.quoteStock.items.push({ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false });
   render();
 }
@@ -5234,6 +5258,7 @@ function updateTuftedItemSubtotal(i) {
   el.innerHTML = `${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong>`;
 }
 function qtTuftedAdd() {
+  if (STATE.quoteTufted.items.length >= 6) return toast('Tufted template supports max 6 rugs per file — split into 2 quotations');
   STATE.quoteTufted.items.push({ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 });
   render();
 }
@@ -5652,11 +5677,19 @@ function parseVoiceExpenseText_(raw) {
   return { amount, isIncome, method, category, description: txt };
 }
 
+let _activeVoiceRec = null;
 function startVoiceExpense() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return toast('Voice input is not supported on this browser — try Chrome');
   const btn = document.getElementById('voiceExpBtn');
+  if (_activeVoiceRec) {
+    try { _activeVoiceRec.stop(); } catch (e) {}
+    _activeVoiceRec = null;
+    if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)'; }
+    return;
+  }
   const rec = new SR();
+  _activeVoiceRec = rec;
   rec.lang = 'ar-EG';
   rec.interimResults = false;
   rec.maxAlternatives = 1;
@@ -5683,6 +5716,7 @@ function startVoiceExpense() {
     toast('Please allow microphone permission and try again');
   };
   rec.onend = () => {
+    if (_activeVoiceRec === rec) _activeVoiceRec = null;
     if (btn) { btn.classList.remove('listening'); btn.textContent = '🎤 Log Expense by Voice (e.g. Transport 250 EGP Cash)'; }
   };
   rec.start();
@@ -5787,7 +5821,7 @@ function previewOutflowPhoto(input) {
       toast('Unsupported image format');
     };
     img.onload = () => {
-      const maxDim = 1000;
+      const maxDim = 1600;
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -5796,7 +5830,7 @@ function previewOutflowPhoto(input) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
-      _pendingOutflowPhoto = c.toDataURL('image/jpeg', 0.72);
+      _pendingOutflowPhoto = c.toDataURL('image/jpeg', 0.82);
       _outflowPhotoLoading = false;
       if (btn) { btn.disabled = false; btn.textContent = 'Save to Master Sheet'; }
       box.style.display = 'block';
