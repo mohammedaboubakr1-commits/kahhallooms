@@ -2413,7 +2413,7 @@ body {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.6</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.7.8</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -2522,6 +2522,7 @@ let STATE = {
   showCompleted: false,
   pipelineFilter: 'all',
   pendingFilter: 'all',
+  outflowFilter: 'all',
   trialsFilter: 'all',
   ordersFilter: 'all',
   subTab: {
@@ -2568,7 +2569,7 @@ let STATE = {
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
-    uploading: false, uploadQueue: [], savingIdx: -1
+    uploading: false, uploadQueue: [], savingIdx: -1, lastError: ''
   },
   designApproval: {
     client: '', tel: '', address: '', email: '', poNum: '',
@@ -2978,7 +2979,8 @@ function hasAnyStateKey(data) {
 
 const HEAVY_API_ACTIONS = new Set([
   'createStockQuotation', 'createTuftedQuotation', 'createClientSelectionPdf',
-  'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto'
+  'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
+  'extractVatInvoice', 'saveVatEntry'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -3019,7 +3021,9 @@ async function apiPost(payload) {
         lockApp(true);
         throw new Error('Session expired. Please sign in again.');
       }
-      throw new Error(data.error || 'Request failed');
+      const apiErr = new Error(data.error || 'Request failed');
+      if (data.needApiKey) apiErr.needApiKey = true;
+      throw apiErr;
     }
     if (hasAnyStateKey(data)) applyData(data);
     return data;
@@ -3166,9 +3170,9 @@ function applyData(data, skipCacheSave) {
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.6' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion !== 'v4.7.8' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.6) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.8) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -4467,6 +4471,17 @@ function dueCountdownBadgeHtml(dateStr, isDone) {
 function toggleShowCompleted() { STATE.showCompleted = !STATE.showCompleted; render(); }
 function setPipelineFilter(val) { STATE.pipelineFilter = val; render(); }
 function setPendingFilter(val) { STATE.pendingFilter = val; render(); }
+function setOutflowFilter(val) { STATE.outflowFilter = val; render(); }
+function isExcludedOutflow_(o) {
+  if (!o) return false;
+  if (o.Is_Income) return true;
+  const cat = String(o.Category || '').trim().toLowerCase();
+  return cat === 'internal transfer (excluded)' ||
+         cat === 'client income' ||
+         cat === 'cheque cashed to safe' ||
+         cat.indexOf('internal transfer') !== -1 ||
+         cat.indexOf('(excluded)') !== -1;
+}
 
 function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 function setSalesOrdersFilter(f) { STATE.ordersFilter = f; render(); }
@@ -4680,7 +4695,7 @@ function renderFinance() {
   const settledReceivables = STATE.receivables.filter(r => !isReceivableOpen_(r));
   const totalPending = openReceivables.reduce((s, r) => s + getReceivableRemaining_(r), 0);
   const totalClosed = STATE.closing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
-  const totalOutflows = STATE.outflows.reduce((s, o) => s + (o.Is_Income ? 0 : Number(o.Amount_EGP || 0)), 0);
+  const totalOutflows = STATE.outflows.reduce((s, o) => s + (isExcludedOutflow_(o) ? 0 : Number(o.Amount_EGP || 0)), 0);
   const me = STATE.monthEnd || { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
   const _isSoldQTop = c => {
     const dealType = String(c.Deal_Type || c.Type || c.Category || '').trim();
@@ -4854,22 +4869,37 @@ function renderFinance() {
           <span class="badge green">Live</span>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">${desktopViewToggleHtml()}</div>` + (STATE.outflows.length ? (STATE.desktopViewMode === 'table' ? renderOutflowsTableHtml(STATE.outflows) : `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button class="f-chip ${(STATE.outflowFilter||'all')==='all'?'active':''}" onclick="setOutflowFilter('all')">All (${STATE.outflows.length})</button>
+          <button class="f-chip ${STATE.outflowFilter==='expenses'?'active':''}" onclick="setOutflowFilter('expenses')">Real Expenses (${STATE.outflows.filter(o => !isExcludedOutflow_(o)).length})</button>
+          <button class="f-chip ${STATE.outflowFilter==='transfers'?'active':''}" onclick="setOutflowFilter('transfers')">Transfers / In (${STATE.outflows.filter(o => isExcludedOutflow_(o)).length})</button>
+        </div>
+        <div>${desktopViewToggleHtml()}</div>
+      </div>` + ((() => {
+        const ofFilter = STATE.outflowFilter || 'all';
+        const filteredOutflows = ofFilter === 'expenses'
+          ? STATE.outflows.filter(o => !isExcludedOutflow_(o))
+          : (ofFilter === 'transfers' ? STATE.outflows.filter(o => isExcludedOutflow_(o)) : STATE.outflows);
+        if (!filteredOutflows.length) return `<div class="empty">No matching movements in this filter.</div>`;
+        if (STATE.desktopViewMode === 'table') return renderOutflowsTableHtml(filteredOutflows);
+        return `
       <div class="card-grid two-col">
-        ${STATE.outflows.map(o => {
+        ${filteredOutflows.map(o => {
           const rawPayee = String(o.Payee || o.Category || 'Cash Movement');
           const recMatch = rawPayee.match(/\[Receipt:\s*(https?:\/\/[^\]]+)\]/i);
           const recUrl = recMatch ? recMatch[1].trim() : '';
           const cleanPayee = recMatch ? rawPayee.replace(recMatch[0], '').trim() : rawPayee;
+          const isInternalExcluded = !o.Is_Income && isExcludedOutflow_(o);
           return `
-          <div class="card ${o.Is_Income ? 'border-green' : 'border-amber'}">
+          <div class="card ${o.Is_Income ? 'border-green' : (isInternalExcluded ? 'border-gold' : 'border-amber')}">
             <div class="card-top">
               <div style="min-width:0;flex:1;">
                 <div class="card-title">${esc(cleanPayee || o.Category || 'Cash Movement')}</div>
-                <div class="card-sub">${esc(o.Category || o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}</div>
+                <div class="card-sub">${esc(o.Category || o.Type)} · ${esc(o.Method)} · ${shortDate(o.Date)}${isInternalExcluded ? ' · <em>Not in Expenses KPI</em>' : ''}</div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
-                <span class="badge ${o.Is_Income ? 'green' : 'red'}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
+                <span class="badge ${o.Is_Income ? 'green' : (isInternalExcluded ? 'gold' : 'red')}" style="white-space:nowrap;">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)} EGP</span>
                 ${cardMenuHtml([
                   { act: 'editOutflow', row: o._row, label: '✏️ Edit' },
                   { act: 'deleteOutflow', row: o._row, mtab: o.Month_Tab || '', title: cleanPayee || 'Expense', label: '🗑️ Delete', danger: true }
@@ -4882,7 +4912,8 @@ function renderFinance() {
             </div>
           </div>`;
         }).join('')}
-      </div>`) : `<div class="empty">No expenses or cash movements logged for this month yet.</div>`);
+      </div>`;
+      })());
   }
 
   const tr = me.treasury || null;
@@ -6711,7 +6742,7 @@ function renderQuoteStock() {
       <div class="qt-mini-inputs">
         <div class="field-group">
           <label>SKU Code</label>
-          <input value="${esc(it.sku)}" placeholder="2503-411-051" oninput="STATE.quoteStock.items[${i}].sku=this.value" />
+          <input id="qtStockSku_${i}" value="${esc(it.sku)}" placeholder="add code" oninput="STATE.quoteStock.items[${i}].sku=this.value" />
         </div>
         <div class="field-group">
           <label>QTY</label>
@@ -6807,9 +6838,9 @@ function renderQuoteStock() {
     <div class="card" style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div class="card-title">Rug SKUs (${q.items.length})</div>
-        <button class="act-btn" onclick="qtStockAdd()">+ Add Rug</button>
       </div>
       ${rows}
+      <button class="act-btn" style="width:100%;margin-top:4px;margin-bottom:4px;border-style:dashed;" onclick="qtStockAdd()">+ Add Rug</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         <button class="act-btn" style="flex:1;min-width:140px;" onclick="qtLookupStockSkus()">Lookup SKUs (Desc + Price + Photo)</button>
         <button class="act-btn primary" style="flex:1;min-width:160px;" onclick="qtCreateStockExcel()">Generate Official Excel (${curr})</button>
@@ -6826,7 +6857,15 @@ function renderQuoteStock() {
 function qtStockAdd() {
   if (STATE.quoteStock.items.length >= 7) return toast('Stock template supports max 7 SKUs per file — split into 2 quotations');
   STATE.quoteStock.items.push({ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false });
+  const newIdx = STATE.quoteStock.items.length - 1;
   render();
+  setTimeout(() => {
+    const inp = document.getElementById('qtStockSku_' + newIdx);
+    if (inp) {
+      try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      inp.focus();
+    }
+  }, 50);
 }
 function qtStockRemove(i) {
   STATE.quoteStock.items.splice(i, 1);
@@ -7170,7 +7209,7 @@ function renderQuoteTufted() {
           ${q.items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="qtTuftedRemove(${i})">Remove</button>` : ''}
         </div>
         <div class="qt-grid-2">
-          <div class="field-group" style="margin-bottom:8px;"><label>Room / Location</label><input value="${esc(it.location)}" placeholder="Master Bedroom..." oninput="STATE.quoteTufted.items[${i}].location=this.value" /></div>
+          <div class="field-group" style="margin-bottom:8px;"><label>Room / Location</label><input id="qtTufLoc_${i}" value="${esc(it.location)}" placeholder="Master Bedroom..." oninput="STATE.quoteTufted.items[${i}].location=this.value" /></div>
           <div class="field-group" style="margin-bottom:8px;"><label>Design #</label><input value="${esc(it.design)}" placeholder="N115 / Not Decided Yet" oninput="STATE.quoteTufted.items[${i}].design=this.value" /></div>
           <div class="field-group" style="margin-bottom:8px;"><label>Material (Pre-VAT Rate)</label><select onchange="STATE.quoteTufted.items[${i}].material=this.value;render()">${matOpts}</select></div>
           <div class="field-group" style="margin-bottom:8px;"><label>Shape</label><select onchange="STATE.quoteTufted.items[${i}].shape=this.value;render()">${shapeOpts}</select></div>
@@ -7228,9 +7267,9 @@ function renderQuoteTufted() {
     <div class="card" style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div class="card-title">Custom Rugs (${q.items.length})</div>
-        <button class="act-btn" onclick="qtTuftedAdd()">+ Add Rug</button>
       </div>
       ${rows}
+      <button class="act-btn" style="width:100%;margin-top:4px;margin-bottom:4px;border-style:dashed;" onclick="qtTuftedAdd()">+ Add Rug</button>
       <button class="act-btn primary" style="width:100%;margin-top:8px;" onclick="qtCreateTuftedExcel()">Generate Official Tufted Excel (Drive)</button>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
     </div>
@@ -7251,7 +7290,15 @@ function updateTuftedItemSubtotal(i) {
 function qtTuftedAdd() {
   if (STATE.quoteTufted.items.length >= 6) return toast('Tufted template supports max 6 rugs per file — split into 2 quotations');
   STATE.quoteTufted.items.push({ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 });
+  const newIdx = STATE.quoteTufted.items.length - 1;
   render();
+  setTimeout(() => {
+    const inp = document.getElementById('qtTufLoc_' + newIdx);
+    if (inp) {
+      try { inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      inp.focus();
+    }
+  }, 50);
 }
 function qtTuftedRemove(i) {
   STATE.quoteTufted.items.splice(i, 1);
@@ -9016,7 +9063,7 @@ function renderOutflowsTableHtml(list) {
         <td><strong>${esc(cleanPayee || o.Category || 'Cash Movement')}</strong>${recUrl ? ` <a href="${esc(safeHttpUrl(recUrl))}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--gold);">📎</a>` : ''}</td>
         <td>${esc(o.Category || o.Type || '—')}</td>
         <td>${esc(o.Method || 'Cash')}</td>
-        <td class="num-col" style="font-weight:800;color:${o.Is_Income ? '#15803d' : '#b91c1c'};">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)}</td>
+        <td class="num-col" style="font-weight:800;color:${o.Is_Income ? '#15803d' : (isExcludedOutflow_(o) ? '#b45309' : '#b91c1c')};">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)}</td>
         <td class="num-col">${typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—'}</td>
       </tr>`;
   }).join('');
@@ -9680,7 +9727,7 @@ function renderCashFlowTab() {
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.6)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.8)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
@@ -10652,17 +10699,27 @@ async function handleVatFileUpload(inputEl) {
   if (!files.length) return;
 
   STATE.vat.uploading = true;
+  STATE.vat.lastError = '';
+  const vatErrs = [];
   render();
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     if (file.size > 8 * 1024 * 1024) {
-      toast('Skipped ' + file.name + ' (larger than 8 MB)');
+      const msg = 'Skipped ' + file.name + ' (larger than 8 MB)';
+      vatErrs.push(msg);
+      toast(msg);
       continue;
     }
     try {
       let b64 = '';
-      let mime = file.type || 'image/jpeg';
+      let mime = (file.type || '').toLowerCase();
+      if (!mime) {
+        if (/\.pdf$/i.test(file.name)) mime = 'application/pdf';
+        else if (/\.png$/i.test(file.name)) mime = 'image/png';
+        else if (/\.webp$/i.test(file.name)) mime = 'image/webp';
+        else mime = 'image/jpeg';
+      }
       if (mime.startsWith('image/')) {
         const dataUrl = await compressImageToDataUrl(file, 1600, 0.85);
         b64 = dataUrl.split(',')[1] || '';
@@ -10671,28 +10728,33 @@ async function handleVatFileUpload(inputEl) {
         b64 = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
-          reader.onerror = reject;
+          reader.onerror = () => reject(new Error('Could not read file from device'));
           reader.readAsDataURL(file);
         });
       }
+      if (!b64) throw new Error('Empty file content (' + file.name + ')');
       const res = await apiPost({ action: 'extractVatInvoice', base64Data: b64, mimeType: mime, fileName: file.name });
       if (res && res.ok && res.extracted) {
         STATE.vat.uploadQueue.push(res.extracted);
-      } else if (res && res.needApiKey) {
-        toast(res.error);
-        openGeminiKeyModal();
-        break;
       } else {
-        toast((res && res.error) || ('Failed to read ' + file.name));
+        const msg = (res && res.error) || ('Failed to read ' + file.name);
+        STATE.vat.lastError = msg;
+        toast(msg);
       }
     } catch (e) {
-      toast('Error reading ' + file.name);
+      const errMsg = (e && e.message) ? e.message : ('Error reading ' + file.name);
+      vatErrs.push(file.name + ': ' + errMsg);
+      toast(errMsg);
+      if ((e && e.needApiKey) || /api\s*key|not configured|api_key_invalid/i.test(errMsg)) {
+        openGeminiKeyModal();
+        break;
+      }
     }
   }
+  if (vatErrs.length) STATE.vat.lastError = vatErrs.join(' · ');
   STATE.vat.uploading = false;
   render();
 }
-
 function vatOnPreVatEdit(idx, rawVal) {
   const item = STATE.vat.uploadQueue[idx];
   if (!item) return;
@@ -10909,6 +10971,8 @@ function renderVatTab() {
       <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Auto-classifies Submitted vs. Received · Enforces 14%-only rule · Dual-syncs to Google Sheets</div>
       <input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleVatFileUpload(this)" ${v.uploading ? 'disabled' : ''} />
     </label>
+
+    ${v.lastError ? `<div class="card border-red" style="margin-bottom:12px;padding:10px 14px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="color:var(--red);font-weight:600;">⚠️ ${esc(v.lastError)}</span><button class="btn-sm" onclick="STATE.vat.lastError='';render();">Dismiss</button></div>` : ''}
 
     ${queueHtml}
 
