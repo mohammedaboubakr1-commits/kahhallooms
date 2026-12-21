@@ -1,6 +1,6 @@
-const CACHE_NAME = 'kl-command-center-v4.5';
-const CDN_CACHE_NAME = 'kl-command-center-cdn-v4.5';
-const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './KL-Horizontal.png'];
+const CACHE_NAME = 'kl-command-center-v4.7.1';
+const CDN_CACHE_NAME = 'kl-command-center-cdn-v4.7.1';
+const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './KL-Monogram.png', './KL-Horizontal.png'];
 const ALLOWED_CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.sheetjs.com'];
 
 self.addEventListener('install', function(e) {
@@ -60,7 +60,28 @@ self.addEventListener('fetch', function(e) {
 
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Stale-While-Revalidate for instant app startup + background cache refresh
+  // Network-First for HTML / navigation so new GitHub Pages deployments appear on first load
+  var isHtmlNav = e.request.mode === 'navigate' || reqUrl.pathname === '/' || reqUrl.pathname.endsWith('/index.html') || reqUrl.pathname.endsWith('/');
+  if (isHtmlNav) {
+    e.respondWith(
+      fetch(e.request).then(function(res) {
+        if (res && res.ok && res.type === 'basic') {
+          var copy = res.clone();
+          caches.open(CACHE_NAME).then(function(cache) {
+            cache.put(e.request, copy).catch(function() {});
+          });
+        }
+        return res;
+      }).catch(function() {
+        return caches.match(e.request).then(function(cached) {
+          return cached || caches.match('./index.html');
+        });
+      })
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for static images and manifest
   e.respondWith(
     caches.match(e.request).then(function(cached) {
       var networkFetch = fetch(e.request).then(function(res) {
@@ -72,8 +93,6 @@ self.addEventListener('fetch', function(e) {
         }
         return res;
       }).catch(function() {
-        if (cached) return cached;
-        if (e.request.mode === 'navigate') return caches.match('./index.html');
         return cached;
       });
       return cached || networkFetch;
