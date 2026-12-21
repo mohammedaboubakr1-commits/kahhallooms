@@ -2431,14 +2431,9 @@ body {
         <span class="side-badge" id="sbadge-today" style="display:none;"></span>
       </button>
       <button class="side-nav-btn" data-tab="sales" onclick="switchTab('sales')">
-        <svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-        <span class="side-label">Sales</span>
-        <span class="side-badge" id="sbadge-sales" style="display:none;"></span>
-      </button>
-      <button class="side-nav-btn" data-tab="inventory" onclick="switchTab('inventory')">
         <svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
-        <span class="side-label">Showroom</span>
-        <span class="side-badge" id="sbadge-inventory" style="display:none;"></span>
+        <span class="side-label">Sales &amp; Showroom</span>
+        <span class="side-badge" id="sbadge-sales" style="display:none;"></span>
       </button>
       <button class="side-nav-btn" data-tab="finance" onclick="switchTab('finance')">
         <svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 12h2"/></svg>
@@ -2471,22 +2466,21 @@ body {
         <span class="dock-badge" id="badge-today" style="display:none;"></span>
       </button>
       <button class="nav-tab" data-tab="sales" onclick="switchTab('sales')">
-        <svg class="ico-svg" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-        <span>Sales</span>
+        <svg class="ico-svg" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
+        <span style="font-size:9px;line-height:1.05;white-space:normal;text-align:center;">Sales &amp;<br>Showroom</span>
         <span class="dock-badge" id="badge-sales" style="display:none;"></span>
       </button>
       <button type="button" class="dock-fab-center" title="Quick Actions & Quotes" aria-label="Quick Actions" onclick="openQuickAddSheet()">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
-      <button class="nav-tab" data-tab="inventory" onclick="switchTab('inventory')">
-        <svg class="ico-svg" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
-        <span>Showroom</span>
-        <span class="dock-badge" id="badge-inventory" style="display:none;"></span>
-      </button>
       <button class="nav-tab" data-tab="finance" onclick="switchTab('finance')">
         <svg class="ico-svg" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 12h2"/></svg>
         <span>Finance</span>
         <span class="dock-badge" id="badge-finance" style="display:none;"></span>
+      </button>
+      <button class="nav-tab" data-tab="quotes" onclick="switchTab('quotes')">
+        <svg class="ico-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <span>Quotes</span>
       </button>
     </nav>
   </div></div>
@@ -3747,6 +3741,7 @@ function pushNavHistory_(prevTab, prevSub) {
 }
 
 function switchTab(tab, skipHistory) {
+  if (tab === 'inventory') tab = 'sales';
   if (!skipHistory && tab !== STATE.activeTab) {
     pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
   }
@@ -3762,6 +3757,7 @@ function switchTab(tab, skipHistory) {
 }
 
 function setSubTab(mainTab, sub, skipHistory) {
+  if (mainTab === 'inventory') mainTab = 'sales';
   if (!skipHistory && (STATE.activeTab !== mainTab || STATE.subTab[mainTab] !== sub)) {
     pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
   }
@@ -3948,8 +3944,7 @@ function renderOrderCard(o) {
 function render() {
   const el = document.getElementById('mainContent');
   if (STATE.activeTab === 'today') el.innerHTML = renderToday();
-  else if (STATE.activeTab === 'sales') el.innerHTML = renderSales();
-  else if (STATE.activeTab === 'inventory') el.innerHTML = renderInventory();
+  else if (STATE.activeTab === 'sales' || STATE.activeTab === 'inventory') el.innerHTML = renderSales();
   else if (STATE.activeTab === 'finance') el.innerHTML = renderFinance();
   else if (STATE.activeTab === 'quotes') el.innerHTML = renderQuotes();
   applyPrivacyState();
@@ -4487,28 +4482,25 @@ function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 function setSalesOrdersFilter(f) { STATE.ordersFilter = f; render(); }
 
 function renderSales() {
-  // Map legacy subtab names seamlessly (Orders lives exclusively in Showroom -> Orders & Factory)
-  if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved' || STATE.subTab.sales === 'orders' || STATE.subTab.sales === 'samples') STATE.subTab.sales = 'trialsReserved';
-  const validSubs = ['trialsReserved', 'washing', 'tasks'];
+  // Map legacy subtab names seamlessly into unified Sales & Showroom tab
+  if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved') STATE.subTab.sales = 'trialsReserved';
+  if (STATE.subTab.sales === 'orders' || STATE.subTab.sales === 'samples') STATE.subTab.sales = 'pipeline';
+  const validSubs = ['trialsReserved', 'washing', 'tasks', 'stock', 'knotted', 'catalogs', 'newStock', 'clientPdf', 'pipeline'];
   const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : 'trialsReserved';
 
-  const allConfirmed = STATE.orders.filter(o => String(o.Category).toLowerCase().includes('order'));
-  const allSamples = STATE.orders.filter(o => !String(o.Category).toLowerCase().includes('order'));
-  const allOrdersCombined = STATE.orders || [];
   const allLegacyTrials = STATE.tasks.filter(t => String(t.Category).toLowerCase().includes('trial'));
   const allTasks = STATE.tasks.filter(t => !String(t.Category).toLowerCase().includes('trial'));
   const allWashing = STATE.washing || [];
   const allReserved = STATE.trials || [];
+  const activeOrders = STATE.orders.filter(o => getStageIndex(o.Stage) < 4);
+  const confirmedOnly = activeOrders.filter(o => getOrderFlowType(o) === 'order');
+  const samplesOnly = activeOrders.filter(o => getOrderFlowType(o) !== 'order');
 
-  const isOrderActive = o => getStageIndex(o.Stage) < 4;
   const isTaskActive = t => t.Status !== 'Done';
   const isWashActive = w => String(w.Factory_Status || '').toLowerCase() !== 'delivered';
   const isResActive = r => !['sold', 'released'].includes(String(r.Status || '').toLowerCase());
 
   const filt = (arr, fn) => STATE.showCompleted ? arr : arr.filter(fn);
-  const confirmed = filt(allConfirmed, isOrderActive);
-  const samples = filt(allSamples, isOrderActive);
-  const ordersCombined = filt(allOrdersCombined, isOrderActive);
   const legacyTrials = filt(allLegacyTrials, isTaskActive);
   const regularTasks = filt(allTasks, isTaskActive);
   const washing = filt(allWashing, isWashActive);
@@ -4519,7 +4511,6 @@ function renderSales() {
     hiddenCount = (allReserved.length - allReserved.filter(isResActive).length) + (allLegacyTrials.length - allLegacyTrials.filter(isTaskActive).length);
   } else if (sub === 'washing') hiddenCount = allWashing.length - allWashing.filter(isWashActive).length;
   else if (sub === 'tasks') hiddenCount = allTasks.length - allTasks.filter(isTaskActive).length;
-  else hiddenCount = allOrdersCombined.length - allOrdersCombined.filter(isOrderActive).length;
 
   const ctrlBar = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -4531,6 +4522,7 @@ function renderSales() {
 
   let body = '';
   let smartAddBtn = '';
+
   if (sub === 'trialsReserved') {
     smartAddBtn = `<button class="btn-sm gold" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">+ Trial / Reserve</button>`;
     const tf = STATE.trialsFilter || 'all';
@@ -4554,40 +4546,17 @@ function renderSales() {
     smartAddBtn = `<button class="btn-sm gold" onclick="openWashingModal(null)">+ Cleaning &amp; Maint.</button>`;
     const sortedWash = sortChronoTodayFirst(washing, getWashPriorityDate_);
     body = ctrlBar + renderReorderableList('sales_washing', sortedWash, renderWashingCard, 'No active washing or maintenance rugs.');
-  } else {
+  } else if (sub === 'tasks') {
     smartAddBtn = `<button class="btn-sm dark" onclick="openTaskModal(null, 'Follow-up')">+ Task</button>`;
     const sortedTasks = sortChronoTodayFirst(regularTasks, t => t.Due_Date);
     body = ctrlBar + renderReorderableList('sales_tasks', sortedTasks, renderTaskCard, 'No active tasks.');
-  }
-
-  return `
-    <div class="toolbar">
-      <div class="pills">
-        <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
-        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maintenance (${washing.length})</button>
-        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
-      </div>
-      <div class="add-group">
-        ${smartAddBtn}
-      </div>
-    </div>
-    ${body}
-  `;
-}
-
-function renderInventory() {
-  const sub = (['stock', 'knotted', 'catalogs', 'newStock', 'clientPdf', 'pipeline'].includes(STATE.subTab.inventory)) ? STATE.subTab.inventory : 'stock';
-  const activeOrders = STATE.orders.filter(o => getStageIndex(o.Stage) < 4);
-  const confirmedOnly = activeOrders.filter(o => getOrderFlowType(o) === 'order');
-  const samplesOnly = activeOrders.filter(o => getOrderFlowType(o) !== 'order');
-  const pf = STATE.pipelineFilter || 'all';
-  const basePool = pf === 'orders' ? confirmedOnly : (pf === 'samples' ? samplesOnly : activeOrders);
-  const atSameh = basePool.filter(o => getStageIndex(o.Stage) <= 1);
-  const atQalyub = basePool.filter(o => getStageIndex(o.Stage) === 2);
-  const ready = basePool.filter(o => getStageIndex(o.Stage) === 3);
-
-  let body = '';
-  if (sub === 'pipeline') {
+  } else if (sub === 'pipeline') {
+    smartAddBtn = `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Order / Sample</button>`;
+    const pf = STATE.pipelineFilter || 'all';
+    const basePool = pf === 'orders' ? confirmedOnly : (pf === 'samples' ? samplesOnly : activeOrders);
+    const atSameh = basePool.filter(o => getStageIndex(o.Stage) <= 1);
+    const atQalyub = basePool.filter(o => getStageIndex(o.Stage) === 2);
+    const ready = basePool.filter(o => getStageIndex(o.Stage) === 3);
     const showSameh = ['all', 'orders', 'samples', 'sameh'].includes(pf);
     const showQalyub = ['all', 'orders', 'samples', 'qalyub'].includes(pf);
     const showReady = ['all', 'orders', 'samples', 'ready'].includes(pf);
@@ -4647,14 +4616,13 @@ function renderInventory() {
     `;
   }
 
-  const isResActiveInv = r => !['sold', 'released'].includes(String(r.Status || '').toLowerCase());
-  const activeResAll = (STATE.trials || []).filter(isResActiveInv);
+  const activeResAll = (STATE.trials || []).filter(isResActive);
   const invTrialCount = activeResAll.filter(r => /trial|client/i.test(String(r.Category || ''))).length + (STATE.tasks || []).filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')).length;
   const invReservedCount = activeResAll.filter(r => !/trial|client/i.test(String(r.Category || ''))).length;
   const invKnottedCount = (STATE.knottedStock && STATE.knottedStock.summary && Number(STATE.knottedStock.summary.availableCount) > 0) ? Number(STATE.knottedStock.summary.availableCount) : null;
   const invCard1Label = invKnottedCount !== null ? 'In Gallery' : 'Pipeline';
   const invCard1Val = invKnottedCount !== null ? invKnottedCount : activeOrders.length;
-  const invCard1Click = invKnottedCount !== null ? "setSubTab('inventory','knotted')" : "setSubTab('inventory','pipeline')";
+  const invCard1Click = invKnottedCount !== null ? "setSubTab('sales','knotted')" : "setSubTab('sales','pipeline')";
 
   return `
     <div class="kl-mini-kpi-3">
@@ -4673,15 +4641,18 @@ function renderInventory() {
     </div>
     <div class="toolbar">
       <div class="pills">
-        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('inventory','stock')">Stock Checker</button>
-        <button class="pill ${sub==='knotted'?'active':''}" onclick="setSubTab('inventory','knotted')">Knotted Stock</button>
-        <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('inventory','catalogs')">Catalog PDFs</button>
-        <button class="pill ${sub==='newStock'?'active':''}" onclick="setSubTab('inventory','newStock')">+ New Stock</button>
-        <button class="pill ${sub==='clientPdf'?'active':''}" onclick="setSubTab('inventory','clientPdf')">Client PDF</button>
-        <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('inventory','pipeline')">Factory Pipeline (${activeOrders.length})</button>
+        <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
+        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maint. (${washing.length})</button>
+        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
+        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('sales','stock')">Stock Checker</button>
+        <button class="pill ${sub==='knotted'?'active':''}" onclick="setSubTab('sales','knotted')">Knotted Stock</button>
+        <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('sales','catalogs')">Catalog PDFs</button>
+        <button class="pill ${sub==='newStock'?'active':''}" onclick="setSubTab('sales','newStock')">+ New Stock</button>
+        <button class="pill ${sub==='clientPdf'?'active':''}" onclick="setSubTab('sales','clientPdf')">Client PDF</button>
+        <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('sales','pipeline')">Factory Pipeline (${activeOrders.length})</button>
       </div>
       <div class="add-group">
-        ${sub === 'pipeline' ? `<button class="btn-sm gold" onclick="openOrderModal(null)">+ Order / Sample</button>` : ''}
+        ${smartAddBtn}
       </div>
     </div>
     ${body}
@@ -7361,17 +7332,15 @@ function updateDockBadges() {
   }).length;
   setB('badge-today', dueTasks + washDue);
 
-  // Sales badge: overdue reservations (>7 days) or overdue Home Trials
+  // Sales & Showroom combined badge: overdue reservations/trials + overdue Sameh items
   const overdueTrials = (STATE.trials || []).filter(r => {
     if (['sold', 'released'].includes(String(r.Status || '').toLowerCase())) return false;
     const d = r.Date ? daysBetween(String(r.Date).slice(0,10), today) : Number(r.Days_Active || 0);
     return d !== null && d >= 7;
   }).length;
-  setB('badge-sales', overdueTrials);
-
-  // Showroom badge: overdue Sameh items (excluding CL) — unified with Today KPI
   const overdueSameh = (STATE.orders || []).filter(isOrderOverdueSameh).length;
-  setB('badge-inventory', overdueSameh);
+  const salesShowroomAlerts = overdueTrials + overdueSameh;
+  setB('badge-sales', salesShowroomAlerts);
 
   // Finance badge: Ready Now / overdue receivables
   const readyRec = (STATE.receivables || []).filter(r =>
@@ -7379,14 +7348,13 @@ function updateDockBadges() {
   ).length;
   setB('badge-finance', readyRec);
   setB('sbadge-today', dueTasks + washDue);
-  setB('sbadge-sales', overdueTrials);
-  setB('sbadge-inventory', overdueSameh);
+  setB('sbadge-sales', salesShowroomAlerts);
   setB('sbadge-finance', readyRec);
 }
 
 function jumpToStockChecker() {
-  STATE.subTab.inventory = 'stock';
-  switchTab('inventory');
+  STATE.subTab.sales = 'stock';
+  switchTab('sales');
   setTimeout(() => {
     const inp = document.getElementById('scSkuInput');
     if (inp) inp.focus();
@@ -7401,8 +7369,8 @@ function jumpToQuickQuote() {
 function quickCheckSkuFromSearch(skuText) {
   clearCrmSearch();
   STATE.stockChecker.query = String(skuText || '').trim();
-  STATE.subTab.inventory = 'stock';
-  switchTab('inventory');
+  STATE.subTab.sales = 'stock';
+  switchTab('sales');
   setTimeout(() => { runStockCheck(); }, 50);
 }
 
