@@ -778,7 +778,6 @@
     body.hide-money .money-blur {
       filter: blur(7px) !important;
       user-select: none !important;
-      pointer-events: none;
       transition: filter .18s ease;
     }
     .icon-btn.active-toggle {
@@ -5527,6 +5526,28 @@ function getCatalogPdfs() {
 const EYE_OPEN_SVG = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
 const EYE_OFF_SVG  = '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>';
 
+let _privacyObserver = null;
+let _privacyRaf = null;
+
+function _ensurePrivacyObserver() {
+  if (_privacyObserver || typeof MutationObserver === 'undefined') return;
+  const targets = [
+    document.getElementById('mainContent'),
+    document.getElementById('modalBody'),
+    document.getElementById('searchOverlay')
+  ].filter(Boolean);
+  if (!targets.length) return;
+  _privacyObserver = new MutationObserver(() => {
+    if (!document.body.classList.contains('hide-money')) return;
+    if (_privacyRaf) return;
+    _privacyRaf = requestAnimationFrame(() => {
+      _privacyRaf = null;
+      tagMoneyNodes();
+    });
+  });
+  targets.forEach(t => _privacyObserver.observe(t, { childList: true, subtree: true, characterData: true }));
+}
+
 function applyPrivacyState() {
   const hidden = localStorage.getItem('kl_hide_money') === '1';
   document.body.classList.toggle('hide-money', hidden);
@@ -5534,6 +5555,7 @@ function applyPrivacyState() {
   const ico = document.getElementById('eyeIcon');
   if (btn) btn.classList.toggle('active-toggle', hidden);
   if (ico) ico.innerHTML = hidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+  _ensurePrivacyObserver();
   if (hidden) tagMoneyNodes();
 }
 
@@ -5541,18 +5563,67 @@ function togglePrivacy() {
   const next = localStorage.getItem('kl_hide_money') === '1' ? '0' : '1';
   localStorage.setItem('kl_hide_money', next);
   applyPrivacyState();
-  if (next === '0') render();
+  if (next === '0') {
+    document.querySelectorAll('.money-blur[data-auto-blur="1"]').forEach(el => {
+      el.classList.remove('money-blur');
+      el.removeAttribute('data-auto-blur');
+    });
+  }
   toast(next === '1' ? 'Numbers hidden' : 'Numbers visible');
 }
 
+function _isMoneyText(t, tagName) {
+  if (!t || !/\d/.test(t)) return false;
+  // 1. Currency codes/symbols with a number (EGP, USD, EUR, GBP, $, €, £)
+  if (/(?:\b(?:EGP|USD|EUR|GBP|L\.E\.)\b.*?\d|\d.*?\b(?:EGP|USD|EUR|GBP|L\.E\.)\b|[$€£]\s*\d)/i.test(t)) return true;
+  // 2. Any comma-formatted number with 0, 1, or 2 decimals (e.g. 23,832 / 14,264.3 / 231,338.12)
+  if (/(^|[^A-Za-z0-9])\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?(?!\d)/.test(t)) return true;
+  // 3. Compact money abbreviations (e.g. 1.79M, 286.4K, 742.2K)
+  if (/(^|[^A-Za-z0-9])[+-]?\d+(?:\.\d+)?[KM]\b/.test(t)) return true;
+  // 4. Financial label directly followed by a number (even small amounts without commas)
+  if (/\b(?:Rem|Paid|Total|Balance|Net(?:\s+VAT)?|VAT|Price|Amount|Cash|Cost|Subtotal|Discount|Opening|Closing|Due|Inflow|Outflow)\s*:?\s*[+-]?\d[\d,]*(?:\.\d{1,2})?/i.test(t)) return true;
+  // 5. Signed pure amounts (e.g. +500, -250.5)
+  if (/^[+-]\s*\d[\d,]*(?:\.\d{1,2})?$/.test(t)) return true;
+  // 6. Pure numeric table cell (decimal or >= 3 digits, excluding 4-digit years 2020-2035)
+  if (tagName === 'TD' && /^[+-]?\d+(?:\.\d{1,2})?$/.test(t) && !/^20[2-3]\d$/.test(t)) {
+    if (t.includes('.') || t.replace(/[^\d]/g, '').length >= 3) return true;
+  }
+  return false;
+}
+
 function tagMoneyNodes() {
-  const roots = [document.getElementById('mainContent'), document.getElementById('modalBody')].filter(Boolean);
+  const roots = [
+    document.getElementById('mainContent'),
+    document.getElementById('modalBody'),
+    document.getElementById('searchOverlay')
+  ].filter(Boolean);
+  const inlineTags = new Set(['SPAN', 'SMALL', 'B', 'STRONG', 'EM', 'SUB', 'SUP']);
   roots.forEach(root => {
-    root.querySelectorAll('.badge, strong, .meta-row span, .eta-box span, .card-sub, .kpi-val').forEach(el => {
-      if (el.children.length > 0) return;
-      const t = el.textContent || '';
-      if (/\bEGP\b|\d{1,3}(?:,\d{3})+\.\d{2}/.test(t)) {
+    root.querySelectorAll('div, span, strong, b, td, th, p, small, em, li').forEach(el => {
+      if (el.classList.contains('money-blur') || el.classList.contains('kpi-val')) return;
+      if (el.closest('.money-blur, .kpi-val, button, select, option')) return;
+      const children = el.children;
+      if (children.length > 0) {
+        // Allow simple inline wrappers (e.g. "668,659.4 <span>EGP</span>") only if they have direct numeric text
+        let allInline = true;
+        for (let i = 0; i < children.length; i++) {
+          if (!inlineTags.has(children[i].tagName)) { allInline = false; break; }
+        }
+        if (!allInline) return;
+        let hasDirectDigit = false;
+        for (let i = 0; i < el.childNodes.length; i++) {
+          if (el.childNodes[i].nodeType === 3 && /\d/.test(el.childNodes[i].nodeValue || '')) {
+            hasDirectDigit = true;
+            break;
+          }
+        }
+        if (!hasDirectDigit) return;
+      }
+      const t = (el.textContent || '').trim();
+      if (!t || t.length > 140) return;
+      if (_isMoneyText(t, el.tagName)) {
         el.classList.add('money-blur');
+        el.setAttribute('data-auto-blur', '1');
       }
     });
   });
@@ -5737,6 +5808,7 @@ function openModal(title, html) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
   mb.style.display = 'flex';
+  if (document.body.classList.contains('hide-money')) tagMoneyNodes();
   document.documentElement.classList.add('modal-open');
   document.body.classList.add('modal-open');
   if (!wasOpen) {
