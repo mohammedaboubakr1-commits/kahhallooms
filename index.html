@@ -2413,7 +2413,7 @@ body {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.3</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.7.4</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -3166,9 +3166,9 @@ function applyData(data, skipCacheSave) {
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.3' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion !== 'v4.7.4' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.3) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.4) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -9229,6 +9229,77 @@ function _getHkLedgerRowsFiltered_(d, monthFilter) {
   return rows;
 }
 
+function _isHkUberRow_(r) {
+  if (!r) return false;
+  if (String(r.group || '').toLowerCase() === 'uber') return true;
+  const joined = `${r.category || ''} ${r.title || ''} ${r.description || ''}`;
+  return /\buber\b|أوبر|اوبر/i.test(joined);
+}
+
+function _computeHkTwoBuckets_(d, monthFilter) {
+  const mf = monthFilter || 'ALL';
+  const months = (d && Array.isArray(d.months) && d.months.length)
+    ? d.months
+    : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'];
+  const makeB = () => {
+    const byMonth = {};
+    months.forEach(m => { byMonth[m] = { month: m, inRows: [], outRows: [], inTotal: 0, outTotal: 0, net: 0 }; });
+    return { byMonth, totals: { inTotal: 0, outTotal: 0, net: 0, inCount: 0, outCount: 0 } };
+  };
+  const uber = makeB();
+  const otherPayments = makeB();
+  const pushTo = (b, mKey, dir, rowObj) => {
+    const k = b.byMonth[mKey] ? mKey : (b.byMonth['Other'] ? 'Other' : months[0]);
+    const amt = Math.round(Number(rowObj.amount || 0) * 100) / 100;
+    if (amt === 0) return;
+    const mObj = b.byMonth[k];
+    if (dir === 'in') {
+      mObj.inRows.push(rowObj);
+      mObj.inTotal = Math.round((mObj.inTotal + amt) * 100) / 100;
+      b.totals.inTotal = Math.round((b.totals.inTotal + amt) * 100) / 100;
+      b.totals.inCount++;
+    } else {
+      mObj.outRows.push(rowObj);
+      mObj.outTotal = Math.round((mObj.outTotal + amt) * 100) / 100;
+      b.totals.outTotal = Math.round((b.totals.outTotal + amt) * 100) / 100;
+      b.totals.outCount++;
+    }
+    mObj.net = Math.round((mObj.inTotal - mObj.outTotal) * 100) / 100;
+    b.totals.net = Math.round((b.totals.inTotal - b.totals.outTotal) * 100) / 100;
+  };
+  const rows = _getHkLedgerRowsFiltered_(d, mf);
+  rows.forEach(r => {
+    const mKey = r.month || 'Other';
+    const inV = Math.round(Number(r.inAmt || 0) * 100) / 100;
+    const outV = Math.round(Number(r.outAmt || 0) * 100) / 100;
+    const base = {
+      date: r.date || '',
+      title: r.title || r.description || 'HK Entry',
+      description: r.description || r.title || 'HK Entry',
+      category: r.category || '',
+      method: r.method || 'HK',
+      source: r.source || '11_HK_Account'
+    };
+    // 2-Bucket HK Rule: ALL Cash In is deducted from All Other HK Payments (never Uber)
+    if (inV !== 0) {
+      pushTo(otherPayments, mKey, 'in', Object.assign({}, base, { amount: inV }));
+    }
+    // Cash Out splits into Uber vs All Other HK Payments
+    if (outV !== 0) {
+      const target = _isHkUberRow_(r) ? uber : otherPayments;
+      pushTo(target, mKey, 'out', Object.assign({}, base, { amount: outV }));
+    }
+  });
+  const combinedIn = Math.round((uber.totals.inTotal + otherPayments.totals.inTotal) * 100) / 100;
+  const combinedOut = Math.round((uber.totals.outTotal + otherPayments.totals.outTotal) * 100) / 100;
+  const combinedNet = Math.round((combinedIn - combinedOut) * 100) / 100;
+  return {
+    uber,
+    otherPayments,
+    combined: { inTotal: combinedIn, outTotal: combinedOut, net: combinedNet }
+  };
+}
+
 function _getBucketLedgerRowsFiltered_(bucket, monthFilter) {
   if (bucket && Array.isArray(bucket.rawRows) && bucket.rawRows.length) {
     if (monthFilter === 'ALL') return bucket.rawRows;
@@ -9508,24 +9579,27 @@ function renderCashFlowTab() {
       rowCount: 0
     };
     const hkRows = _getHkLedgerRowsFiltered_(d, mf);
-    const gt = d.hk.grandTotals || {
-      inTotal: hkSum.totalIn, outTotal: hkSum.totalOut, net: hkSum.closingBalance
-    };
+    const hk2 = _computeHkTwoBuckets_(d, mf);
+    const ubT = hk2.uber.totals;
+    const otT = hk2.otherPayments.totals;
+    const gt = mf === 'ALL'
+      ? (d.hk.grandTotals || { inTotal: hkSum.totalIn, outTotal: hkSum.totalOut, net: hkSum.closingBalance })
+      : hk2.combined;
     const reconHint = hkSum.hasReconciliationMismatch
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.3)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.4)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
       <div class="card dark-hero border-gold" style="margin-top:8px;margin-bottom:22px;padding:16px 18px;border-width:2px;">
-        <div style="font-size:11.5px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">COMBINED GRAND TOTAL — HEND KAHHAL (HK) · ${esc(d.hk.source || '11_HK_Account')} (${esc(d.year || STATE.activeYear)})</div>
-        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">Opening: ${fmtMoney(hkSum.openingBalance)} EGP · Group 1 (Bank Deposit + Kai) + Group 2 (Uber)${(d.hk.other && (d.hk.other.totals.inCount > 0 || d.hk.other.totals.outCount > 0)) ? ' + Other' : ''}</div>
+        <div style="font-size:11.5px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">COMBINED GRAND TOTAL — HEND KAHHAL (HK) · ${esc(d.hk.source || '11_HK_Account')} (${esc(mf === 'ALL' ? (d.year || STATE.activeYear) : (mf + ' ' + (d.year || STATE.activeYear)))})</div>
+        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${mf === 'ALL' ? ('Opening: ' + fmtMoney(hkSum.openingBalance) + ' EGP · ') : ''}Uber (${fmtMoney(ubT.net)}) + All Other Payments (${fmtMoney(otT.net)} — Net of Cash In)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(180,144,104,0.28);">
           <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined In</div><div style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(gt.inTotal)}</div></div>
           <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined Out</div><div style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(gt.outTotal)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Closing Balance</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(hkSum.closingBalance)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
         </div>
       </div>`;
 
@@ -9544,23 +9618,32 @@ function renderCashFlowTab() {
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
           <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Opening Balance</div><div style="font-size:16px;font-weight:800;color:#fff;">${fmtMoney(hkSum.openingBalance)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total In (+)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(hkSum.totalIn)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(hkSum.totalOut)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Closing Balance</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(hkSum.closingBalance)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total In (+)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(mf === 'ALL' ? hkSum.totalIn : hk2.combined.inTotal)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(mf === 'ALL' ? hkSum.totalOut : hk2.combined.outTotal)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(180,144,104,0.28);">
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">1. Uber (Standalone)</div>
+            <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:3px;">${fmtMoney(ubT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: +0 · Out: −${fmtMoney(ubT.outTotal)}</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">2. All Other HK Payments (Net of Cash In)</div>
+            <div style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(otT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: <span style="color:#4ade80;">+${fmtMoney(otT.inTotal)}</span> · Out: <span style="color:#f87171;">−${fmtMoney(otT.outTotal)}</span></div>
+          </div>
         </div>
       </div>
       <div class="filter-chips" style="margin-bottom:10px;">
         <button class="f-chip ${hkMode==='ledger'?'active':''}" onclick="setCashFlowHkView('ledger')">Full Ledger — 11_HK_Account (${hkRows.length})</button>
-        <button class="f-chip ${hkMode==='grouped'?'active':''}" onclick="setCashFlowHkView('grouped')">Grouped (Bank &amp; Kai / Uber)</button>
+        <button class="f-chip ${hkMode==='grouped'?'active':''}" onclick="setCashFlowHkView('grouped')">Grouped (Uber / Other Payments)</button>
       </div>
       ${hkMode === 'ledger'
         ? _renderFullLedgerTableHtml_(hkRows, 'No entries found in 11_HK_Account for this filter.', true)
         : (
-            _renderCashFlowBucketHtml('Hend Kahhal (HK) — Section 1: Bank Deposit + Kai Insurance + Kai Commission', 'From 11_HK_Account', d.hk.bankKai, months, mf) +
-            _renderCashFlowBucketHtml('Hend Kahhal (HK) — Section 2: Uber', 'From 11_HK_Account', d.hk.uber, months, mf) +
-            ((d.hk.other && (d.hk.other.totals.inCount > 0 || d.hk.other.totals.outCount > 0))
-              ? _renderCashFlowBucketHtml('Hend Kahhal (HK) — Section 3: Other Entries', 'Other entries inside 11_HK_Account', d.hk.other, months, mf)
-              : '') +
+            _renderCashFlowBucketHtml('Hend Kahhal (HK) — Section 1: Uber', 'Standalone Uber payments from 11_HK_Account', hk2.uber, months, mf) +
+            _renderCashFlowBucketHtml('Hend Kahhal (HK) — Section 2: All Other HK Payments', 'Bank Deposit + Kai + Other (all Cash In deducted here)', hk2.otherPayments, months, mf) +
             combinedHkFooter
           )
       }`;
@@ -9711,19 +9794,20 @@ async function exportCashFlowPdf(section) {
       inPos: r.inAmt > 0,
       outPos: r.outAmt > 0
     }));
-    if (mf === 'ALL') {
-      const bk = (hk.bankKai && hk.bankKai.totals) || { inTotal: 0, outTotal: 0, net: 0 };
-      const ub = (hk.uber && hk.uber.totals) || { inTotal: 0, outTotal: 0, net: 0 };
-      const ot = (hk.other && hk.other.totals) || { inTotal: 0, outTotal: 0, net: 0 };
-      extraSummaryRows = [
-        { label: 'Section 1: Bank Deposit + Kai Insurance + Kai Commission', inV: bk.inTotal, outV: bk.outTotal, netV: bk.net },
-        { label: 'Section 2: Uber', inV: ub.inTotal, outV: ub.outTotal, netV: ub.net }
-      ];
-      if (ot.inTotal > 0 || ot.outTotal > 0) extraSummaryRows.push({ label: 'Section 3: Other HK Entries', inV: ot.inTotal, outV: ot.outTotal, netV: ot.net });
-      extraSummaryRows.push({ label: 'COMBINED CLOSING BALANCE (11_HK_Account)', inV: hkSum.totalIn, outV: hkSum.totalOut, netV: hkSum.closingBalance, grand: true });
-    } else {
-      extraSummaryRows = [{ label: `${mf} ${year} Subtotal`, inV: fIn, outV: fOut, netV: fIn - fOut, grand: true }];
-    }
+    const hk2Pdf = _computeHkTwoBuckets_(d, mf);
+    const ubPdf = hk2Pdf.uber.totals;
+    const otPdf = hk2Pdf.otherPayments.totals;
+    extraSummaryRows = [
+      { label: 'Uber', inV: ubPdf.inTotal, outV: ubPdf.outTotal, netV: ubPdf.net },
+      { label: 'All Other HK Payments (Bank Deposit + Kai + Other — Net of Cash In)', inV: otPdf.inTotal, outV: otPdf.outTotal, netV: otPdf.net },
+      {
+        label: mf === 'ALL' ? 'COMBINED CLOSING BALANCE (11_HK_Account)' : `${mf} ${year} COMBINED TOTAL (11_HK_Account)`,
+        inV: mf === 'ALL' ? hkSum.totalIn : hk2Pdf.combined.inTotal,
+        outV: mf === 'ALL' ? hkSum.totalOut : hk2Pdf.combined.outTotal,
+        netV: mf === 'ALL' ? hkSum.closingBalance : hk2Pdf.combined.net,
+        grand: true
+      }
+    ];
   } else {
     const isMk = sec === 'mk';
     const bucket = isMk ? d.mk : d.cib;
@@ -10188,27 +10272,25 @@ function exportCashFlowExcel(scope) {
   const buildHkSummarySheet = () => {
     const hk = d.hk || {};
     const hkSum = hk.summary || { openingBalance: 0, totalIn: 0, totalOut: 0, closingBalance: 0 };
-    const bkIn = Number((hk.bankKai && hk.bankKai.totals && hk.bankKai.totals.inTotal) || 0);
-    const bkOut = Number((hk.bankKai && hk.bankKai.totals && hk.bankKai.totals.outTotal) || 0);
-    const ubIn = Number((hk.uber && hk.uber.totals && hk.uber.totals.inTotal) || 0);
-    const ubOut = Number((hk.uber && hk.uber.totals && hk.uber.totals.outTotal) || 0);
-    const otIn = Number((hk.other && hk.other.totals && hk.other.totals.inTotal) || 0);
-    const otOut = Number((hk.other && hk.other.totals && hk.other.totals.outTotal) || 0);
-    const totIn = Math.round((bkIn + ubIn + otIn) * 100) / 100;
-    const totOut = Math.round((bkOut + ubOut + otOut) * 100) / 100;
+    const hk2All = _computeHkTwoBuckets_(d, 'ALL');
+    const ubIn = Number(hk2All.uber.totals.inTotal || 0);
+    const ubOut = Number(hk2All.uber.totals.outTotal || 0);
+    const otIn = Number(hk2All.otherPayments.totals.inTotal || 0);
+    const otOut = Number(hk2All.otherPayments.totals.outTotal || 0);
+    const totIn = Math.round((ubIn + otIn) * 100) / 100;
+    const totOut = Math.round((ubOut + otOut) * 100) / 100;
     const closeV = Math.round((Number(hkSum.openingBalance || 0) + totIn - totOut) * 100) / 100;
     return {
       name: 'HK Combined Summary',
       title: `KAHHAL LOOMS — Hend Kahhal (HK) Combined Summary (${d.year})`,
-      subtitle: `From 11_HK_Account · Opening + Bank & Kai + Uber + Other · Live Formulas · Generated ${STATE.today}`,
+      subtitle: `From 11_HK_Account · Uber + All Other HK Payments (Cash In deducted from non-Uber) · Live Formulas · Generated ${STATE.today}`,
       headers: ['Section', 'Total In (EGP)', 'Total Out (EGP)', 'Net / Balance (EGP)'],
-      colWidths: [48, 18, 18, 20],
+      colWidths: [54, 18, 18, 20],
       rows: [
         { cells: ['Opening Balance', 0, 0, Number(hkSum.openingBalance || 0)], style: 'sub' },
-        { cells: ['Section 1: Bank Deposit + Kai Insurance + Kai Commission', bkIn, bkOut, { f: 'B5-C5', v: Math.round((bkIn - bkOut) * 100) / 100 }] },
-        { cells: ['Section 2: Uber', ubIn, ubOut, { f: 'B6-C6', v: Math.round((ubIn - ubOut) * 100) / 100 }] },
-        { cells: ['Section 3: Other HK Entries', otIn, otOut, { f: 'B7-C7', v: Math.round((otIn - otOut) * 100) / 100 }] },
-        { cells: ['COMBINED CLOSING BALANCE (11_HK_Account)', { f: 'SUM(B5:B7)', v: totIn }, { f: 'SUM(C5:C7)', v: totOut }, { f: 'D4+B8-C8', v: closeV }], style: 'grand' }
+        { cells: ['Uber', ubIn, ubOut, { f: 'B5-C5', v: Math.round((ubIn - ubOut) * 100) / 100 }] },
+        { cells: ['All Other HK Payments (Bank Deposit + Kai + Other — Net of Cash In)', otIn, otOut, { f: 'B6-C6', v: Math.round((otIn - otOut) * 100) / 100 }] },
+        { cells: ['COMBINED CLOSING BALANCE (11_HK_Account)', { f: 'SUM(B5:B6)', v: totIn }, { f: 'SUM(C5:C6)', v: totOut }, { f: 'D4+B7-C7', v: closeV }], style: 'grand' }
       ]
     };
   };
@@ -10247,7 +10329,8 @@ function exportCashFlowExcel(scope) {
   const sheets = [];
   let fname = `KAHHAL_LOOMS_CashFlow_MK_HK_CIB_${d.year}.xlsx`;
   if (sc === 'hk') {
-    sheets.push(buildHkLedgerSheet(), buildMonthlySheet('HK Bank & Kai', 'HK — Bank Deposit + Kai Insurance + Kai Commission', d.hk.bankKai), buildMonthlySheet('HK Uber', 'HK — Uber', d.hk.uber), buildHkSummarySheet());
+    const hk2Xlsx = _computeHkTwoBuckets_(d, 'ALL');
+    sheets.push(buildHkLedgerSheet(), buildMonthlySheet('HK Uber', 'HK — Uber', hk2Xlsx.uber), buildMonthlySheet('HK Other Payments', 'HK — All Other Payments (Net of Cash In)', hk2Xlsx.otherPayments), buildHkSummarySheet());
     fname = `KAHHAL_LOOMS_HK_11_HK_Account_${d.year}.xlsx`;
   } else if (sc === 'mk') {
     sheets.push(buildMonthlySheet('MK Monthly In-Out', 'Mohamed El Kahhal (MK)', d.mk), buildMkLedgerSheet());
