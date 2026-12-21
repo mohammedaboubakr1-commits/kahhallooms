@@ -2413,7 +2413,7 @@ body {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.5</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.7.6</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -3166,9 +3166,9 @@ function applyData(data, skipCacheSave) {
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.5' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion !== 'v4.7.6' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.5) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.6) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -6988,24 +6988,22 @@ async function qtLookupStockSkus() {
 
 function _prepareLandscapeRugPhotoDataUrl_(src) {
   return new Promise(resolve => {
-    if (!src || typeof src !== 'string') return resolve('');
+    if (!src || typeof src !== 'string') return resolve(null);
     const img = new Image();
     if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
     img.onload = function() {
       try {
         const natW = img.naturalWidth || img.width || 0;
         const natH = img.naturalHeight || img.height || 0;
-        if (!natW || !natH) return resolve(src.startsWith('data:') ? src : '');
+        if (!natW || !natH) return resolve(null);
+        // Option A (v4.7.6): Always re-draw onto canvas to bake EXIF orientation cleanly (zero EXIF mismatch in Excel),
+        // NEVER crop a single pixel, and physically rotate portrait rugs (natH > natW) 90 deg CW into landscape pixels.
         const isPortrait = natH > natW;
-        // If already landscape/square and already a data URL, keep exact pixels untouched
-        if (!isPortrait && src.startsWith('data:')) return resolve(src);
         const maxDim = 1200;
         const scale = Math.min(1, maxDim / Math.max(natW, natH));
         const outW = Math.max(1, Math.round(natW * scale));
         const outH = Math.max(1, Math.round(natH * scale));
         const canvas = document.createElement('canvas');
-        // Option A (v4.7.5): Physically rotate portrait rug photos 90 deg CW into landscape pixels
-        // so Excel, Google Sheets, and PDF preserve exact aspect ratio with maximum left-to-right fit.
         canvas.width = isPortrait ? outH : outW;
         canvas.height = isPortrait ? outW : outH;
         const ctx = canvas.getContext('2d');
@@ -7018,13 +7016,17 @@ function _prepareLandscapeRugPhotoDataUrl_(src) {
         } else {
           ctx.drawImage(img, 0, 0, outW, outH);
         }
-        resolve(canvas.toDataURL('image/jpeg', 0.92));
+        resolve({
+          dataUrl: canvas.toDataURL('image/jpeg', 0.90),
+          width: canvas.width,
+          height: canvas.height
+        });
       } catch (e) {
-        resolve(src.startsWith('data:') ? src : '');
+        resolve(null);
       }
     };
     img.onerror = function() {
-      resolve(src.startsWith('data:') ? src : '');
+      resolve(null);
     };
     img.src = src;
   });
@@ -7035,16 +7037,52 @@ async function qtCreateStockExcel() {
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
   if (!q.items.some(x => String(x.sku || '').trim())) { toast('Add at least one SKU'); return; }
   const qReqId = 'QST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
-  q.statusMsg = 'Preparing exact-proportion rug photos & saving Excel to Google Drive...';
+  q.statusMsg = 'Preparing horizontal exact-proportion rug photos & saving Excel to Google Drive...';
   q.result = null;
   render();
   try {
+    // 1. If any SKU has no local data: photo and no photoFileId yet (e.g. typed directly without Lookup), resolve photoFileId/dataUrl first
+    const needSkuLookup = q.items
+      .filter(it => String(it.sku || '').trim() && !(it.photoDataUrl && it.photoDataUrl.startsWith('data:')) && !(it.photoUrl && it.photoUrl.startsWith('data:')) && !it.photoFileId)
+      .map(it => String(it.sku).trim());
+    const skuPhotoMap = {};
+    if (needSkuLookup.length) {
+      try {
+        const lRes = await apiPost({ action: 'lookupStockSkus', skus: needSkuLookup });
+        (lRes && lRes.items || []).forEach(m => {
+          if (m && m.sku) skuPhotoMap[String(m.sku).trim().toUpperCase()] = m;
+        });
+      } catch (e) {}
+    }
+
+    // 2. Ensure EVERY item's rug photo is loaded as a local data: URI, EXIF-normalized, and physically rotated to horizontal if portrait
     const itemsPayload = await Promise.all(q.items.map(async it => {
       const clone = Object.assign({}, it);
-      const photoSrc = it.photoDataUrl || it.photoUrl || '';
-      if (photoSrc) {
-        const prepared = await _prepareLandscapeRugPhotoDataUrl_(photoSrc);
-        if (prepared) clone.photoDataUrl = prepared;
+      const skuKey = String(it.sku || '').trim().toUpperCase();
+      const matched = skuPhotoMap[skuKey] || null;
+      if (!clone.photoFileId && matched && matched.photoFileId) clone.photoFileId = matched.photoFileId;
+
+      let rawDataUrl = '';
+      if (it.photoDataUrl && String(it.photoDataUrl).startsWith('data:')) {
+        rawDataUrl = it.photoDataUrl;
+      } else if (it.photoUrl && String(it.photoUrl).startsWith('data:')) {
+        rawDataUrl = it.photoUrl;
+      } else if (matched && matched.photoUrl && String(matched.photoUrl).startsWith('data:')) {
+        rawDataUrl = matched.photoUrl;
+      } else if (clone.photoFileId) {
+        try {
+          const r = await apiPost({ action: 'getFullRugPhoto', fileId: clone.photoFileId });
+          if (r && r.dataUrl && String(r.dataUrl).startsWith('data:')) rawDataUrl = r.dataUrl;
+        } catch (e) {}
+      }
+
+      if (rawDataUrl) {
+        const prepared = await _prepareLandscapeRugPhotoDataUrl_(rawDataUrl);
+        if (prepared && prepared.dataUrl) {
+          clone.photoDataUrl = prepared.dataUrl;
+          clone.photoWidth = prepared.width;
+          clone.photoHeight = prepared.height;
+        }
       }
       return clone;
     }));
@@ -9642,7 +9680,7 @@ function renderCashFlowTab() {
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.5)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.6)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
