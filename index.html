@@ -2413,7 +2413,7 @@ body {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.4</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.7.5</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -3166,9 +3166,9 @@ function applyData(data, skipCacheSave) {
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.4' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion !== 'v4.7.5' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.4) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.5) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -6986,15 +6986,68 @@ async function qtLookupStockSkus() {
   render();
 }
 
+function _prepareLandscapeRugPhotoDataUrl_(src) {
+  return new Promise(resolve => {
+    if (!src || typeof src !== 'string') return resolve('');
+    const img = new Image();
+    if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      try {
+        const natW = img.naturalWidth || img.width || 0;
+        const natH = img.naturalHeight || img.height || 0;
+        if (!natW || !natH) return resolve(src.startsWith('data:') ? src : '');
+        const isPortrait = natH > natW;
+        // If already landscape/square and already a data URL, keep exact pixels untouched
+        if (!isPortrait && src.startsWith('data:')) return resolve(src);
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(natW, natH));
+        const outW = Math.max(1, Math.round(natW * scale));
+        const outH = Math.max(1, Math.round(natH * scale));
+        const canvas = document.createElement('canvas');
+        // Option A (v4.7.5): Physically rotate portrait rug photos 90 deg CW into landscape pixels
+        // so Excel, Google Sheets, and PDF preserve exact aspect ratio with maximum left-to-right fit.
+        canvas.width = isPortrait ? outH : outW;
+        canvas.height = isPortrait ? outW : outH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (isPortrait) {
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -outW / 2, -outH / 2, outW, outH);
+        } else {
+          ctx.drawImage(img, 0, 0, outW, outH);
+        }
+        resolve(canvas.toDataURL('image/jpeg', 0.92));
+      } catch (e) {
+        resolve(src.startsWith('data:') ? src : '');
+      }
+    };
+    img.onerror = function() {
+      resolve(src.startsWith('data:') ? src : '');
+    };
+    img.src = src;
+  });
+}
+
 async function qtCreateStockExcel() {
   const q = STATE.quoteStock;
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
   if (!q.items.some(x => String(x.sku || '').trim())) { toast('Add at least one SKU'); return; }
   const qReqId = 'QST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
-  q.statusMsg = 'Copying official template & saving Excel to Google Drive...';
+  q.statusMsg = 'Preparing exact-proportion rug photos & saving Excel to Google Drive...';
   q.result = null;
   render();
   try {
+    const itemsPayload = await Promise.all(q.items.map(async it => {
+      const clone = Object.assign({}, it);
+      const photoSrc = it.photoDataUrl || it.photoUrl || '';
+      if (photoSrc) {
+        const prepared = await _prepareLandscapeRugPhotoDataUrl_(photoSrc);
+        if (prepared) clone.photoDataUrl = prepared;
+      }
+      return clone;
+    }));
     const res = await apiPost({
       action: 'createStockQuotation',
       requestId: qReqId,
@@ -7006,7 +7059,7 @@ async function qtCreateStockExcel() {
       includeShipping: !!q.includeShipping,
       shippingCost: Number(q.shippingCost || 0),
       shippingCountry: String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address),
-      items: q.items
+      items: itemsPayload
     });
     q.result = res;
     q.statusMsg = res.note || 'Saved to Google Drive client folder.';
@@ -9589,7 +9642,7 @@ function renderCashFlowTab() {
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.4)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.5)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
