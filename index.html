@@ -2413,7 +2413,7 @@ body {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.1</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.7.3</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -3166,9 +3166,9 @@ function applyData(data, skipCacheSave) {
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.1' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion !== 'v4.7.3' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.1) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.3) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -7677,40 +7677,88 @@ function describeSamehPendingStatus_(o) {
   return 'Sample Production Drawing received, ready to send to Qalyub';
 }
 
+function _fmtElapsedDaysPlain_(dateIso, todayIso) {
+  const s = String(dateIso || '').slice(0, 10);
+  if (!s) return '';
+  const d = daysBetween(s, todayIso);
+  if (d === null || isNaN(d)) return '';
+  if (d <= 0) return 'Today';
+  return d === 1 ? '1 day' : (d + ' days');
+}
+
 function openSamehFollowupModal() {
+  const today = STATE.today || new Date().toISOString().slice(0, 10);
   const isClExcluded_ = o => /\bCL\d*\b/i.test(`${o.ID||''} ${o.Ref_ID||''} ${o.Client||''} ${o.Specs||''} ${o.Status_Detail||''} ${o.Item_or_Design||''} ${o.Notes||''}`);
   const byOldest_ = (a, b) => String(a.Confirmed_Date || '9999-99-99').localeCompare(String(b.Confirmed_Date || '9999-99-99'));
+  const getPo_ = o => String(o.ID || o.Ref_ID || '').trim();
 
-  // All items currently waiting with Sameh (stage index 0 or 1, excluding CL)
-  const pendingWithSameh = (STATE.orders || [])
-    .filter(o => getStageIndex(o.Stage) <= 1 && !isClExcluded_(o))
+  const activeAll = (STATE.orders || []).filter(o => getStageIndex(o.Stage) < 4 && !isClExcluded_(o));
+
+  // Section 1: Confirmed Orders (past drawing wait — in production / drawing received / Qalyub / Ready)
+  const confirmedOrders = activeAll
+    .filter(o => getOrderFlowType(o) === 'order' && getStageIndex(o.Stage) >= 1)
+    .sort(byOldest_);
+
+  // Section 2: Photoshop Drawing for Confirmed Orders (confirmed orders still waiting on Sameh for production drawing)
+  const prodDrawingOrders = activeAll
+    .filter(o => getOrderFlowType(o) === 'order' && getStageIndex(o.Stage) === 0)
+    .sort(byOldest_);
+
+  // Section 3: Samples & Photoshop Drawings (waiting on Sameh, stageIdx <= 1)
+  const samplesPending = activeAll
+    .filter(o => getOrderFlowType(o) !== 'order' && getStageIndex(o.Stage) <= 1)
     .sort((a, b) => {
       const ovDiff = (isOrderOverdueSameh(b) ? 1 : 0) - (isOrderOverdueSameh(a) ? 1 : 0);
       return ovDiff !== 0 ? ovDiff : byOldest_(a, b);
     });
 
-  if (!pendingWithSameh.length) {
-    return toast('No pending items waiting with Sameh right now');
+  const totalItems = confirmedOrders.length + prodDrawingOrders.length + samplesPending.length;
+  if (!totalItems) {
+    return toast('No active factory orders or pending samples right now');
   }
 
-  const lines = pendingWithSameh.map((o, i) => {
+  let seq = 1;
+  const formatOrderLine_ = (o) => {
     const clientName = String(o.Client || '').trim();
-    const rawId = String(o.ID || o.Ref_ID || '').trim();
-    const label = [clientName, rawId && rawId !== clientName ? rawId : ''].filter(Boolean).join(' - ');
-    const status = describeSamehPendingStatus_(o);
-    return `${i + 1}. ${label}: ${status}`;
-  });
+    const po = getPo_(o);
+    const namePart = [clientName, po && po !== clientName ? po : ''].filter(Boolean).join(' - ');
+    const dt = String(o.Confirmed_Date || '').slice(0, 10);
+    const daysTxt = dt ? _fmtElapsedDaysPlain_(dt, today) : '';
+    const datePart = dt ? `Confirmed on ${shortDate(dt)}${daysTxt ? ' (' + daysTxt + ')' : ''}` : 'Confirmed';
+    return `${seq++}. ${namePart} | ${datePart}`;
+  };
 
-  const msg = lines.join('\n');
-  const totalItems = pendingWithSameh.length;
-  const overdueCnt = pendingWithSameh.filter(o => isOrderOverdueSameh(o)).length;
+  const formatSampleLine_ = (o) => {
+    const clientName = String(o.Client || o.ID || '').trim();
+    const dt = String(o.Confirmed_Date || '').slice(0, 10);
+    const daysTxt = dt ? _fmtElapsedDaysPlain_(dt, today) : '';
+    const status = describeSamehPendingStatus_(o);
+    const datePart = dt
+      ? `Sent to Sameh on ${shortDate(dt)}${daysTxt ? ' (' + daysTxt + ')' : ''}`
+      : 'Sent to Sameh';
+    return `${seq++}. ${clientName} | ${datePart} — ${status}`;
+  };
+
+  const sections = [];
+  if (confirmedOrders.length) {
+    sections.push('*Confirmed Orders*\n' + confirmedOrders.map(formatOrderLine_).join('\n'));
+  }
+  if (prodDrawingOrders.length) {
+    sections.push('*Photoshop Drawing for Confirmed Orders*\n' + prodDrawingOrders.map(formatOrderLine_).join('\n'));
+  }
+  if (samplesPending.length) {
+    sections.push('*Samples & Photoshop Drawings*\n' + samplesPending.map(formatSampleLine_).join('\n'));
+  }
+
+  const msg = sections.join('\n\n');
 
   openModal(`Sameh Follow-Up (${totalItems} Items)`, `
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-      <span class="badge gold">Pending with Sameh: ${totalItems}</span>
-      ${overdueCnt ? `<span class="badge red">Overdue: ${overdueCnt}</span>` : ''}
+      <span class="badge gold">Confirmed Orders: ${confirmedOrders.length}</span>
+      <span class="badge amber">Photoshop Drawing for Orders: ${prodDrawingOrders.length}</span>
+      <span class="badge red">Samples &amp; Drawings: ${samplesPending.length}</span>
     </div>
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Plain English, no abbreviations, numbered list with exact waiting point only (CL excluded).</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">All factory items numbered continuously 1–${totalItems} (CL excluded).</div>
     <textarea id="samehWaTxt" rows="12" oninput="const a=document.getElementById('samehWaLink');if(a)a.href='https://wa.me/?text='+encodeURIComponent(this.value);" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:13px;direction:ltr;text-align:left;line-height:1.58;">${esc(msg)}</textarea>
     <div class="btn-grid" style="margin-top:12px;">
       <a id="samehWaLink" class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(msg)}">${WA_SVG} Open in WhatsApp</a>
@@ -9315,6 +9363,82 @@ function _renderCashFlowBucketHtml(title, subtitle, bucket, monthsList, monthFil
     </div>`;
 }
 
+function _renderMkPairedMonthlyHtml_(bucket, months, monthFilter, year) {
+  if (!bucket || !bucket.byMonth) return '<div class="empty">No MK cash entries found.</div>';
+  const activeMonths = (months || ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'])
+    .filter(m => monthFilter === 'ALL' || m === monthFilter)
+    .filter(m => {
+      const b = bucket.byMonth[m];
+      if (!b) return false;
+      const pr = Array.isArray(b.pairedRows) && b.pairedRows.length ? b.pairedRows : null;
+      return pr ? pr.length > 0 : ((b.inRows && b.inRows.length) || (b.outRows && b.outRows.length));
+    });
+
+  if (!activeMonths.length) {
+    return '<div class="card"><div class="empty">No Cash to MK entries found for this filter.</div></div>';
+  }
+
+  let grandIn = 0, grandOut = 0;
+  let blocks = '';
+  activeMonths.forEach(m => {
+    const b = bucket.byMonth[m];
+    const rows = (Array.isArray(b.pairedRows) && b.pairedRows.length)
+      ? b.pairedRows
+      : [
+          ...(b.inRows || []).map(r => Object.assign({}, r, { dir: 'in' })),
+          ...(b.outRows || []).map(r => Object.assign({}, r, { dir: 'out' }))
+        ];
+    let mIn = 0, mOut = 0;
+    const rowsHtml = rows.map(r => {
+      const isIn = r.dir === 'in';
+      const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+      if (isIn) mIn += amt; else mOut += amt;
+      const rowBg = isIn ? 'rgba(31,122,83,0.04)' : 'rgba(184,66,59,0.04)';
+      const badge = isIn
+        ? '<span style="display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(31,122,83,0.12);color:#1F7A53;font-weight:700;font-size:10.5px;">Client Cash In</span>'
+        : '<span style="display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(184,66,59,0.12);color:#B8423B;font-weight:700;font-size:10.5px;">↳ Cash to MK</span>';
+      return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);background:${rowBg};${!isIn ? 'padding-left:22px;' : ''}">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+            ${badge}
+            <span style="font-size:11px;color:var(--muted);">${esc(shortDate(r.date) || r.date || '—')}</span>
+          </div>
+          <div style="font-size:13px;font-weight:${isIn ? '600' : '500'};color:var(--ink);word-break:break-word;">${esc(r.description || r.title || (isIn ? 'Client Cash In' : 'Cash to MK'))}</div>
+        </div>
+        <div style="text-align:right;white-space:nowrap;font-weight:800;font-size:13.5px;color:${isIn ? '#1F7A53' : '#B8423B'};">
+          ${isIn ? '+' : '−'}${fmtMoney(amt)}
+        </div>
+      </div>`;
+    }).join('');
+
+    grandIn += mIn;
+    grandOut += mOut;
+    const mNet = Math.round((mIn - mOut) * 100) / 100;
+    blocks += `
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-soft);border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;font-size:13px;color:var(--ink);">${esc(m === 'Other' ? 'Other / Undated' : m + ' ' + year)}</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);">
+            <span style="color:#1F7A53;">+${fmtMoney(mIn)}</span> · <span style="color:#B8423B;">−${fmtMoney(mOut)}</span> · <span style="color:var(--gold-dark);">Net: ${fmtMoney(mNet)}</span>
+          </div>
+        </div>
+        <div>${rowsHtml}</div>
+      </div>`;
+  });
+
+  const gNet = Math.round((grandIn - grandOut) * 100) / 100;
+  blocks += `
+    <div class="card dark-hero border-gold" style="padding:14px 16px;margin-bottom:18px;">
+      <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">${monthFilter === 'ALL' ? 'GRAND TOTAL' : esc(monthFilter.toUpperCase()) + ' TOTAL'} — CASH TO MK (${esc(year)})</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Client Cash In</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(grandIn)}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Cash to MK</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(grandOut)}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(gNet)}</div></div>
+      </div>
+    </div>`;
+  return blocks;
+}
+
 function renderCashFlowTab() {
   const cf = STATE.cashFlow;
   if (!cf.data && !cf.loading && !cf.error) {
@@ -9340,12 +9464,19 @@ function renderCashFlowTab() {
     const mkMode = cf.mkViewMode || 'monthly';
     const mkSum = d.mk.summary || d.mk.totals || { totalIn: 0, totalOut: 0, net: 0, rowCount: 0 };
     const mkRows = _getBucketLedgerRowsFiltered_(d.mk, mf);
+    let mkDispIn = Number(mkSum.totalIn || (d.mk.totals && d.mk.totals.inTotal) || 0);
+    let mkDispOut = Number(mkSum.totalOut || (d.mk.totals && d.mk.totals.outTotal) || 0);
+    if (mf !== 'ALL') {
+      mkDispIn = 0; mkDispOut = 0;
+      mkRows.forEach(r => { mkDispIn += Number(r.inAmt || 0); mkDispOut += Number(r.outAmt || 0); });
+    }
+    const mkDispNet = Math.round((mkDispIn - mkDispOut) * 100) / 100;
     content = `
       <div class="card dark-hero border-gold" style="margin-bottom:12px;padding:16px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">MOHAMED EL KAHHAL (MK) · ${esc(d.year || STATE.activeYear)}</div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.72);margin-top:2px;">Client Cash In vs. Cash Out to Mohamed El Kahhal / MK</div>
+            <div style="font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">MOHAMED EL KAHHAL (MK) · ${esc(mf === 'ALL' ? (d.year || STATE.activeYear) : (mf + ' ' + (d.year || STATE.activeYear)))}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.72);margin-top:2px;">Paired 1-to-1: Client Cash In → Cash Out to Mohamed El Kahhal</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-sm gold" onclick="exportCashFlowPdf('mk')">📄 MK PDF</button>
@@ -9353,18 +9484,18 @@ function renderCashFlowTab() {
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Total Cash In</div><div style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(mkSum.totalIn || d.mk.totals.inTotal)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Total Cash Out</div><div style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(mkSum.totalOut || d.mk.totals.outTotal)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mkSum.net !== undefined ? mkSum.net : d.mk.totals.net)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">${mf === 'ALL' ? 'Total Cash In' : esc(mf) + ' Cash In'}</div><div style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(mkDispIn)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">${mf === 'ALL' ? 'Total Cash Out' : esc(mf) + ' Cash Out'}</div><div style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(mkDispOut)}</div></div>
+          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mkDispNet)}</div></div>
         </div>
       </div>
       <div class="filter-chips" style="margin-bottom:10px;">
-        <button class="f-chip ${mkMode==='monthly'?'active':''}" onclick="setCashFlowMkView('monthly')">Monthly (In / Out)</button>
+        <button class="f-chip ${mkMode==='monthly'?'active':''}" onclick="setCashFlowMkView('monthly')">Monthly Paired (Client → MK)</button>
         <button class="f-chip ${mkMode==='ledger'?'active':''}" onclick="setCashFlowMkView('ledger')">Full Ledger (${mkRows.length})</button>
       </div>
       ${mkMode === 'ledger'
         ? _renderFullLedgerTableHtml_(mkRows, 'No MK entries found for this filter.', false)
-        : _renderCashFlowBucketHtml('Mohamed El Kahhal (MK)', 'Client Cash In (above) vs. Cash Out to Mohamed El Kahhal / MK (below) — Month by Month', d.mk, months, mf)
+        : _renderMkPairedMonthlyHtml_(d.mk, months, mf, d.year || STATE.activeYear)
       }`;
   } else if (sec === 'hk') {
     const hkMode = cf.hkViewMode || 'ledger';
@@ -9384,7 +9515,7 @@ function renderCashFlowTab() {
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.1)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.3)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
@@ -9616,32 +9747,53 @@ async function exportCashFlowPdf(section) {
       { key: 'out', label: 'OUT (−)', w: 122, align: 'right' },
       { key: 'bal', label: 'BALANCE', w: 129, align: 'right' }
     ];
-    // For MK/CIB show month-by-month with In above, Out below, and monthly subtotal bars!
-    const activeMonths = (d.months || ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])
+    // For MK show paired chronological order (Client Cash In -> Cash to MK right under it) by month; for CIB show In/Out by month
+    const activeMonths = (d.months || ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'])
       .filter(m => mf === 'ALL' || m === mf)
-      .filter(m => bucket && bucket.byMonth && bucket.byMonth[m] && (bucket.byMonth[m].inRows.length || bucket.byMonth[m].outRows.length));
+      .filter(m => bucket && bucket.byMonth && bucket.byMonth[m] && (
+        (Array.isArray(bucket.byMonth[m].pairedRows) && bucket.byMonth[m].pairedRows.length)
+        || bucket.byMonth[m].inRows.length || bucket.byMonth[m].outRows.length
+      ));
     let running = 0;
     activeMonths.forEach(m => {
       const b = bucket.byMonth[m];
       ledgerRows.push({ isBand: true, text: `${m} ${m === 'Other' ? '' : year}  —  In: +${fmtMoney(b.inTotal)}  |  Out: −${fmtMoney(b.outTotal)}  |  Net: ${fmtMoney(b.net)} EGP` });
-      (b.inRows || []).forEach(r => {
-        running = Math.round((running + Number(r.amount || 0)) * 100) / 100;
-        ledgerRows.push({
-          date: shortDate(r.date) || r.date || '—',
-          desc: r.description || r.title || 'Cash In',
-          cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash In',
-          in: '+' + fmtMoney(r.amount), out: '—', bal: fmtMoney(running), inPos: true, outPos: false
+      if (isMk && Array.isArray(b.pairedRows) && b.pairedRows.length) {
+        b.pairedRows.forEach(r => {
+          const isIn = r.dir === 'in';
+          const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+          running = Math.round((running + (isIn ? amt : -amt)) * 100) / 100;
+          ledgerRows.push({
+            date: shortDate(r.date) || r.date || '—',
+            desc: (isIn ? '' : '↳ ') + (r.description || r.title || (isIn ? 'Client Cash In' : 'Cash to MK')),
+            cat: isIn ? 'Client Cash In' : 'Cash to MK',
+            in: isIn ? ('+' + fmtMoney(amt)) : '—',
+            out: isIn ? '—' : ('−' + fmtMoney(amt)),
+            bal: fmtMoney(running),
+            inPos: isIn,
+            outPos: !isIn
+          });
         });
-      });
-      (b.outRows || []).forEach(r => {
-        running = Math.round((running - Number(r.amount || 0)) * 100) / 100;
-        ledgerRows.push({
-          date: shortDate(r.date) || r.date || '—',
-          desc: r.description || r.title || 'Cash Out',
-          cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash Out',
-          in: '—', out: '−' + fmtMoney(r.amount), bal: fmtMoney(running), inPos: false, outPos: true
+      } else {
+        (b.inRows || []).forEach(r => {
+          running = Math.round((running + Number(r.amount || 0)) * 100) / 100;
+          ledgerRows.push({
+            date: shortDate(r.date) || r.date || '—',
+            desc: r.description || r.title || 'Cash In',
+            cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash In',
+            in: '+' + fmtMoney(r.amount), out: '—', bal: fmtMoney(running), inPos: true, outPos: false
+          });
         });
-      });
+        (b.outRows || []).forEach(r => {
+          running = Math.round((running - Number(r.amount || 0)) * 100) / 100;
+          ledgerRows.push({
+            date: shortDate(r.date) || r.date || '—',
+            desc: r.description || r.title || 'Cash Out',
+            cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash Out',
+            in: '—', out: '−' + fmtMoney(r.amount), bal: fmtMoney(running), inPos: false, outPos: true
+          });
+        });
+      }
     });
     extraSummaryRows = [{ label: `GRAND TOTAL — ${isMk ? 'MOHAMED EL KAHHAL (MK)' : 'CIB CHEQUES'}`, inV: totIn, outV: totOut, netV: netVal, grand: true }];
   }
@@ -9923,18 +10075,28 @@ function exportCashFlowExcel(scope) {
       excelRow++;
       const startR = excelRow;
       let mIn = 0, mOut = 0;
-      b.inRows.forEach(r => {
-        const amt = Number(r.amount || 0);
-        mIn += amt;
-        rows.push({ cells: [r.date || '', 'Cash In', r.description || r.title || '', r.method || r.category || '', amt, 0] });
-        excelRow++;
-      });
-      b.outRows.forEach(r => {
-        const amt = Number(r.amount || 0);
-        mOut += amt;
-        rows.push({ cells: [r.date || '', 'Cash Out', r.description || r.title || '', r.method || r.category || '', 0, amt] });
-        excelRow++;
-      });
+      if (Array.isArray(b.pairedRows) && b.pairedRows.length) {
+        b.pairedRows.forEach(r => {
+          const isIn = r.dir === 'in';
+          const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+          if (isIn) mIn += amt; else mOut += amt;
+          rows.push({ cells: [r.date || '', isIn ? 'Client Cash In' : 'Cash to MK', r.description || r.title || '', r.method || r.category || 'Cash', isIn ? amt : 0, isIn ? 0 : amt] });
+          excelRow++;
+        });
+      } else {
+        b.inRows.forEach(r => {
+          const amt = Number(r.amount || 0);
+          mIn += amt;
+          rows.push({ cells: [r.date || '', 'Cash In', r.description || r.title || '', r.method || r.category || '', amt, 0] });
+          excelRow++;
+        });
+        b.outRows.forEach(r => {
+          const amt = Number(r.amount || 0);
+          mOut += amt;
+          rows.push({ cells: [r.date || '', 'Cash Out', r.description || r.title || '', r.method || r.category || '', 0, amt] });
+          excelRow++;
+        });
+      }
       const endR = excelRow - 1;
       const mNet = Math.round((mIn - mOut) * 100) / 100;
       grandIn = Math.round((grandIn + mIn) * 100) / 100;
