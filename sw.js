@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kl-command-center-v4.2';
-const CDN_CACHE_NAME = 'kl-command-center-cdn-v4.2';
+const CACHE_NAME = 'kl-command-center-v4.3';
+const CDN_CACHE_NAME = 'kl-command-center-cdn-v4.3';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const ALLOWED_CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.sheetjs.com'];
 
