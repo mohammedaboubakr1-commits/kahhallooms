@@ -10177,7 +10177,7 @@ function _getBucketLedgerRowsFiltered_(bucket, monthFilter) {
   return rows;
 }
 
-function _renderFullLedgerTableHtml_(rows, emptyMsg, isHk) {
+function _renderFullLedgerTableHtml_(rows, emptyMsg, isHk, isMk) {
   if (!rows || !rows.length) {
     return `<div class="empty">${esc(emptyMsg || 'No transactions recorded for this filter.')}</div>`;
   }
@@ -10185,7 +10185,11 @@ function _renderFullLedgerTableHtml_(rows, emptyMsg, isHk) {
   rows.forEach(r => { sumIn += Number(r.inAmt || 0); sumOut += Number(r.outAmt || 0); });
   sumIn = Math.round(sumIn * 100) / 100;
   sumOut = Math.round(sumOut * 100) / 100;
-  const lastBal = rows[rows.length - 1] ? rows[rows.length - 1].balance : Math.round((sumIn - sumOut) * 100) / 100;
+  const lastBal = isMk
+    ? Math.round((sumIn - sumOut) * 100) / 100
+    : (rows[rows.length - 1] && rows[rows.length - 1].balance !== undefined && rows[rows.length - 1].balance !== null
+        ? rows[rows.length - 1].balance
+        : Math.round((sumIn - sumOut) * 100) / 100);
 
   return `
     <div class="v44-table-wrap">
@@ -10194,29 +10198,32 @@ function _renderFullLedgerTableHtml_(rows, emptyMsg, isHk) {
           <tr>
             <th>Date</th>
             <th>Title / Description</th>
-            <th>${isHk ? 'Category / Group' : 'Method / Category'}</th>
+            <th>${isHk ? 'Category / Group' : (isMk ? 'Case / Movement' : 'Method / Category')}</th>
             <th class="num-col">In (+)</th>
-            <th class="num-col">Out (−)</th>
-            <th class="num-col">Balance</th>
+            <th class="num-col">${isMk ? 'Out to MK (−)' : 'Out (−)'}</th>
+            <th class="num-col">${isMk ? 'Net from Safe' : 'Balance'}</th>
           </tr>
         </thead>
         <tbody>
           ${rows.map(r => {
             const desc = r.description || r.title || 'Entry';
             const subTag = (r.title && r.title !== desc) ? `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${esc(r.title)}</div>` : '';
-            const col3 = isHk ? (r.category || r.group || 'HK') : [r.method, r.category].filter(Boolean).join(' · ');
+            const col3 = isHk
+              ? (r.category || r.group || 'HK')
+              : (isMk ? (r.caseLabel || [r.method, r.category].filter(Boolean).join(' · ')) : [r.method, r.category].filter(Boolean).join(' · '));
+            const badgeHtml = isMk ? _mkCaseBadgeHtml_(r) : esc(col3 || '—');
             return `
             <tr>
               <td style="white-space:nowrap;">${esc(shortDate(r.date) || r.date || '—')}</td>
               <td style="min-width:190px;max-width:380px;word-break:break-word;line-height:1.42;"><strong style="font-weight:700;">${esc(desc)}</strong>${subTag}</td>
-              <td style="font-size:11.5px;color:var(--muted);">${esc(col3 || '—')}</td>
+              <td style="font-size:11.5px;color:var(--muted);">${badgeHtml}</td>
               <td class="num-col" style="color:${r.inAmt > 0 ? '#1F7A53' : 'var(--muted)'};font-weight:${r.inAmt > 0 ? '800' : '500'};">${r.inAmt > 0 ? '+' + fmtMoney(r.inAmt) : '—'}</td>
               <td class="num-col" style="color:${r.outAmt > 0 ? '#B8423B' : 'var(--muted)'};font-weight:${r.outAmt > 0 ? '800' : '500'};">${r.outAmt > 0 ? '−' + fmtMoney(r.outAmt) : '—'}</td>
               <td class="num-col" style="font-weight:700;">${r.balance !== null && r.balance !== undefined ? fmtMoney(r.balance) : '—'}</td>
             </tr>`;
           }).join('')}
           <tr class="row-total">
-            <td colspan="3">Totals Shown (${rows.length} rows)</td>
+            <td colspan="3">${isMk ? `Totals (${rows.length} rows) · Net from Safe = Cash In − Cash Out to MK` : `Totals Shown (${rows.length} rows)`}</td>
             <td class="num-col" style="color:#1F7A53;">+${fmtMoney(sumIn)}</td>
             <td class="num-col" style="color:#B8423B;">−${fmtMoney(sumOut)}</td>
             <td class="num-col">${fmtMoney(lastBal)}</td>
@@ -10292,80 +10299,380 @@ function _renderCashFlowBucketHtml(title, subtitle, bucket, monthsList, monthFil
     </div>`;
 }
 
-function _renderMkPairedMonthlyHtml_(bucket, months, monthFilter, year) {
-  if (!bucket || !bucket.byMonth) return '<div class="empty">No MK cash entries found.</div>';
-  const activeMonths = (months || ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'])
-    .filter(m => monthFilter === 'ALL' || m === monthFilter)
-    .filter(m => {
-      const b = bucket.byMonth[m];
-      if (!b) return false;
-      const pr = Array.isArray(b.pairedRows) && b.pairedRows.length ? b.pairedRows : null;
-      return pr ? pr.length > 0 : ((b.inRows && b.inRows.length) || (b.outRows && b.outRows.length));
+function _isMkCibHint_(r) {
+  if (!r) return false;
+  if (r.caseType === 'cib') return true;
+  const joined = `${r.method || ''} ${r.category || ''} ${r.title || ''} ${r.description || ''}`.toLowerCase();
+  const isClientExplicit = /^client\s*(income|payment)/i.test(String(r.category || '')) || /^client\s*payment\b/i.test(String(r.description || ''));
+  return /\bcib\b/i.test(joined)
+    || /^cheque\s*cashed/i.test(String(r.category || ''))
+    || /^cheque\s*cashed/i.test(String(r.method || ''))
+    || (!isClientExplicit && /cheq|check|chq|شيك/i.test(joined));
+}
+
+function _mkCaseBadgeHtml_(r) {
+  const isIn = r.dir === 'in' || (Number(r.inAmt || 0) > 0 && Number(r.outAmt || 0) === 0);
+  const ct = r.caseType || 'client';
+  if (ct === 'cib') {
+    return isIn
+      ? '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(37,99,235,0.12);color:#1D4ED8;font-weight:700;font-size:10.5px;">Cash In (CIB Cheque)</span>'
+      : '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(184,66,59,0.12);color:#B8423B;font-weight:700;font-size:10.5px;">↳ Cash Out to MK (CIB)</span>';
+  }
+  if (ct === 'directSafe') {
+    return '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(180,144,104,0.20);color:#8C6A43;font-weight:800;font-size:10.5px;">Cash Out to MK (From Safe)</span>';
+  }
+  return isIn
+    ? '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(31,122,83,0.12);color:#1F7A53;font-weight:700;font-size:10.5px;">Client Cash In</span>'
+    : '<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(184,66,59,0.12);color:#B8423B;font-weight:700;font-size:10.5px;">↳ Cash Out to MK</span>';
+}
+
+function _computeMkThreeCases_(d, monthFilter) {
+  const mf = monthFilter || 'ALL';
+  const mk = (d && d.mk) || {};
+  const months = (d && Array.isArray(d.months) && d.months.length)
+    ? d.months
+    : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'];
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+  const byMonth = {};
+  const activeMonths = [];
+  const allClientPairs = [];
+  const allCibPairs = [];
+  const allDirectSafeRows = [];
+  const flatRows = [];
+  const totals = {
+    client: { inTotal: 0, outTotal: 0, net: 0, pairCount: 0 },
+    cib: { inTotal: 0, outTotal: 0, net: 0, pairCount: 0 },
+    directSafe: { inTotal: 0, outTotal: 0, net: 0, count: 0 },
+    totalIn: 0,
+    totalOut: 0,
+    netFromSafe: 0,
+    netBalance: 0
+  };
+
+  let running = 0;
+  let fallbackPid = 1;
+
+  months.forEach(m => {
+    if (mf !== 'ALL' && m !== mf) return;
+    const b = mk.byMonth ? mk.byMonth[m] : null;
+    if (!b) return;
+
+    let cPairs = [];
+    let qPairs = [];
+    let dRows = [];
+
+    if (mk.threeCaseMode && Array.isArray(b.clientPairs) && Array.isArray(b.cibPairs) && Array.isArray(b.directSafeRows)) {
+      cPairs = b.clientPairs.map(p => ({
+        pairId: p.pairId,
+        date: p.date || (p.outRow && p.outRow.date) || '',
+        month: m,
+        amount: r2(p.amount),
+        inRow: Object.assign({}, p.inRow, { dir: 'in', caseType: 'client', caseLabel: 'Client Cash In', month: m }),
+        outRow: Object.assign({}, p.outRow, { dir: 'out', caseType: 'client', caseLabel: 'Cash Out to MK (Client)', month: m })
+      }));
+      qPairs = b.cibPairs.map(p => ({
+        pairId: p.pairId,
+        date: p.date || (p.outRow && p.outRow.date) || '',
+        month: m,
+        amount: r2(p.amount),
+        inRow: Object.assign({}, p.inRow, { dir: 'in', caseType: 'cib', caseLabel: 'Cash In (CIB Cheque)', month: m }),
+        outRow: Object.assign({}, p.outRow, { dir: 'out', caseType: 'cib', caseLabel: 'Cash Out to MK (CIB Cheque)', month: m })
+      }));
+      dRows = b.directSafeRows.map(rw => Object.assign({}, rw, {
+        dir: 'out',
+        caseType: 'directSafe',
+        caseLabel: 'Cash Out to MK (From Safe)',
+        month: m,
+        inAmt: 0,
+        outAmt: r2(rw.amount || rw.outAmt || 0),
+        amount: r2(rw.amount || rw.outAmt || 0)
+      }));
+    } else {
+      // Seamless fallback if an older Code.gs (< v4.8.0 MK 3-case) response is cached
+      const inPool = (b.inRows || []).map((r, idx) => Object.assign({}, r, { _idx: idx, _used: false, amount: r2(r.amount || r.inAmt || 0) }));
+      const outPool = (b.outRows || []).map((r, idx) => Object.assign({}, r, { _idx: idx, amount: r2(r.amount || r.outAmt || 0) }));
+
+      // Also absorb any CIB Cheque In rows from d.cib in the same month if not already present in b.inRows
+      const cibMonth = d && d.cib && d.cib.byMonth ? d.cib.byMonth[m] : null;
+      if (cibMonth && Array.isArray(cibMonth.inRows)) {
+        cibMonth.inRows.forEach((cr, cIdx) => {
+          const cAmt = r2(cr.amount || cr.inAmt || 0);
+          const dup = inPool.some(ip => ip.date === cr.date && Math.abs(ip.amount - cAmt) < 0.01 && _isMkCibHint_(ip));
+          if (!dup && cAmt > 0) {
+            inPool.push(Object.assign({}, cr, { _idx: 1000 + cIdx, _used: false, amount: cAmt, caseType: 'cib' }));
+          }
+        });
+      }
+
+      outPool.forEach(outEv => {
+        let matchIn = null;
+        for (let i = 0; i < inPool.length; i++) {
+          const cand = inPool[i];
+          if (cand._used) continue;
+          if (Math.abs(cand.amount - outEv.amount) >= 0.01) continue;
+          const sameDt = (outEv.date && cand.date && outEv.date === cand.date) || (!outEv.date && !cand.date);
+          if (!sameDt) continue;
+          matchIn = cand;
+          break;
+        }
+        const amt = outEv.amount;
+        if (matchIn) {
+          matchIn._used = true;
+          const pid = fallbackPid++;
+          const isCib = _isMkCibHint_(matchIn) || _isMkCibHint_(outEv);
+          const ct = isCib ? 'cib' : 'client';
+          const inEntry = Object.assign({}, matchIn, {
+            dir: 'in', pairId: pid, caseType: ct,
+            caseLabel: isCib ? 'Cash In (CIB Cheque)' : 'Client Cash In',
+            month: m, inAmt: amt, outAmt: 0, amount: amt
+          });
+          const outEntry = Object.assign({}, outEv, {
+            dir: 'out', pairId: pid, caseType: ct,
+            caseLabel: isCib ? 'Cash Out to MK (CIB Cheque)' : 'Cash Out to MK (Client)',
+            month: m, inAmt: 0, outAmt: amt, amount: amt
+          });
+          if (isCib) qPairs.push({ pairId: pid, date: outEv.date || matchIn.date || '', month: m, amount: amt, inRow: inEntry, outRow: outEntry });
+          else cPairs.push({ pairId: pid, date: outEv.date || matchIn.date || '', month: m, amount: amt, inRow: inEntry, outRow: outEntry });
+        } else {
+          dRows.push(Object.assign({}, outEv, {
+            dir: 'out', pairId: 0, caseType: 'directSafe',
+            caseLabel: 'Cash Out to MK (From Safe)',
+            month: m, inAmt: 0, outAmt: amt, amount: amt
+          }));
+        }
+      });
+    }
+
+    if (!cPairs.length && !qPairs.length && !dRows.length) return;
+
+    const cAmtSum = r2(cPairs.reduce((s, p) => s + p.amount, 0));
+    const qAmtSum = r2(qPairs.reduce((s, p) => s + p.amount, 0));
+    const dAmtSum = r2(dRows.reduce((s, rw) => s + r2(rw.amount || rw.outAmt || 0), 0));
+    const mTotIn = r2(cAmtSum + qAmtSum);
+    const mTotOut = r2(cAmtSum + qAmtSum + dAmtSum);
+
+    const mSub = {
+      client: { inTotal: cAmtSum, outTotal: cAmtSum, net: 0, pairCount: cPairs.length },
+      cib: { inTotal: qAmtSum, outTotal: qAmtSum, net: 0, pairCount: qPairs.length },
+      directSafe: { inTotal: 0, outTotal: dAmtSum, net: r2(-dAmtSum), count: dRows.length },
+      totalIn: mTotIn,
+      totalOut: mTotOut,
+      netFromSafe: dAmtSum,
+      netBalance: r2(mTotIn - mTotOut)
+    };
+
+    // Build chronological rows for this month
+    let monthChrono = [];
+    if (mk.threeCaseMode && Array.isArray(b.pairedRows) && b.pairedRows.length) {
+      monthChrono = b.pairedRows.map(rw => Object.assign({}, rw, { month: m }));
+    } else {
+      cPairs.forEach(p => monthChrono.push(p.inRow, p.outRow));
+      qPairs.forEach(p => monthChrono.push(p.inRow, p.outRow));
+      dRows.forEach(rw => monthChrono.push(rw));
+    }
+    monthChrono.forEach(rw => {
+      const iV = r2(rw.inAmt !== undefined ? rw.inAmt : (rw.dir === 'in' ? rw.amount : 0));
+      const oV = r2(rw.outAmt !== undefined ? rw.outAmt : (rw.dir === 'out' ? rw.amount : 0));
+      running = r2(running + iV - oV);
+      flatRows.push(Object.assign({}, rw, { inAmt: iV, outAmt: oV, balance: running }));
     });
 
-  if (!activeMonths.length) {
+    byMonth[m] = {
+      month: m,
+      clientPairs: cPairs,
+      cibPairs: qPairs,
+      directSafeRows: dRows,
+      subtotals: mSub
+    };
+    activeMonths.push(m);
+    allClientPairs.push(...cPairs);
+    allCibPairs.push(...qPairs);
+    allDirectSafeRows.push(...dRows);
+
+    totals.client.inTotal = r2(totals.client.inTotal + cAmtSum);
+    totals.client.outTotal = r2(totals.client.outTotal + cAmtSum);
+    totals.client.pairCount += cPairs.length;
+
+    totals.cib.inTotal = r2(totals.cib.inTotal + qAmtSum);
+    totals.cib.outTotal = r2(totals.cib.outTotal + qAmtSum);
+    totals.cib.pairCount += qPairs.length;
+
+    totals.directSafe.outTotal = r2(totals.directSafe.outTotal + dAmtSum);
+    totals.directSafe.net = r2(-totals.directSafe.outTotal);
+    totals.directSafe.count += dRows.length;
+  });
+
+  totals.totalIn = r2(totals.client.inTotal + totals.cib.inTotal);
+  totals.totalOut = r2(totals.client.outTotal + totals.cib.outTotal + totals.directSafe.outTotal);
+  totals.netFromSafe = r2(totals.directSafe.outTotal);
+  totals.netBalance = r2(totals.totalIn - totals.totalOut);
+
+  return {
+    months,
+    activeMonths,
+    byMonth,
+    allClientPairs,
+    allCibPairs,
+    allDirectSafeRows,
+    flatRows,
+    totals,
+    isServerThreeCase: !!mk.threeCaseMode
+  };
+}
+
+function _renderMkRowItemHtml_(r, showMonthTag, year) {
+  const isIn = r.dir === 'in';
+  const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+  const ct = r.caseType || 'client';
+  const rowBg = isIn
+    ? (ct === 'cib' ? 'rgba(37,99,235,0.04)' : 'rgba(31,122,83,0.04)')
+    : (ct === 'directSafe' ? 'rgba(180,144,104,0.07)' : 'rgba(184,66,59,0.04)');
+  const indent = (!isIn && ct !== 'directSafe') ? 'padding-left:24px;' : '';
+  const mTag = showMonthTag && r.month ? ` · ${r.month}${r.month === 'Other' ? '' : ' ' + year}` : '';
+  const methTag = r.method ? ` · ${r.method}` : '';
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);background:${rowBg};${indent}">
+    <div style="min-width:0;flex:1;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+        ${_mkCaseBadgeHtml_(r)}
+        <span style="font-size:11px;color:var(--muted);">${esc((shortDate(r.date) || r.date || '—') + mTag + methTag)}</span>
+      </div>
+      <div style="font-size:13px;font-weight:${isIn || ct === 'directSafe' ? '600' : '500'};color:var(--ink);word-break:break-word;">${esc(r.description || r.title || r.caseLabel || 'MK Entry')}</div>
+    </div>
+    <div style="text-align:right;white-space:nowrap;font-weight:800;font-size:13.5px;color:${isIn ? (ct === 'cib' ? '#1D4ED8' : '#1F7A53') : '#B8423B'};" class="money-blur">
+      ${isIn ? '+' : '−'}${fmtMoney(amt)}
+    </div>
+  </div>`;
+}
+
+function _renderMkFooterSummaryCardHtml_(mk3, monthFilter, year) {
+  const t = mk3.totals;
+  const scopeLbl = monthFilter === 'ALL' ? `GRAND TOTAL (${year})` : `${monthFilter.toUpperCase()} ${year} TOTAL`;
+  const netSafeFmt = t.netFromSafe > 0 ? ('−' + fmtMoney(t.netFromSafe)) : '0';
+  return `
+    <div class="card dark-hero border-gold" style="padding:16px 18px;margin-top:6px;margin-bottom:20px;">
+      <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">${esc(scopeLbl)} — MOHAMED EL KAHHAL (MK) · 3-CASE SUMMARY</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;margin-top:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);font-size:11.5px;">
+        <div style="color:rgba(255,255,255,0.82);"><strong>1. Client Payments (${t.client.pairCount}):</strong> <span style="color:#4ade80;">+${fmtMoney(t.client.inTotal)}</span> / <span style="color:#f87171;">−${fmtMoney(t.client.outTotal)}</span></div>
+        <div style="color:rgba(255,255,255,0.82);"><strong>2. CIB Cheques (${t.cib.pairCount}):</strong> <span style="color:#93c5fd;">+${fmtMoney(t.cib.inTotal)}</span> / <span style="color:#f87171;">−${fmtMoney(t.cib.outTotal)}</span></div>
+        <div style="color:rgba(255,255,255,0.82);"><strong>3. Direct from Safe (${t.directSafe.count}):</strong> <span style="color:#f87171;">−${fmtMoney(t.directSafe.outTotal)}</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;">
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Total Cash In (Clients + CIB)</div><div class="money-blur" style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(t.totalIn)}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Total Cash Out to MK</div><div class="money-blur" style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(t.totalOut)}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net from Safe (Direct Safe)</div><div class="money-blur" style="font-size:16px;font-weight:800;color:var(--gold);">${netSafeFmt}</div></div>
+      </div>
+    </div>`;
+}
+
+function _renderMkPairedMonthlyHtml_(mk3, monthFilter, year) {
+  if (!mk3 || !mk3.activeMonths.length) {
     return '<div class="card"><div class="empty">No Cash to MK entries found for this filter.</div></div>';
   }
-
-  let grandIn = 0, grandOut = 0;
   let blocks = '';
-  activeMonths.forEach(m => {
-    const b = bucket.byMonth[m];
-    const rows = (Array.isArray(b.pairedRows) && b.pairedRows.length)
-      ? b.pairedRows
-      : [
-          ...(b.inRows || []).map(r => Object.assign({}, r, { dir: 'in' })),
-          ...(b.outRows || []).map(r => Object.assign({}, r, { dir: 'out' }))
-        ];
-    let mIn = 0, mOut = 0;
-    const rowsHtml = rows.map(r => {
-      const isIn = r.dir === 'in';
-      const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
-      if (isIn) mIn += amt; else mOut += amt;
-      const rowBg = isIn ? 'rgba(31,122,83,0.04)' : 'rgba(184,66,59,0.04)';
-      const badge = isIn
-        ? '<span style="display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(31,122,83,0.12);color:#1F7A53;font-weight:700;font-size:10.5px;">Client Cash In</span>'
-        : '<span style="display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(184,66,59,0.12);color:#B8423B;font-weight:700;font-size:10.5px;">↳ Cash to MK</span>';
-      return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);background:${rowBg};${!isIn ? 'padding-left:22px;' : ''}">
-        <div style="min-width:0;flex:1;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
-            ${badge}
-            <span style="font-size:11px;color:var(--muted);">${esc(shortDate(r.date) || r.date || '—')}</span>
-          </div>
-          <div style="font-size:13px;font-weight:${isIn ? '600' : '500'};color:var(--ink);word-break:break-word;">${esc(r.description || r.title || (isIn ? 'Client Cash In' : 'Cash to MK'))}</div>
-        </div>
-        <div style="text-align:right;white-space:nowrap;font-weight:800;font-size:13.5px;color:${isIn ? '#1F7A53' : '#B8423B'};">
-          ${isIn ? '+' : '−'}${fmtMoney(amt)}
-        </div>
-      </div>`;
-    }).join('');
+  mk3.activeMonths.forEach(m => {
+    const mb = mk3.byMonth[m];
+    const s = mb.subtotals;
+    let sectionsHtml = '';
 
-    grandIn += mIn;
-    grandOut += mOut;
-    const mNet = Math.round((mIn - mOut) * 100) / 100;
+    if (mb.clientPairs.length) {
+      sectionsHtml += `
+        <div class="cf-sub-band in-band" style="background:rgba(31,122,83,0.08);color:#15803D;">
+          <span>1. Client Payments → MK (Paired 1-to-1 · ${mb.clientPairs.length})</span>
+          <span>+${fmtMoney(s.client.inTotal)} / −${fmtMoney(s.client.outTotal)} EGP</span>
+        </div>
+        ${mb.clientPairs.map(p => _renderMkRowItemHtml_(p.inRow, false, year) + _renderMkRowItemHtml_(p.outRow, false, year)).join('')}`;
+    }
+
+    if (mb.cibPairs.length) {
+      sectionsHtml += `
+        <div class="cf-sub-band" style="background:rgba(37,99,235,0.08);color:#1D4ED8;border-top:1px solid var(--border);border-bottom:1px solid rgba(37,99,235,0.16);">
+          <span>2. CIB Cheques → MK (Paired 1-to-1 · ${mb.cibPairs.length})</span>
+          <span>+${fmtMoney(s.cib.inTotal)} / −${fmtMoney(s.cib.outTotal)} EGP</span>
+        </div>
+        ${mb.cibPairs.map(p => _renderMkRowItemHtml_(p.inRow, false, year) + _renderMkRowItemHtml_(p.outRow, false, year)).join('')}`;
+    }
+
+    if (mb.directSafeRows.length) {
+      sectionsHtml += `
+        <div class="cf-sub-band out-band" style="background:rgba(180,144,104,0.13);color:#8C6A43;border-bottom:1px solid rgba(180,144,104,0.25);">
+          <span>3. Direct Cash from Safe to MK (${mb.directSafeRows.length})</span>
+          <span>−${fmtMoney(s.directSafe.outTotal)} EGP (From Safe)</span>
+        </div>
+        ${mb.directSafeRows.map(rw => _renderMkRowItemHtml_(rw, false, year)).join('')}`;
+    }
+
+    const mNetSafeFmt = s.netFromSafe > 0 ? ('−' + fmtMoney(s.netFromSafe)) : '0';
     blocks += `
       <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-soft);border-bottom:1px solid var(--border);">
-          <div style="font-weight:800;font-size:13px;color:var(--ink);">${esc(m === 'Other' ? 'Other / Undated' : m + ' ' + year)}</div>
-          <div style="font-size:11.5px;font-weight:700;color:var(--muted);">
-            <span style="color:#1F7A53;">+${fmtMoney(mIn)}</span> · <span style="color:#B8423B;">−${fmtMoney(mOut)}</span> · <span style="color:var(--gold-dark);">Net: ${fmtMoney(mNet)}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;background:var(--surface-soft);border-bottom:1px solid var(--border);">
+          <div style="font-weight:800;font-size:13.5px;color:var(--ink);">${esc(m === 'Other' ? 'Other / Undated' : m + ' ' + year)}</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;">
+            <span style="color:#1F7A53;">In: +${fmtMoney(s.totalIn)}</span>
+            <span>·</span>
+            <span style="color:#B8423B;">Out to MK: −${fmtMoney(s.totalOut)}</span>
+            <span>·</span>
+            <span style="color:var(--gold-dark);">Net from Safe: ${mNetSafeFmt}</span>
           </div>
         </div>
-        <div>${rowsHtml}</div>
+        <div>${sectionsHtml}</div>
       </div>`;
   });
 
-  const gNet = Math.round((grandIn - grandOut) * 100) / 100;
-  blocks += `
-    <div class="card dark-hero border-gold" style="padding:14px 16px;margin-bottom:18px;">
-      <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">${monthFilter === 'ALL' ? 'GRAND TOTAL' : esc(monthFilter.toUpperCase()) + ' TOTAL'} — CASH TO MK (${esc(year)})</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Client Cash In</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(grandIn)}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Cash to MK</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(grandOut)}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(gNet)}</div></div>
-      </div>
-    </div>`;
+  blocks += _renderMkFooterSummaryCardHtml_(mk3, monthFilter, year);
   return blocks;
+}
+
+function _renderMkGroupedByCaseHtml_(mk3, monthFilter, year) {
+  if (!mk3 || !mk3.flatRows.length) {
+    return '<div class="card"><div class="empty">No Cash to MK entries found for this filter.</div></div>';
+  }
+  const t = mk3.totals;
+  const showM = monthFilter === 'ALL';
+
+  const card1 = `
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;background:rgba(31,122,83,0.08);border-bottom:1px solid rgba(31,122,83,0.18);">
+        <div>
+          <div style="font-weight:800;font-size:13.5px;color:#15803D;">1. Client Payments to MK (Paired 1-to-1)</div>
+          <div style="font-size:11px;color:var(--muted);">Client Cash In ↔ Cash Out to MK (same amount &amp; date · Safe Net = 0)</div>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#15803D;">${t.client.pairCount} pair(s) · +${fmtMoney(t.client.inTotal)} / −${fmtMoney(t.client.outTotal)} EGP</div>
+      </div>
+      <div>${mk3.allClientPairs.length
+        ? mk3.allClientPairs.map(p => _renderMkRowItemHtml_(p.inRow, showM, year) + _renderMkRowItemHtml_(p.outRow, showM, year)).join('')
+        : '<div class="empty" style="padding:14px;">No paired client payments to MK in this period.</div>'}</div>
+    </div>`;
+
+  const card2 = `
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;background:rgba(37,99,235,0.08);border-bottom:1px solid rgba(37,99,235,0.18);">
+        <div>
+          <div style="font-weight:800;font-size:13.5px;color:#1D4ED8;">2. CIB Cheques to MK (Paired 1-to-1)</div>
+          <div style="font-size:11px;color:var(--muted);">Cash In (CIB Cheque) ↔ Cash Out to MK (same amount &amp; date · Safe Net = 0)</div>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#1D4ED8;">${t.cib.pairCount} pair(s) · +${fmtMoney(t.cib.inTotal)} / −${fmtMoney(t.cib.outTotal)} EGP</div>
+      </div>
+      <div>${mk3.allCibPairs.length
+        ? mk3.allCibPairs.map(p => _renderMkRowItemHtml_(p.inRow, showM, year) + _renderMkRowItemHtml_(p.outRow, showM, year)).join('')
+        : '<div class="empty" style="padding:14px;">No paired CIB cheques to MK in this period.</div>'}</div>
+    </div>`;
+
+  const card3 = `
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;background:rgba(180,144,104,0.14);border-bottom:1px solid rgba(180,144,104,0.28);">
+        <div>
+          <div style="font-weight:800;font-size:13.5px;color:#8C6A43;">3. Direct Cash from Safe to MK</div>
+          <div style="font-size:11px;color:var(--muted);">Standalone Cash Out to MK directly from Safe balance (no paired Cash In)</div>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#B8423B;">${t.directSafe.count} entr${t.directSafe.count === 1 ? 'y' : 'ies'} · −${fmtMoney(t.directSafe.outTotal)} EGP</div>
+      </div>
+      <div>${mk3.allDirectSafeRows.length
+        ? mk3.allDirectSafeRows.map(rw => _renderMkRowItemHtml_(rw, showM, year)).join('')
+        : '<div class="empty" style="padding:14px;">No direct cash withdrawals from Safe to MK in this period.</div>'}</div>
+    </div>`;
+
+  return card1 + card2 + card3 + _renderMkFooterSummaryCardHtml_(mk3, monthFilter, year);
 }
 
 function renderCashFlowTab() {
@@ -10391,40 +10698,67 @@ function renderCashFlowTab() {
   let content = '';
   if (sec === 'mk') {
     const mkMode = cf.mkViewMode || 'monthly';
-    const mkSum = d.mk.summary || d.mk.totals || { totalIn: 0, totalOut: 0, net: 0, rowCount: 0 };
-    const mkRows = _getBucketLedgerRowsFiltered_(d.mk, mf);
-    let mkDispIn = Number(mkSum.totalIn || (d.mk.totals && d.mk.totals.inTotal) || 0);
-    let mkDispOut = Number(mkSum.totalOut || (d.mk.totals && d.mk.totals.outTotal) || 0);
-    if (mf !== 'ALL') {
-      mkDispIn = 0; mkDispOut = 0;
-      mkRows.forEach(r => { mkDispIn += Number(r.inAmt || 0); mkDispOut += Number(r.outAmt || 0); });
-    }
-    const mkDispNet = Math.round((mkDispIn - mkDispOut) * 100) / 100;
+    const mk3 = _computeMkThreeCases_(d, mf);
+    const mt = mk3.totals;
+    const netFromSafeFmt = mt.netFromSafe > 0 ? ('−' + fmtMoney(mt.netFromSafe)) : '0';
+    const mkDeployHint = !mk3.isServerThreeCase
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs</strong> in Apps Script so CIB Cheques &amp; Client Payments pair 1-to-1 directly at the server level.</div>`
+      : '';
     content = `
+      ${mkDeployHint}
       <div class="card dark-hero border-gold" style="margin-bottom:12px;padding:16px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
             <div style="font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">MOHAMED EL KAHHAL (MK) · ${esc(mf === 'ALL' ? (d.year || STATE.activeYear) : (mf + ' ' + (d.year || STATE.activeYear)))}</div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.72);margin-top:2px;">Paired 1-to-1: Client Cash In → Cash Out to Mohamed El Kahhal</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.74);margin-top:2px;">1) Client Payments (1-to-1) · 2) CIB Cheques to MK (1-to-1) · 3) Direct Cash from Safe to MK</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-sm gold" onclick="exportCashFlowPdf('mk')">📄 MK PDF</button>
             <button type="button" class="btn-sm" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2);" onclick="exportCashFlowExcel('mk')">📥 MK Excel</button>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">${mf === 'ALL' ? 'Total Cash In' : esc(mf) + ' Cash In'}</div><div style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(mkDispIn)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">${mf === 'ALL' ? 'Total Cash Out' : esc(mf) + ' Cash Out'}</div><div style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(mkDispOut)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mkDispNet)}</div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
+          <div>
+            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">${mf === 'ALL' ? 'Total Cash In (Clients + CIB)' : esc(mf) + ' Cash In (Clients + CIB)'}</div>
+            <div class="money-blur" style="font-size:18px;font-weight:800;color:#4ade80;margin-top:2px;">+${fmtMoney(mt.totalIn)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+          </div>
+          <div>
+            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">${mf === 'ALL' ? 'Total Cash Out to MK' : esc(mf) + ' Cash Out to MK'}</div>
+            <div class="money-blur" style="font-size:18px;font-weight:800;color:#f87171;margin-top:2px;">−${fmtMoney(mt.totalOut)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+          </div>
+          <div>
+            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">Net from Safe (Direct Safe Cash)</div>
+            <div class="money-blur" style="font-size:18px;font-weight:800;color:var(--gold);margin-top:2px;">${netFromSafeFmt} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(180,144,104,0.28);">
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:10px;color:#4ade80;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;">1. Client Payments (Paired 1-to-1)</div>
+            <div class="money-blur" style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(mt.client.outTotal)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP (${mt.client.pairCount} pair${mt.client.pairCount === 1 ? '' : 's'})</span></div>
+            <div class="money-blur" style="font-size:11px;color:rgba(255,255,255,0.70);margin-top:2px;">In: <span style="color:#4ade80;">+${fmtMoney(mt.client.inTotal)}</span> · Out: <span style="color:#f87171;">−${fmtMoney(mt.client.outTotal)}</span> · Safe: 0</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:10px;color:#93c5fd;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;">2. CIB Cheques to MK (Paired 1-to-1)</div>
+            <div class="money-blur" style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(mt.cib.outTotal)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP (${mt.cib.pairCount} pair${mt.cib.pairCount === 1 ? '' : 's'})</span></div>
+            <div class="money-blur" style="font-size:11px;color:rgba(255,255,255,0.70);margin-top:2px;">In: <span style="color:#93c5fd;">+${fmtMoney(mt.cib.inTotal)}</span> · Out: <span style="color:#f87171;">−${fmtMoney(mt.cib.outTotal)}</span> · Safe: 0</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(180,144,104,0.30);border-radius:10px;padding:10px 12px;">
+            <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.5px;text-transform:uppercase;">3. Direct Cash from Safe to MK</div>
+            <div class="money-blur" style="font-size:16px;font-weight:800;color:${mt.directSafe.outTotal > 0 ? '#f87171' : '#fff'};margin-top:3px;">${mt.directSafe.outTotal > 0 ? '−' + fmtMoney(mt.directSafe.outTotal) : '0'} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP (${mt.directSafe.count} entr${mt.directSafe.count === 1 ? 'y' : 'ies'})</span></div>
+            <div class="money-blur" style="font-size:11px;color:rgba(255,255,255,0.70);margin-top:2px;">In: +0 · Out from Safe: <span style="color:#f87171;">−${fmtMoney(mt.directSafe.outTotal)}</span></div>
+          </div>
         </div>
       </div>
       <div class="filter-chips" style="margin-bottom:10px;">
-        <button class="f-chip ${mkMode==='monthly'?'active':''}" onclick="setCashFlowMkView('monthly')">Monthly Paired (Client → MK)</button>
-        <button class="f-chip ${mkMode==='ledger'?'active':''}" onclick="setCashFlowMkView('ledger')">Full Ledger (${mkRows.length})</button>
+        <button class="f-chip ${mkMode==='monthly'?'active':''}" onclick="setCashFlowMkView('monthly')">Monthly (3 Cases)</button>
+        <button class="f-chip ${mkMode==='cases'?'active':''}" onclick="setCashFlowMkView('cases')">Grouped by Case (1 / 2 / 3)</button>
+        <button class="f-chip ${mkMode==='ledger'?'active':''}" onclick="setCashFlowMkView('ledger')">Full Ledger (${mk3.flatRows.length})</button>
       </div>
       ${mkMode === 'ledger'
-        ? _renderFullLedgerTableHtml_(mkRows, 'No MK entries found for this filter.', false)
-        : _renderMkPairedMonthlyHtml_(d.mk, months, mf, d.year || STATE.activeYear)
+        ? _renderFullLedgerTableHtml_(mk3.flatRows, 'No MK entries found for this filter.', false, true)
+        : (mkMode === 'cases'
+            ? _renderMkGroupedByCaseHtml_(mk3, mf, d.year || STATE.activeYear)
+            : _renderMkPairedMonthlyHtml_(mk3, mf, d.year || STATE.activeYear))
       }`;
   } else if (sec === 'hk') {
     const hkMode = cf.hkViewMode || 'ledger';
@@ -10610,7 +10944,7 @@ async function exportCashFlowPdf(section) {
   const W = 1240, H = 1754, PAD = 56, TABLE_W = W - PAD * 2, BOTTOM_SAFE = H - 72;
   const SCALE = 1.5;
 
-  let docTitle = '', docSubtitle = '', summaryCards = [], cols = [], ledgerRows = [], extraSummaryRows = null;
+  let docTitle = '', docSubtitle = '', summaryCards = [], mkSubCardsPdf = null, cols = [], ledgerRows = [], extraSummaryRows = null;
 
   if (sec === 'hk') {
     const hk = d.hk || {};
@@ -10666,14 +11000,141 @@ async function exportCashFlowPdf(section) {
         grand: true
       }
     ];
+  } else if (sec === 'mk') {
+    const mk3 = _computeMkThreeCases_(d, mf);
+    const mt = mk3.totals;
+    const netSafeTxt = mt.netFromSafe > 0 ? ('−' + fmtMoney(mt.netFromSafe) + ' EGP') : '0 EGP';
+    docTitle = 'Mohamed El Kahhal (MK) — 3-Case Cash Flow';
+    docSubtitle = `Master Financial System ${year} · ${mf === 'ALL' ? 'All Months (Jan–Dec)' : mf + ' ' + year} · ${mk3.flatRows.length} entries`;
+    summaryCards = [
+      { lbl: 'TOTAL CASH IN (CLIENTS + CIB)', val: '+' + fmtMoney(mt.totalIn) + ' EGP', color: '#1F7A53', bg: '#F0F9F4' },
+      { lbl: 'TOTAL CASH OUT TO MK', val: '−' + fmtMoney(mt.totalOut) + ' EGP', color: '#B8423B', bg: '#FDF2F2' },
+      { lbl: 'NET FROM SAFE (DIRECT CASH)', val: netSafeTxt, color: '#8C6A43', bg: '#FAF5EE' }
+    ];
+    mkSubCardsPdf = [
+      {
+        lbl: `1. CLIENT PAYMENTS (${mt.client.pairCount} PAIRS)`,
+        val: fmtMoney(mt.client.outTotal) + ' EGP',
+        sub: `In: +${fmtMoney(mt.client.inTotal)}  |  Out to MK: −${fmtMoney(mt.client.outTotal)}`,
+        color: '#1F7A53',
+        accent: '#1F7A53',
+        bg: '#FFFFFF'
+      },
+      {
+        lbl: `2. CIB CHEQUES TO MK (${mt.cib.pairCount} PAIRS)`,
+        val: fmtMoney(mt.cib.outTotal) + ' EGP',
+        sub: `In (CIB): +${fmtMoney(mt.cib.inTotal)}  |  Out to MK: −${fmtMoney(mt.cib.outTotal)}`,
+        color: '#1D4ED8',
+        accent: '#1D4ED8',
+        bg: '#FFFFFF'
+      },
+      {
+        lbl: `3. DIRECT CASH FROM SAFE (${mt.directSafe.count})`,
+        val: (mt.directSafe.outTotal > 0 ? '−' + fmtMoney(mt.directSafe.outTotal) : '0') + ' EGP',
+        sub: `In: +0  |  Out from Safe: −${fmtMoney(mt.directSafe.outTotal)}`,
+        color: '#B8423B',
+        accent: '#B49068',
+        bg: '#FAF5EE'
+      }
+    ];
+    cols = [
+      { key: 'date', label: 'DATE', w: 118, align: 'left' },
+      { key: 'desc', label: 'TITLE / DESCRIPTION', w: 438, align: 'left', wrap: true },
+      { key: 'cat', label: 'CASE / MOVEMENT', w: 196, align: 'left', wrap: true },
+      { key: 'in', label: 'CASH IN (+)', w: 124, align: 'right' },
+      { key: 'out', label: 'OUT TO MK (−)', w: 124, align: 'right' },
+      { key: 'bal', label: 'NET SAFE', w: 128, align: 'right' }
+    ];
+
+    let running = 0;
+    const pushMkPdfRow = (r) => {
+      const isIn = r.dir === 'in';
+      const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+      running = Math.round((running + (isIn ? amt : -amt)) * 100) / 100;
+      const isIndentedOut = !isIn && r.caseType !== 'directSafe';
+      ledgerRows.push({
+        date: shortDate(r.date) || r.date || '—',
+        desc: (isIndentedOut ? '↳ ' : '') + (r.description || r.title || r.caseLabel || 'MK Entry'),
+        cat: r.caseLabel || (isIn ? 'Cash In' : 'Cash Out to MK'),
+        in: isIn ? ('+' + fmtMoney(amt)) : '—',
+        out: isIn ? '—' : ('−' + fmtMoney(amt)),
+        bal: fmtMoney(running),
+        inPos: isIn,
+        outPos: !isIn
+      });
+    };
+
+    mk3.activeMonths.forEach(m => {
+      const mb = mk3.byMonth[m];
+      const s = mb.subtotals;
+      const mSafeStr = s.netFromSafe > 0 ? ('−' + fmtMoney(s.netFromSafe)) : '0';
+      ledgerRows.push({
+        isBand: true,
+        text: `${m === 'Other' ? 'Other / Undated' : m + ' ' + year}   —   Total In: +${fmtMoney(s.totalIn)}   |   Total Out to MK: −${fmtMoney(s.totalOut)}   |   Net from Safe: ${mSafeStr} EGP`
+      });
+      if (mb.clientPairs.length) {
+        ledgerRows.push({
+          isSubBand: true,
+          bg: '#EEF8F2',
+          color: '#15803D',
+          text: `1. Client Payments to MK (Paired 1-to-1 · ${mb.clientPairs.length})  —  In: +${fmtMoney(s.client.inTotal)}  |  Out to MK: −${fmtMoney(s.client.outTotal)} EGP`
+        });
+        mb.clientPairs.forEach(p => { pushMkPdfRow(p.inRow); pushMkPdfRow(p.outRow); });
+      }
+      if (mb.cibPairs.length) {
+        ledgerRows.push({
+          isSubBand: true,
+          bg: '#EFF6FF',
+          color: '#1D4ED8',
+          text: `2. CIB Cheques to MK (Paired 1-to-1 · ${mb.cibPairs.length})  —  In (CIB): +${fmtMoney(s.cib.inTotal)}  |  Out to MK: −${fmtMoney(s.cib.outTotal)} EGP`
+        });
+        mb.cibPairs.forEach(p => { pushMkPdfRow(p.inRow); pushMkPdfRow(p.outRow); });
+      }
+      if (mb.directSafeRows.length) {
+        ledgerRows.push({
+          isSubBand: true,
+          bg: '#F8F2E8',
+          color: '#8C6A43',
+          text: `3. Direct Cash from Safe to MK (${mb.directSafeRows.length})  —  Cash Out to MK (From Safe): −${fmtMoney(s.directSafe.outTotal)} EGP`
+        });
+        mb.directSafeRows.forEach(rw => pushMkPdfRow(rw));
+      }
+    });
+
+    extraSummaryRows = [
+      {
+        label: `1. Client Payments to MK (Paired 1-to-1 · ${mt.client.pairCount} pairs)`,
+        inV: mt.client.inTotal,
+        outV: mt.client.outTotal,
+        netV: 0
+      },
+      {
+        label: `2. CIB Cheques to MK (Paired 1-to-1 · ${mt.cib.pairCount} pairs)`,
+        inV: mt.cib.inTotal,
+        outV: mt.cib.outTotal,
+        netV: 0
+      },
+      {
+        label: `3. Direct Cash from Safe to MK (From Safe Only · ${mt.directSafe.count} entries)`,
+        inV: 0,
+        outV: mt.directSafe.outTotal,
+        netV: mt.directSafe.net
+      },
+      {
+        label: `${mf === 'ALL' ? 'GRAND TOTAL' : mf.toUpperCase() + ' ' + year + ' TOTAL'} — MOHAMED EL KAHHAL (MK) · NET FROM SAFE`,
+        inV: mt.totalIn,
+        outV: mt.totalOut,
+        netV: mt.netBalance,
+        grand: true
+      }
+    ];
   } else {
-    const isMk = sec === 'mk';
-    const bucket = isMk ? d.mk : d.cib;
+    const bucket = d.cib;
     const raw = _getBucketLedgerRowsFiltered_(bucket, mf);
     let totIn = 0, totOut = 0;
     raw.forEach(r => { totIn += Number(r.inAmt || 0); totOut += Number(r.outAmt || 0); });
     const netVal = Math.round((totIn - totOut) * 100) / 100;
-    docTitle = isMk ? 'Mohamed El Kahhal (MK) — Cash Flow' : 'CIB Cheques — Statement';
+    docTitle = 'CIB Cheques — Statement';
     docSubtitle = `Master Financial System ${year} · ${mf === 'ALL' ? 'All Months (Jan–Dec)' : mf + ' ' + year} · ${raw.length} entries`;
     summaryCards = [
       { lbl: 'TOTAL CASH IN (+)', val: '+' + fmtMoney(totIn) + ' EGP', color: '#1F7A53', bg: '#F0F9F4' },
@@ -10689,55 +11150,33 @@ async function exportCashFlowPdf(section) {
       { key: 'out', label: 'OUT (−)', w: 122, align: 'right' },
       { key: 'bal', label: 'BALANCE', w: 129, align: 'right' }
     ];
-    // For MK show paired chronological order (Client Cash In -> Cash to MK right under it) by month; for CIB show In/Out by month
     const activeMonths = (d.months || ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Other'])
       .filter(m => mf === 'ALL' || m === mf)
-      .filter(m => bucket && bucket.byMonth && bucket.byMonth[m] && (
-        (Array.isArray(bucket.byMonth[m].pairedRows) && bucket.byMonth[m].pairedRows.length)
-        || bucket.byMonth[m].inRows.length || bucket.byMonth[m].outRows.length
-      ));
+      .filter(m => bucket && bucket.byMonth && bucket.byMonth[m] && (bucket.byMonth[m].inRows.length || bucket.byMonth[m].outRows.length));
     let running = 0;
     activeMonths.forEach(m => {
       const b = bucket.byMonth[m];
       ledgerRows.push({ isBand: true, text: `${m} ${m === 'Other' ? '' : year}  —  In: +${fmtMoney(b.inTotal)}  |  Out: −${fmtMoney(b.outTotal)}  |  Net: ${fmtMoney(b.net)} EGP` });
-      if (isMk && Array.isArray(b.pairedRows) && b.pairedRows.length) {
-        b.pairedRows.forEach(r => {
-          const isIn = r.dir === 'in';
-          const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
-          running = Math.round((running + (isIn ? amt : -amt)) * 100) / 100;
-          ledgerRows.push({
-            date: shortDate(r.date) || r.date || '—',
-            desc: (isIn ? '' : '↳ ') + (r.description || r.title || (isIn ? 'Client Cash In' : 'Cash to MK')),
-            cat: isIn ? 'Client Cash In' : 'Cash to MK',
-            in: isIn ? ('+' + fmtMoney(amt)) : '—',
-            out: isIn ? '—' : ('−' + fmtMoney(amt)),
-            bal: fmtMoney(running),
-            inPos: isIn,
-            outPos: !isIn
-          });
+      (b.inRows || []).forEach(r => {
+        running = Math.round((running + Number(r.amount || 0)) * 100) / 100;
+        ledgerRows.push({
+          date: shortDate(r.date) || r.date || '—',
+          desc: r.description || r.title || 'Cash In',
+          cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash In',
+          in: '+' + fmtMoney(r.amount), out: '—', bal: fmtMoney(running), inPos: true, outPos: false
         });
-      } else {
-        (b.inRows || []).forEach(r => {
-          running = Math.round((running + Number(r.amount || 0)) * 100) / 100;
-          ledgerRows.push({
-            date: shortDate(r.date) || r.date || '—',
-            desc: r.description || r.title || 'Cash In',
-            cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash In',
-            in: '+' + fmtMoney(r.amount), out: '—', bal: fmtMoney(running), inPos: true, outPos: false
-          });
+      });
+      (b.outRows || []).forEach(r => {
+        running = Math.round((running - Number(r.amount || 0)) * 100) / 100;
+        ledgerRows.push({
+          date: shortDate(r.date) || r.date || '—',
+          desc: r.description || r.title || 'Cash Out',
+          cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash Out',
+          in: '—', out: '−' + fmtMoney(r.amount), bal: fmtMoney(running), inPos: false, outPos: true
         });
-        (b.outRows || []).forEach(r => {
-          running = Math.round((running - Number(r.amount || 0)) * 100) / 100;
-          ledgerRows.push({
-            date: shortDate(r.date) || r.date || '—',
-            desc: r.description || r.title || 'Cash Out',
-            cat: [r.method, r.category].filter(Boolean).join(' · ') || 'Cash Out',
-            in: '—', out: '−' + fmtMoney(r.amount), bal: fmtMoney(running), inPos: false, outPos: true
-          });
-        });
-      }
+      });
     });
-    extraSummaryRows = [{ label: `GRAND TOTAL — ${isMk ? 'MOHAMED EL KAHHAL (MK)' : 'CIB CHEQUES'}`, inV: totIn, outV: totOut, netV: netVal, grand: true }];
+    extraSummaryRows = [{ label: 'GRAND TOTAL — CIB CHEQUES', inV: totIn, outV: totOut, netV: netVal, grand: true }];
   }
 
   // Measure every row precisely using Cairo/Inter canvas font so ZERO descriptions are clipped
@@ -10748,6 +11187,7 @@ async function exportCashFlowPdf(section) {
 
   const measured = ledgerRows.map(rw => {
     if (rw.isBand) return { isBand: true, text: rw.text, h: 38 };
+    if (rw.isSubBand) return { isSubBand: true, text: rw.text, bg: rw.bg, color: rw.color, h: 32 };
     mCtx.font = fontRow;
     const cellLines = {};
     let maxLines = 1;
@@ -10764,7 +11204,8 @@ async function exportCashFlowPdf(section) {
   });
 
   // Paginate rows cleanly across A4 pages
-  const p1StartY = 308 + 44; // header(132) + summary(106) + gap + tableHead(44)
+  const p1TableY = mkSubCardsPdf ? 366 : 308;
+  const p1StartY = p1TableY + 44;
   const pnStartY = 104 + 44; // compactHeader(84) + gap + tableHead(44)
   const pagesData = [];
   let idx = 0;
@@ -10830,25 +11271,54 @@ async function exportCashFlowPdf(section) {
       ctx.font = '500 13px "Inter", sans-serif';
       ctx.fillText(`Generated: ${STATE.today}`, W - PAD, 84);
 
-      // 4 Summary KPI Boxes
-      const gap = 14, boxW = (TABLE_W - gap * 3) / 4, boxY = 166;
+      // Summary KPI Boxes (3 or 4 columns) + Optional MK 3-Case Subtotals Row
+      const nCards = Math.max(1, summaryCards.length);
+      const gap = 14, boxW = (TABLE_W - gap * (nCards - 1)) / nCards;
+      const boxY = mkSubCardsPdf ? 156 : 166;
+      const boxH = mkSubCardsPdf ? 84 : 92;
       summaryCards.forEach((sc, ci) => {
         const bx = PAD + ci * (boxW + gap);
         ctx.fillStyle = sc.bg;
-        ctx.fillRect(bx, boxY, boxW, 92);
+        ctx.fillRect(bx, boxY, boxW, boxH);
         ctx.strokeStyle = 'rgba(54,53,51,0.12)';
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx, boxY, boxW, 92);
+        ctx.strokeRect(bx, boxY, boxW, boxH);
         ctx.fillStyle = '#B49068';
         ctx.fillRect(bx, boxY, boxW, 4);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#706E6A';
-        ctx.font = '700 11.5px "Montserrat", sans-serif';
-        ctx.fillText(sc.lbl, bx + 16, boxY + 32);
+        ctx.font = '700 11px "Montserrat", sans-serif';
+        ctx.fillText(sc.lbl, bx + 16, boxY + 29);
         ctx.fillStyle = sc.color;
-        ctx.font = '800 21px "Montserrat", "Inter", sans-serif';
-        ctx.fillText(sc.val, bx + 16, boxY + 68);
+        ctx.font = '800 20.5px "Montserrat", "Inter", sans-serif';
+        ctx.fillText(sc.val, bx + 16, boxY + 63);
       });
+
+      if (mkSubCardsPdf && mkSubCardsPdf.length) {
+        const sGap = 14, sCount = mkSubCardsPdf.length;
+        const sBoxW = (TABLE_W - sGap * (sCount - 1)) / sCount;
+        const sBoxY = 252, sBoxH = 92;
+        mkSubCardsPdf.forEach((mc, mi) => {
+          const bx = PAD + mi * (sBoxW + sGap);
+          ctx.fillStyle = mc.bg || '#FFFFFF';
+          ctx.fillRect(bx, sBoxY, sBoxW, sBoxH);
+          ctx.strokeStyle = 'rgba(54,53,51,0.13)';
+          ctx.lineWidth = 1.3;
+          ctx.strokeRect(bx, sBoxY, sBoxW, sBoxH);
+          ctx.fillStyle = mc.accent || '#B49068';
+          ctx.fillRect(bx, sBoxY, 5, sBoxH);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#605D57';
+          ctx.font = '700 10.5px "Montserrat", sans-serif';
+          ctx.fillText(mc.lbl, bx + 16, sBoxY + 24);
+          ctx.fillStyle = mc.color || '#2B2A28';
+          ctx.font = '800 18.5px "Montserrat", "Inter", sans-serif';
+          ctx.fillText(mc.val, bx + 16, sBoxY + 52);
+          ctx.fillStyle = '#706E6A';
+          ctx.font = '600 11.5px "Inter", sans-serif';
+          ctx.fillText(mc.sub, bx + 16, sBoxY + 76);
+        });
+      }
     } else {
       ctx.fillStyle = '#363533';
       ctx.fillRect(0, 0, W, 82);
@@ -10864,7 +11334,7 @@ async function exportCashFlowPdf(section) {
       ctx.fillText(`Page ${pi + 1} of ${totalPages}`, W - PAD, 48);
     }
 
-    let y = pd.isFirst ? 308 : 104;
+    let y = pd.isFirst ? p1TableY : 104;
 
     if (!pd.summaryOnly) {
       // Table Header
@@ -10901,6 +11371,19 @@ async function exportCashFlowPdf(section) {
           ctx.font = fontBand;
           ctx.textAlign = 'left';
           ctx.fillText(mr.text, PAD + 14, y + 24);
+          y += mr.h;
+          return;
+        }
+        if (mr.isSubBand) {
+          ctx.fillStyle = mr.bg || '#F4F1EA';
+          ctx.fillRect(PAD, y, TABLE_W, mr.h);
+          ctx.strokeStyle = 'rgba(54,53,51,0.12)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(PAD, y, TABLE_W, mr.h);
+          ctx.fillStyle = mr.color || '#2B2A28';
+          ctx.font = '700 13px "Montserrat", "Cairo", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(mr.text, PAD + 16, y + 21);
           y += mr.h;
           return;
         }
@@ -11153,51 +11636,318 @@ function exportCashFlowExcel(scope) {
     };
   };
 
+  const buildMkMonthlyThreeCaseSheet = () => {
+    const mk3 = _computeMkThreeCases_(d, mf);
+    const mt = mk3.totals;
+    const rows = [];
+    // Reserve rows 4..8 for Executive 3-Case Summary (filled with live formulas referencing monthly case subtotals below)
+    rows.push({
+      cells: [`EXECUTIVE SUMMARY — 3-CASE BREAKDOWN (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`, 'Net Impact on Safe', 'Case Rule', 'Count', 'Cash In (EGP)', 'Cash Out to MK (EGP)'],
+      style: 'sub'
+    });
+    const sumRow1Idx = rows.length; // Excel row 5
+    rows.push({ cells: ['1. Client Payments to MK (Paired 1-to-1)', '', 'Client Cash In ↔ Cash Out to MK (Same Amount & Date)', `${mt.client.pairCount} pair(s)`, mt.client.inTotal, mt.client.outTotal] });
+    const sumRow2Idx = rows.length; // Excel row 6
+    rows.push({ cells: ['2. CIB Cheques to MK (Paired 1-to-1)', '', 'Cash In (CIB Cheque) ↔ Cash Out to MK (Same Amount & Date)', `${mt.cib.pairCount} pair(s)`, mt.cib.inTotal, mt.cib.outTotal] });
+    const sumRow3Idx = rows.length; // Excel row 7
+    rows.push({ cells: ['3. Direct Cash from Safe to MK', '', 'Cash Out to MK (From Safe — No Paired Cash In)', `${mt.directSafe.count} entr${mt.directSafe.count === 1 ? 'y' : 'ies'}`, 0, mt.directSafe.outTotal] });
+    const sumGrandIdx = rows.length; // Excel row 8
+    rows.push({
+      cells: [
+        mf === 'ALL' ? 'TOTAL MOHAMED EL KAHHAL (MK) — NET FROM SAFE' : `${mf.toUpperCase()} ${d.year} TOTAL — NET FROM SAFE`,
+        { f: 'E8-F8', v: mt.netBalance },
+        `Direct Cash Drawn from Safe: ${fmtMoney(mt.netFromSafe)} EGP`,
+        'Net from Safe (Col B)',
+        { f: 'SUM(E5:E7)', v: mt.totalIn },
+        { f: 'SUM(F5:F7)', v: mt.totalOut }
+      ],
+      style: 'grand'
+    });
+
+    let excelRow = 4 + rows.length; // Currently row 9
+    const clientSubRows = [];
+    const cibSubRows = [];
+    const directSubRows = [];
+    const monthTotRows = [];
+
+    const pushCaseRow = (r, labelOverride) => {
+      const isIn = r.dir === 'in';
+      const amt = Number(r.amount || (isIn ? r.inAmt : r.outAmt) || 0);
+      rows.push({
+        cells: [
+          r.date || '',
+          labelOverride || r.caseLabel || (isIn ? 'Cash In' : 'Cash Out to MK'),
+          r.description || r.title || '',
+          [r.method, r.category].filter(Boolean).join(' · ') || 'Cash',
+          isIn ? amt : 0,
+          isIn ? 0 : amt
+        ]
+      });
+      excelRow++;
+    };
+
+    mk3.activeMonths.forEach(m => {
+      const mb = mk3.byMonth[m];
+      const s = mb.subtotals;
+      const mLabel = m === 'Other' ? 'Other / Undated' : `${m} ${d.year}`;
+      rows.push({ cells: [`MONTH: ${mLabel}`, '', '', '', '', ''], style: 'sub' });
+      excelRow++;
+
+      const mSubRefs = [];
+
+      if (mb.clientPairs.length) {
+        const sR = excelRow;
+        mb.clientPairs.forEach(p => {
+          pushCaseRow(p.inRow, '1) Client Cash In');
+          pushCaseRow(p.outRow, '↳ Cash Out to MK (Client)');
+        });
+        const eR = excelRow - 1;
+        rows.push({
+          cells: [
+            `${m} — Subtotal: Client Payments`,
+            { f: `E${excelRow}-F${excelRow}`, v: 0 },
+            `${mb.clientPairs.length} paired movement(s)`,
+            'Case 1 Subtotal',
+            { f: `SUM(E${sR}:E${eR})`, v: s.client.inTotal },
+            { f: `SUM(F${sR}:F${eR})`, v: s.client.outTotal }
+          ],
+          style: 'total'
+        });
+        clientSubRows.push(excelRow);
+        mSubRefs.push(excelRow);
+        excelRow++;
+      }
+
+      if (mb.cibPairs.length) {
+        const sR = excelRow;
+        mb.cibPairs.forEach(p => {
+          pushCaseRow(p.inRow, '2) Cash In (CIB Cheque)');
+          pushCaseRow(p.outRow, '↳ Cash Out to MK (CIB Cheque)');
+        });
+        const eR = excelRow - 1;
+        rows.push({
+          cells: [
+            `${m} — Subtotal: CIB Cheques to MK`,
+            { f: `E${excelRow}-F${excelRow}`, v: 0 },
+            `${mb.cibPairs.length} paired movement(s)`,
+            'Case 2 Subtotal',
+            { f: `SUM(E${sR}:E${eR})`, v: s.cib.inTotal },
+            { f: `SUM(F${sR}:F${eR})`, v: s.cib.outTotal }
+          ],
+          style: 'total'
+        });
+        cibSubRows.push(excelRow);
+        mSubRefs.push(excelRow);
+        excelRow++;
+      }
+
+      if (mb.directSafeRows.length) {
+        const sR = excelRow;
+        mb.directSafeRows.forEach(rw => {
+          pushCaseRow(rw, '3) Cash Out to MK (From Safe)');
+        });
+        const eR = excelRow - 1;
+        rows.push({
+          cells: [
+            `${m} — Subtotal: Direct Cash from Safe`,
+            { f: `E${excelRow}-F${excelRow}`, v: s.directSafe.net },
+            `${mb.directSafeRows.length} direct withdrawal(s) from Safe`,
+            'Case 3 Subtotal',
+            { f: `SUM(E${sR}:E${eR})`, v: 0 },
+            { f: `SUM(F${sR}:F${eR})`, v: s.directSafe.outTotal }
+          ],
+          style: 'total'
+        });
+        directSubRows.push(excelRow);
+        mSubRefs.push(excelRow);
+        excelRow++;
+      }
+
+      const mInF = mSubRefs.length ? mSubRefs.map(rn => `E${rn}`).join('+') : '0';
+      const mOutF = mSubRefs.length ? mSubRefs.map(rn => `F${rn}`).join('+') : '0';
+      rows.push({
+        cells: [
+          `${mLabel} TOTAL`,
+          { f: `E${excelRow}-F${excelRow}`, v: s.netBalance },
+          `Net from Safe: ${s.netFromSafe > 0 ? '-' + fmtMoney(s.netFromSafe) : '0'} EGP`,
+          'Month Net from Safe (Col B)',
+          { f: mInF, v: s.totalIn },
+          { f: mOutF, v: s.totalOut }
+        ],
+        style: 'grand'
+      });
+      monthTotRows.push(excelRow);
+      excelRow++;
+    });
+
+    // Bind top Executive Summary rows (Excel rows 5, 6, 7) to live case subtotals
+    rows[sumRow1Idx].cells[1] = { f: 'E5-F5', v: 0 };
+    rows[sumRow1Idx].cells[4] = clientSubRows.length ? { f: clientSubRows.map(r => `E${r}`).join('+'), v: mt.client.inTotal } : 0;
+    rows[sumRow1Idx].cells[5] = clientSubRows.length ? { f: clientSubRows.map(r => `F${r}`).join('+'), v: mt.client.outTotal } : 0;
+
+    rows[sumRow2Idx].cells[1] = { f: 'E6-F6', v: 0 };
+    rows[sumRow2Idx].cells[4] = cibSubRows.length ? { f: cibSubRows.map(r => `E${r}`).join('+'), v: mt.cib.inTotal } : 0;
+    rows[sumRow2Idx].cells[5] = cibSubRows.length ? { f: cibSubRows.map(r => `F${r}`).join('+'), v: mt.cib.outTotal } : 0;
+
+    rows[sumRow3Idx].cells[1] = { f: 'E7-F7', v: mt.directSafe.net };
+    rows[sumRow3Idx].cells[4] = directSubRows.length ? { f: directSubRows.map(r => `E${r}`).join('+'), v: 0 } : 0;
+    rows[sumRow3Idx].cells[5] = directSubRows.length ? { f: directSubRows.map(r => `F${r}`).join('+'), v: mt.directSafe.outTotal } : 0;
+
+    // Also add bottom Grand Total row if there were monthly blocks
+    if (monthTotRows.length) {
+      rows.push({
+        cells: [
+          mf === 'ALL' ? `GRAND TOTAL (${d.year}) — MOHAMED EL KAHHAL (MK)` : `${mf.toUpperCase()} ${d.year} GRAND TOTAL — MK`,
+          { f: `E${excelRow}-F${excelRow}`, v: mt.netBalance },
+          `Direct Cash Drawn from Safe: ${fmtMoney(mt.netFromSafe)} EGP`,
+          'Net from Safe (Col B)',
+          { f: monthTotRows.map(r => `E${r}`).join('+'), v: mt.totalIn },
+          { f: monthTotRows.map(r => `F${r}`).join('+'), v: mt.totalOut }
+        ],
+        style: 'grand'
+      });
+      excelRow++;
+    }
+
+    return {
+      name: 'MK Summary & Monthly',
+      title: `KAHHAL LOOMS — Mohamed El Kahhal (MK) 3-Case Cash Flow (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`,
+      subtitle: `1) Client Payments (1-to-1) · 2) CIB Cheques to MK (1-to-1) · 3) Direct Cash from Safe · Live Formulas · Generated ${STATE.today}`,
+      headers: ['Date / Section', 'Case / Net from Safe', 'Title / Description', 'Method / Category', 'Cash In (EGP)', 'Cash Out to MK (EGP)'],
+      colWidths: [24, 24, 46, 22, 16, 18],
+      rows,
+      orientation: 'landscape'
+    };
+  };
+
+  const buildMkGroupedByCaseSheet = () => {
+    const mk3 = _computeMkThreeCases_(d, mf);
+    const mt = mk3.totals;
+    const rows = [];
+    let excelRow = 4;
+    const subRowNums = [];
+
+    const appendCaseBlock = (hdrTitle, pairsOrRows, isPaired, subLabel, inSumVal, outSumVal) => {
+      rows.push({ cells: [hdrTitle, '', '', '', '', ''], style: 'sub' });
+      excelRow++;
+      const sR = excelRow;
+      if (isPaired) {
+        pairsOrRows.forEach(p => {
+          rows.push({ cells: [p.inRow.date || '', p.inRow.caseLabel, p.inRow.description || p.inRow.title || '', [p.inRow.method, p.inRow.category].filter(Boolean).join(' · '), p.amount, 0] });
+          excelRow++;
+          rows.push({ cells: [p.outRow.date || '', '↳ ' + p.outRow.caseLabel, p.outRow.description || p.outRow.title || '', [p.outRow.method, p.outRow.category].filter(Boolean).join(' · '), 0, p.amount] });
+          excelRow++;
+        });
+      } else {
+        pairsOrRows.forEach(rw => {
+          const amt = Number(rw.amount || rw.outAmt || 0);
+          rows.push({ cells: [rw.date || '', rw.caseLabel, rw.description || rw.title || '', [rw.method, rw.category].filter(Boolean).join(' · '), 0, amt] });
+          excelRow++;
+        });
+      }
+      const hasRows = excelRow > sR;
+      const eR = excelRow - 1;
+      const netV = Math.round((inSumVal - outSumVal) * 100) / 100;
+      rows.push({
+        cells: [
+          subLabel,
+          { f: `E${excelRow}-F${excelRow}`, v: netV },
+          hasRows ? `${isPaired ? pairsOrRows.length + ' pair(s)' : pairsOrRows.length + ' entr(y/ies)'}` : 'No movements in period',
+          'Subtotal Net (Col B)',
+          hasRows ? { f: `SUM(E${sR}:E${eR})`, v: inSumVal } : 0,
+          hasRows ? { f: `SUM(F${sR}:F${eR})`, v: outSumVal } : 0
+        ],
+        style: 'total'
+      });
+      subRowNums.push(excelRow);
+      excelRow++;
+    };
+
+    appendCaseBlock('CASE 1 — CLIENT PAYMENTS TO MK (PAIRED 1-TO-1)', mk3.allClientPairs, true, 'Subtotal — 1. Client Payments to MK', mt.client.inTotal, mt.client.outTotal);
+    appendCaseBlock('CASE 2 — CIB CHEQUES TO MK (PAIRED 1-TO-1)', mk3.allCibPairs, true, 'Subtotal — 2. CIB Cheques to MK', mt.cib.inTotal, mt.cib.outTotal);
+    appendCaseBlock('CASE 3 — DIRECT CASH FROM SAFE TO MK (FROM SAFE ONLY)', mk3.allDirectSafeRows, false, 'Subtotal — 3. Direct Cash from Safe to MK', 0, mt.directSafe.outTotal);
+
+    rows.push({
+      cells: [
+        mf === 'ALL' ? `GRAND TOTAL (${d.year}) — MOHAMED EL KAHHAL (MK)` : `${mf.toUpperCase()} ${d.year} TOTAL — MK`,
+        { f: `E${excelRow}-F${excelRow}`, v: mt.netBalance },
+        `Net from Safe (Direct Cash Drawn): ${fmtMoney(mt.netFromSafe)} EGP`,
+        'Net from Safe (Col B)',
+        { f: subRowNums.map(r => `E${r}`).join('+'), v: mt.totalIn },
+        { f: subRowNums.map(r => `F${r}`).join('+'), v: mt.totalOut }
+      ],
+      style: 'grand'
+    });
+
+    return {
+      name: 'MK By Case (3 Cases)',
+      title: `KAHHAL LOOMS — Mohamed El Kahhal (MK) Grouped by Case (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`,
+      subtitle: `Subtotals per Case + Total Cash In + Total Cash Out to MK + Net from Safe · Generated ${STATE.today}`,
+      headers: ['Date', 'Case / Net from Safe', 'Title / Description', 'Method / Category', 'Cash In (EGP)', 'Cash Out to MK (EGP)'],
+      colWidths: [16, 26, 46, 22, 16, 18],
+      rows,
+      orientation: 'landscape'
+    };
+  };
+
   const buildMkLedgerSheet = () => {
-    const raw = _getBucketLedgerRowsFiltered_(d.mk, mf);
-    let sIn = 0, sOut = 0;
-    const rows = raw.map(r => {
+    const mk3 = _computeMkThreeCases_(d, mf);
+    const raw = mk3.flatRows;
+    const mt = mk3.totals;
+    const rows = raw.map((r, idx) => {
       const iV = Number(r.inAmt || 0), oV = Number(r.outAmt || 0);
-      sIn = Math.round((sIn + iV) * 100) / 100;
-      sOut = Math.round((sOut + oV) * 100) / 100;
-      return { cells: [r.date || '', r.description || r.title || '', [r.method, r.category].filter(Boolean).join(' · '), iV, oV, Number(r.balance || 0)] };
+      const curR = 4 + idx;
+      const runF = idx === 0 ? `D4-E4` : `F${curR - 1}+D${curR}-E${curR}`;
+      return {
+        cells: [
+          r.date || '',
+          r.description || r.title || '',
+          r.caseLabel || [r.method, r.category].filter(Boolean).join(' · '),
+          iV,
+          oV,
+          { f: runF, v: Number(r.balance || 0) }
+        ]
+      };
     });
     const endR = 3 + raw.length;
     const totR = endR + 1;
     rows.push({
       cells: [
         '',
-        mf === 'ALL' ? 'GRAND TOTAL (MK)' : `${mf.toUpperCase()} TOTAL (MK)`,
-        `${raw.length} rows`,
-        { f: raw.length ? `SUM(D4:D${endR})` : '0', v: sIn },
-        { f: raw.length ? `SUM(E4:E${endR})` : '0', v: sOut },
-        { f: `D${totR}-E${totR}`, v: Math.round((sIn - sOut) * 100) / 100 }
+        mf === 'ALL' ? `GRAND TOTAL (MK) — NET FROM SAFE` : `${mf.toUpperCase()} TOTAL (MK) — NET FROM SAFE`,
+        `Clients: ${fmtMoney(mt.client.outTotal)} · CIB: ${fmtMoney(mt.cib.outTotal)} · Safe: ${fmtMoney(mt.directSafe.outTotal)}`,
+        { f: raw.length ? `SUM(D4:D${endR})` : '0', v: mt.totalIn },
+        { f: raw.length ? `SUM(E4:E${endR})` : '0', v: mt.totalOut },
+        { f: `D${totR}-E${totR}`, v: mt.netBalance }
       ],
       style: 'grand'
     });
     return {
       name: 'MK Full Ledger',
-      title: `KAHHAL LOOMS — Mohamed El Kahhal (MK) Full Ledger (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`,
-      subtitle: `Live Formulas · Generated ${STATE.today}`,
-      headers: ['Date', 'Title / Description', 'Method / Category', 'Cash In (EGP)', 'Cash Out (EGP)', 'Running Balance (EGP)'],
-      colWidths: [14, 48, 24, 16, 16, 18], rows
+      title: `KAHHAL LOOMS — Mohamed El Kahhal (MK) Chronological Ledger (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`,
+      subtitle: `Live Formulas · Running Net from Safe · Generated ${STATE.today}`,
+      headers: ['Date', 'Title / Description', 'Case / Movement Type', 'Cash In (EGP)', 'Cash Out to MK (EGP)', 'Running Net from Safe (EGP)'],
+      colWidths: [14, 46, 26, 16, 18, 20],
+      rows,
+      orientation: 'landscape'
     };
   };
 
   const sheets = [];
-  let fname = `KAHHAL_LOOMS_CashFlow_MK_HK_CIB_${d.year}.xlsx`;
+  const mSuffix = mf === 'ALL' ? String(d.year) : `${mf}_${d.year}`;
+  let fname = `KAHHAL_LOOMS_CashFlow_MK_HK_CIB_${mSuffix}.xlsx`;
   if (sc === 'hk') {
     const hk2Xlsx = _computeHkTwoBuckets_(d, 'ALL');
     sheets.push(buildHkLedgerSheet(), buildMonthlySheet('HK Uber', 'HK — Uber', hk2Xlsx.uber), buildMonthlySheet('HK Other Payments', 'HK — All Other Payments (Net of Cash In)', hk2Xlsx.otherPayments), buildHkSummarySheet());
-    fname = `KAHHAL_LOOMS_HK_11_HK_Account_${d.year}.xlsx`;
+    fname = `KAHHAL_LOOMS_HK_11_HK_Account_${mSuffix}.xlsx`;
   } else if (sc === 'mk') {
-    sheets.push(buildMonthlySheet('MK Monthly In-Out', 'Mohamed El Kahhal (MK)', d.mk), buildMkLedgerSheet());
-    fname = `KAHHAL_LOOMS_MK_CashFlow_${d.year}.xlsx`;
+    sheets.push(buildMkMonthlyThreeCaseSheet(), buildMkGroupedByCaseSheet(), buildMkLedgerSheet());
+    fname = `KAHHAL_LOOMS_MK_CashFlow_${mSuffix}.xlsx`;
   } else if (sc === 'cib') {
     sheets.push(buildMonthlySheet('CIB Cheques', 'CIB Cheques', d.cib));
-    fname = `KAHHAL_LOOMS_CIB_Cheques_${d.year}.xlsx`;
+    fname = `KAHHAL_LOOMS_CIB_Cheques_${mSuffix}.xlsx`;
   } else {
-    sheets.push(buildMonthlySheet('MK Cash Flow', 'Mohamed El Kahhal (MK)', d.mk), buildMkLedgerSheet(), buildHkLedgerSheet(), buildHkSummarySheet(), buildMonthlySheet('CIB Cheques', 'CIB Cheques', d.cib));
+    sheets.push(buildMkMonthlyThreeCaseSheet(), buildMkGroupedByCaseSheet(), buildMkLedgerSheet(), buildHkLedgerSheet(), buildHkSummarySheet(), buildMonthlySheet('CIB Cheques', 'CIB Cheques', d.cib));
   }
 
   const blob = buildA4PrintXlsxBlob(sheets);
