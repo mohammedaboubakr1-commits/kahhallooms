@@ -10436,6 +10436,24 @@ function _computeMkCleanLedger_(d, monthFilter) {
   };
 }
 
+function _computeMkOutflowsOnly_(mkData) {
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  let runBal = 0, clientOut = 0, cibOut = 0, safeOut = 0;
+  const rows = ((mkData && mkData.ledgerRows) || [])
+    .filter(r => Number(r.outAmt || 0) > 0)
+    .map(r => {
+      const outAmt = r2(r.outAmt);
+      runBal = r2(runBal - outAmt);
+      const cat = String(r.category || '').trim();
+      if (cat === 'Client Cash') clientOut = r2(clientOut + outAmt);
+      else if (cat === 'CIB Cheque') cibOut = r2(cibOut + outAmt);
+      else safeOut = r2(safeOut + outAmt);
+      return Object.assign({}, r, { inAmt: 0, outAmt, balance: runBal });
+    });
+  const totalOut = r2(clientOut + cibOut + safeOut);
+  return { rows, clientOut, cibOut, safeOut, totalOut };
+}
+
 function _renderMkMonthlySummaryTableHtml_(mkData, monthFilter, year) {
   const rows = (mkData.monthlySummary || []).filter(m => (monthFilter === 'ALL' || m.month === monthFilter) && (m.totalCashIn > 0 || m.cashToMk > 0 || monthFilter === m.month));
   if (!rows.length) return '';
@@ -10500,6 +10518,7 @@ function renderCashFlowTab() {
   if (sec === 'mk') {
     const mkMode = cf.mkViewMode || 'ledger';
     const mkData = _computeMkCleanLedger_(d, mf);
+    const mkOnly = _computeMkOutflowsOnly_(mkData);
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
@@ -10547,11 +10566,35 @@ function renderCashFlowTab() {
       <div class="filter-chips" style="margin-bottom:10px;">
         <button class="f-chip ${mkMode==='ledger'?'active':''}" onclick="setCashFlowMkView('ledger')">6-Column Ledger + Monthly Summary (${mkData.ledgerRows.length})</button>
         <button class="f-chip ${mkMode==='monthlyOnly'?'active':''}" onclick="setCashFlowMkView('monthlyOnly')">Month-by-Month Summary</button>
+        <button class="f-chip ${mkMode==='mkOnly'?'active':''}" onclick="setCashFlowMkView('mkOnly')">MK Only — Cash Out (${mkOnly.rows.length})</button>
       </div>
-      ${_renderMkMonthlySummaryTableHtml_(mkData, mf, yrDisp)}
-      ${mkMode === 'monthlyOnly'
-        ? ''
-        : _renderFullLedgerTableHtml_(mkData.ledgerRows, 'No MK / Safe Cash Flow entries found for this filter.', false, true)
+      ${mkMode === 'mkOnly'
+        ? `<div class="card border-gold" style="margin-bottom:12px;padding:12px 14px;">
+             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+               <div style="background:rgba(31,122,83,0.06);border:1px solid rgba(31,122,83,0.18);border-radius:8px;padding:8px 10px;">
+                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Client-Linked to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1F7A53;margin-top:2px;">−${fmtMoney(mkOnly.clientOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+               </div>
+               <div style="background:rgba(29,78,216,0.06);border:1px solid rgba(29,78,216,0.18);border-radius:8px;padding:8px 10px;">
+                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">CIB Cheque to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1D4ED8;margin-top:2px;">−${fmtMoney(mkOnly.cibOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+               </div>
+               <div style="background:rgba(140,106,67,0.08);border:1px solid rgba(140,106,67,0.22);border-radius:8px;padding:8px 10px;">
+                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Direct Safe to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#8C6A43;margin-top:2px;">−${fmtMoney(mkOnly.safeOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+               </div>
+               <div style="background:rgba(184,66,59,0.08);border:1px solid rgba(184,66,59,0.25);border-radius:8px;padding:8px 10px;">
+                 <div style="font-size:10.5px;color:#B8423B;font-weight:800;">Total Cash to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#B8423B;margin-top:2px;">−${fmtMoney(mkOnly.totalOut)} EGP</div>
+               </div>
+             </div>
+           </div>
+           ${_renderFullLedgerTableHtml_(mkOnly.rows, 'No Cash Out to MK entries found for this filter.', false, true)}`
+        : `${_renderMkMonthlySummaryTableHtml_(mkData, mf, yrDisp)}
+           ${mkMode === 'monthlyOnly'
+             ? ''
+             : _renderFullLedgerTableHtml_(mkData.ledgerRows, 'No MK / Safe Cash Flow entries found for this filter.', false, true)
+           }`
       }`;
   } else if (sec === 'hk') {
     const hkMode = cf.hkViewMode || 'ledger';
@@ -10796,15 +10839,8 @@ async function exportCashFlowPdf(section) {
   } else if (sec === 'mk') {
     const mkData = _computeMkCleanLedger_(d, mf);
     const mt = mkData.totals;
+    const isMkOnly = (STATE.cashFlow.mkViewMode === 'mkOnly');
     docTitle = `Mohamed El Kahhal (MK) — ${mkData.source}`;
-    docSubtitle = `${mf === 'ALL' ? 'All Months (Jan–Dec ' + year + ')' : mf + ' ' + year} · Full 6-Column Ledger · ${mkData.ledgerRows.length} rows`;
-    summaryCards = [
-      { lbl: 'CLIENT CASH IN', val: '+' + fmtMoney(mt.clientCashIn) + ' EGP', color: '#1F7A53', bg: '#F0F9F4' },
-      { lbl: 'CIB CHEQUE CASHED', val: '+' + fmtMoney(mt.cibChequeCashed) + ' EGP', color: '#1D4ED8', bg: '#EFF6FF' },
-      { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(mt.totalCashIn) + ' EGP', color: '#2B2A28', bg: '#FFFFFF' },
-      { lbl: 'CASH TO MK', val: '−' + fmtMoney(mt.cashToMk) + ' EGP', color: '#B8423B', bg: '#FDF2F2' },
-      { lbl: 'NET RETAINED (SAFE POOL)', val: fmtMoney(mt.netRetained) + ' EGP', color: '#8C6A43', bg: '#FAF5EE' }
-    ];
     cols = [
       { key: 'date', label: 'DATE', w: 125, align: 'left' },
       { key: 'desc', label: 'TITLE / DESCRIPTION', w: 465, align: 'left', wrap: true },
@@ -10813,38 +10849,79 @@ async function exportCashFlowPdf(section) {
       { key: 'out', label: 'OUT (−)', w: 122, align: 'right' },
       { key: 'bal', label: 'BALANCE', w: 129, align: 'right' }
     ];
-    ledgerRows = mkData.ledgerRows.map(r => ({
-      date: shortDate(r.date) || r.date || '—',
-      desc: r.description || r.title || '—',
-      cat: r.category || 'Client Cash',
-      in: r.inAmt > 0 ? '+' + fmtMoney(r.inAmt) : '—',
-      out: r.outAmt > 0 ? '−' + fmtMoney(r.outAmt) : '—',
-      bal: r.balance !== null && r.balance !== undefined ? fmtMoney(r.balance) : '—',
-      inPos: r.inAmt > 0,
-      outPos: r.outAmt > 0
-    }));
-    const monthSumRowsPdf = mf === 'ALL'
-      ? (mkData.monthlySummary || [])
-          .filter(m => m.totalCashIn > 0 || m.cashToMk > 0)
-          .map(m => ({
-            label: `${m.month} ${year}  (Client: +${fmtMoney(m.clientCashIn)}  |  CIB: +${fmtMoney(m.cibChequeCashed)})`,
-            inV: m.totalCashIn,
-            outV: m.cashToMk,
-            netV: m.netRetained
-          }))
-      : [
-          { label: 'Client Cash In', inV: mt.clientCashIn, outV: 0, netV: mt.clientCashIn },
-          { label: 'CIB Cheque Cashed', inV: mt.cibChequeCashed, outV: 0, netV: mt.cibChequeCashed }
-        ];
-    extraSummaryRows = monthSumRowsPdf.concat([
-      {
-        label: `${mf === 'ALL' ? 'GRAND TOTAL (' + year + ')' : mf.toUpperCase() + ' ' + year + ' TOTAL'} — NET RETAINED (SAFE POOL: Showroom Expenses & HK)`,
-        inV: mt.totalCashIn,
-        outV: mt.cashToMk,
-        netV: mt.netRetained,
-        grand: true
-      }
-    ]);
+    if (isMkOnly) {
+      const mkOnly = _computeMkOutflowsOnly_(mkData);
+      docSubtitle = `${mf === 'ALL' ? 'All Months (Jan–Dec ' + year + ')' : mf + ' ' + year} · MK Outflows Only · ${mkOnly.rows.length} rows`;
+      summaryCards = [
+        { lbl: 'CLIENT-LINKED TO MK', val: '−' + fmtMoney(mkOnly.clientOut) + ' EGP', color: '#1F7A53', bg: '#F0F9F4' },
+        { lbl: 'CIB CHEQUE TO MK', val: '−' + fmtMoney(mkOnly.cibOut) + ' EGP', color: '#1D4ED8', bg: '#EFF6FF' },
+        { lbl: 'DIRECT FROM SAFE TO MK', val: '−' + fmtMoney(mkOnly.safeOut) + ' EGP', color: '#8C6A43', bg: '#FAF5EE' },
+        { lbl: 'TOTAL CASH TO MK', val: '−' + fmtMoney(mkOnly.totalOut) + ' EGP', color: '#B8423B', bg: '#FDF2F2' }
+      ];
+      ledgerRows = mkOnly.rows.map(r => ({
+        date: shortDate(r.date) || r.date || '—',
+        desc: r.description || r.title || '—',
+        cat: r.category || 'Direct Safe Cash',
+        in: '—',
+        out: r.outAmt > 0 ? '−' + fmtMoney(r.outAmt) : '—',
+        bal: r.balance !== null && r.balance !== undefined ? fmtMoney(r.balance) : '—',
+        inPos: false,
+        outPos: r.outAmt > 0
+      }));
+      extraSummaryRows = [
+        { label: 'Client-Linked Cash to MK', inV: 0, outV: mkOnly.clientOut, netV: -mkOnly.clientOut },
+        { label: 'CIB Cheque Cashed to MK', inV: 0, outV: mkOnly.cibOut, netV: -mkOnly.cibOut },
+        { label: 'Direct Safe Cash to MK', inV: 0, outV: mkOnly.safeOut, netV: -mkOnly.safeOut },
+        {
+          label: `${mf === 'ALL' ? 'GRAND TOTAL (' + year + ')' : mf.toUpperCase() + ' ' + year + ' TOTAL'} — TOTAL CASH OUT TO MK`,
+          inV: 0,
+          outV: mkOnly.totalOut,
+          netV: -mkOnly.totalOut,
+          grand: true
+        }
+      ];
+    } else {
+      docSubtitle = `${mf === 'ALL' ? 'All Months (Jan–Dec ' + year + ')' : mf + ' ' + year} · Full 6-Column Ledger · ${mkData.ledgerRows.length} rows`;
+      summaryCards = [
+        { lbl: 'CLIENT CASH IN', val: '+' + fmtMoney(mt.clientCashIn) + ' EGP', color: '#1F7A53', bg: '#F0F9F4' },
+        { lbl: 'CIB CHEQUE CASHED', val: '+' + fmtMoney(mt.cibChequeCashed) + ' EGP', color: '#1D4ED8', bg: '#EFF6FF' },
+        { lbl: 'TOTAL CASH IN', val: '+' + fmtMoney(mt.totalCashIn) + ' EGP', color: '#2B2A28', bg: '#FFFFFF' },
+        { lbl: 'CASH TO MK', val: '−' + fmtMoney(mt.cashToMk) + ' EGP', color: '#B8423B', bg: '#FDF2F2' },
+        { lbl: 'NET RETAINED (SAFE POOL)', val: fmtMoney(mt.netRetained) + ' EGP', color: '#8C6A43', bg: '#FAF5EE' }
+      ];
+      ledgerRows = mkData.ledgerRows.map(r => ({
+        date: shortDate(r.date) || r.date || '—',
+        desc: r.description || r.title || '—',
+        cat: r.category || 'Client Cash',
+        in: r.inAmt > 0 ? '+' + fmtMoney(r.inAmt) : '—',
+        out: r.outAmt > 0 ? '−' + fmtMoney(r.outAmt) : '—',
+        bal: r.balance !== null && r.balance !== undefined ? fmtMoney(r.balance) : '—',
+        inPos: r.inAmt > 0,
+        outPos: r.outAmt > 0
+      }));
+      const monthSumRowsPdf = mf === 'ALL'
+        ? (mkData.monthlySummary || [])
+            .filter(m => m.totalCashIn > 0 || m.cashToMk > 0)
+            .map(m => ({
+              label: `${m.month} ${year}  (Client: +${fmtMoney(m.clientCashIn)}  |  CIB: +${fmtMoney(m.cibChequeCashed)})`,
+              inV: m.totalCashIn,
+              outV: m.cashToMk,
+              netV: m.netRetained
+            }))
+        : [
+            { label: 'Client Cash In', inV: mt.clientCashIn, outV: 0, netV: mt.clientCashIn },
+            { label: 'CIB Cheque Cashed', inV: mt.cibChequeCashed, outV: 0, netV: mt.cibChequeCashed }
+          ];
+      extraSummaryRows = monthSumRowsPdf.concat([
+        {
+          label: `${mf === 'ALL' ? 'GRAND TOTAL (' + year + ')' : mf.toUpperCase() + ' ' + year + ' TOTAL'} — NET RETAINED (SAFE POOL: Showroom Expenses & HK)`,
+          inV: mt.totalCashIn,
+          outV: mt.cashToMk,
+          netV: mt.netRetained,
+          grand: true
+        }
+      ]);
+    }
   } else {
     const bucket = d.cib;
     const raw = _getBucketLedgerRowsFiltered_(bucket, mf);
@@ -11353,8 +11430,48 @@ function exportCashFlowExcel(scope) {
     };
   };
 
-  const buildMkLedgerSheet = () => {
+  const buildMkLedgerSheet = (onlyOutflows) => {
     const mkData = _computeMkCleanLedger_(d, mf);
+    if (onlyOutflows) {
+      const mkOnly = _computeMkOutflowsOnly_(mkData);
+      const raw = mkOnly.rows;
+      const rows = raw.map((r, idx) => {
+        const oV = Number(r.outAmt || 0);
+        const curR = 4 + idx;
+        const runF = idx === 0 ? `0-E4` : `F${curR - 1}-E${curR}`;
+        return {
+          cells: [
+            r.date || '',
+            r.description || r.title || '',
+            r.category || 'Direct Safe Cash',
+            0,
+            oV,
+            { f: runF, v: Number(r.balance || 0) }
+          ]
+        };
+      });
+      const endR = 3 + raw.length;
+      const totR = endR + 1;
+      rows.push({
+        cells: [
+          '',
+          mf === 'ALL' ? `GRAND TOTAL (${d.year}) — TOTAL CASH OUT TO MK` : `${mf.toUpperCase()} ${d.year} TOTAL — TOTAL CASH OUT TO MK`,
+          `${raw.length} rows`,
+          { f: raw.length ? `SUM(D4:D${endR})` : '0', v: 0 },
+          { f: raw.length ? `SUM(E4:E${endR})` : '0', v: mkOnly.totalOut },
+          { f: `0-E${totR}`, v: -mkOnly.totalOut }
+        ],
+        style: 'grand'
+      });
+      return {
+        name: 'MK Outflows Only',
+        title: `KAHHAL LOOMS — Mohamed El Kahhal (MK) Cash Outflows Only (${mf === 'ALL' ? d.year : mf + ' ' + d.year})`,
+        subtitle: `Source: ${mkData.source} · MK Outflows Only · Live Formulas · Generated ${STATE.today}`,
+        headers: ['DATE', 'TITLE / DESCRIPTION', 'CATEGORY / GROUP', 'IN (+)', 'OUT (−)', 'BALANCE'],
+        colWidths: [14, 50, 20, 16, 16, 18],
+        rows
+      };
+    }
     const raw = mkData.ledgerRows;
     const mt = mkData.totals;
     const rows = raw.map((r, idx) => {
@@ -11444,8 +11561,13 @@ function exportCashFlowExcel(scope) {
     sheets.push(buildHkLedgerSheet(), buildMonthlySheet('HK Uber', 'HK — Uber', hk2Xlsx.uber), buildMonthlySheet('HK Other Payments', 'HK — All Other Payments (Net of Cash In)', hk2Xlsx.otherPayments), buildHkSummarySheet());
     fname = `KAHHAL_LOOMS_HK_11_HK_Account_${mSuffix}.xlsx`;
   } else if (sc === 'mk') {
-    sheets.push(buildMkLedgerSheet(), buildMkMonthlySummarySheet());
-    fname = `KAHHAL_LOOMS_MK_CashFlow_${mSuffix}.xlsx`;
+    if (STATE.cashFlow.mkViewMode === 'mkOnly') {
+      sheets.push(buildMkLedgerSheet(true));
+      fname = `KAHHAL_LOOMS_MK_Only_${mSuffix}.xlsx`;
+    } else {
+      sheets.push(buildMkLedgerSheet(), buildMkMonthlySummarySheet());
+      fname = `KAHHAL_LOOMS_MK_CashFlow_${mSuffix}.xlsx`;
+    }
   } else if (sc === 'cib') {
     sheets.push(buildMonthlySheet('CIB Cheques', 'CIB Cheques', d.cib));
     fname = `KAHHAL_LOOMS_CIB_Cheques_${mSuffix}.xlsx`;
