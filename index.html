@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'self'; object-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; object-src 'none';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#363533" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2320,6 +2320,81 @@ body {
   .kl-ob-val { font-size: 22px; }
 }
 
+/* ==================== v4.8.0 PRIVACY INPUT BLUR, SHOWROOM ROLE, OFFLINE QUEUE & ANALYTICS ==================== */
+body.hide-money input.money-input:not(:focus),
+body.hide-money .money-input-wrap input:not(:focus) {
+  filter: blur(6px) !important;
+  transition: filter 0.16s ease;
+}
+body.hide-money .num-col,
+body.hide-money .cf-row-amt,
+body.hide-money .kl-fin-hero-val,
+body.hide-money .kl-fin-sub-val,
+body.hide-money .kl-ob-val {
+  filter: blur(7px) !important;
+  user-select: none !important;
+}
+
+body.role-showroom .admin-only {
+  display: none !important;
+}
+body.role-showroom #floatingDock [data-tab="finance"],
+body.role-showroom #desktopSidebar [data-tab="finance"] {
+  display: none !important;
+}
+body.role-showroom #floatingDock {
+  grid-template-columns: 1fr 1fr 62px 1fr !important;
+  width: min(100%, 350px) !important;
+}
+
+.kl-offline-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 1060px;
+  margin: 8px auto 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(180, 144, 104, 0.22);
+  border: 1px solid rgba(203, 176, 141, 0.45);
+  color: #F7F4EE;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.kl-offline-banner.visible { display: flex; }
+
+.kl-bar-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(54, 53, 51, 0.08);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.kl-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #B49068, #8C6A43);
+}
+.kl-bar-fill.green { background: linear-gradient(90deg, #279364, #1F7A53); }
+.kl-bar-fill.charcoal { background: linear-gradient(90deg, #4A4845, #2B2A28); }
+
+.kl-briefing-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(60, 59, 56, 0.96), rgba(43, 42, 40, 0.96));
+  border: 1px solid rgba(180, 144, 104, 0.35);
+  color: #F7F6F3;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(28, 27, 25, 0.12);
+}
+.kl-briefing-pill:active { transform: scale(0.99); }
+
 </style>
 </head>
 <body>
@@ -2387,13 +2462,17 @@ body {
               <span>Undo</span>
               <span class="undo-badge kl-menu-badge" id="undoBadge"></span>
             </button>
-            <button type="button" class="kl-hdr-menu-item" onclick="closeHdrMoreMenu();openArchiveModal()">
+            <button type="button" class="kl-hdr-menu-item" onclick="closeHdrMoreMenu();openMorningBriefingModal()">
+              <svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>Morning Briefing</span>
+            </button>
+            <button type="button" class="kl-hdr-menu-item admin-only" onclick="closeHdrMoreMenu();openArchiveModal()">
               <svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
               <span>Archive &amp; Restore</span>
             </button>
-            <button type="button" class="kl-hdr-menu-item" onclick="closeHdrMoreMenu();openChangePasswordModal()">
+            <button type="button" class="kl-hdr-menu-item admin-only" onclick="closeHdrMoreMenu();openChangePasswordModal()">
               <svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></svg>
-              <span>Change Password</span>
+              <span>Passwords &amp; Access</span>
             </button>
             <div class="kl-hdr-menu-sep"></div>
             <button type="button" class="kl-hdr-menu-item danger" onclick="closeHdrMoreMenu();lockApp()">
@@ -2410,11 +2489,15 @@ body {
       <span class="crm-search-icon"><svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
       <input id="crmSearch" class="crm-search-input" type="text"
              placeholder="Search client, SKU, or Drive..."
-             oninput="onCrmSearch(this.value)" onfocus="onCrmSearch(this.value)" />
+             oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.7.8</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.8.0</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
+    </div>
+    <div id="offlineQueueBanner" class="kl-offline-banner">
+      <span id="offlineQueueText">Offline mode · Changes queued</span>
+      <button type="button" class="btn-sm gold" style="padding:3px 10px !important;font-size:11px;" onclick="flushOfflineQueue(true)">Sync Now</button>
     </div>
   </header>
 
@@ -2448,7 +2531,8 @@ body {
     <div class="side-sec-title">Quick Actions</div>
     <div class="side-actions">
       <button class="side-act-btn primary-cta" onclick="jumpToQuickQuote()"><span>📄</span><span class="side-label">+ Create Quote</span></button>
-      <button class="side-act-btn" onclick="openOutflowModal(null)"><span>💸</span><span class="side-label">Log Expense</span></button>
+      <button class="side-act-btn admin-only" onclick="openOutflowModal(null)"><span>💸</span><span class="side-label">Log Expense</span></button>
+      <button class="side-act-btn" onclick="openMorningBriefingModal()"><span>☀️</span><span class="side-label">Morning Briefing</span></button>
       <button class="side-act-btn" onclick="jumpToStockChecker()"><span>🔍</span><span class="side-label">Stock Checker</span></button>
       <button class="side-act-btn" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')"><span>🏡</span><span class="side-label">Arrange Trial</span></button>
     </div>
@@ -2501,12 +2585,15 @@ const STORAGE_TOKEN = 'kl_v18_session_token';
 const LEGACY_STORAGE_PASS = 'kl_v13_pass';
 
 let STATE = {
+  role: 'admin',
+  hasShowroomPass: false,
   today: new Date().toISOString().slice(0, 10),
   orders: [], receivables: [], closing: [], trials: [], washing: [],
   tasks: [], accountability: [], outflows: [],
   activeYear: new Date().getFullYear(),
   availableYears: [new Date().getFullYear()],
   selectedYear: null,
+  closingScope: 'month',
   monthEnd: null,
   catalogPdfs: null,
   salesHistory2026: [],
@@ -2865,10 +2952,19 @@ function setLoading(on) {
 }
 
 const DASH_CACHE_KEY = 'kl_dash_cache_v1';
+const LAST_ACTIVE_TS_KEY = 'kl_last_active_ts';
+const OFFLINE_QUEUE_KEY = 'kl_offline_queue_v1';
+const FORM_DRAFTS_KEY = 'kl_form_drafts_v1';
 let _pendingBgSyncs = 0;
+let _pendingByKey = {};
 let _bgSyncChain = Promise.resolve();
 let _bgBaseSnapshots = {};
 let _lastSyncedAt = 0;
+let _crmDirectoryCache = null;
+
+function invalidateCrmCache_() {
+  _crmDirectoryCache = null;
+}
 
 function formatLastUpdated_() {
   if (!_lastSyncedAt) return '';
@@ -2879,43 +2975,107 @@ function formatLastUpdated_() {
   return `Updated ${Math.floor(mins / 60)}h ago`;
 }
 
+function getOfflineQueue_() {
+  try {
+    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function saveOfflineQueue_(arr) {
+  try {
+    if (!arr || !arr.length) localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    else localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
+  } catch (e) {}
+  updateOfflineQueueBanner_();
+  updateSyncIndicator();
+}
+
+function updateOfflineQueueBanner_() {
+  const banner = document.getElementById('offlineQueueBanner');
+  const txt = document.getElementById('offlineQueueText');
+  if (!banner || !txt) return;
+  const q = getOfflineQueue_();
+  const isOff = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  if (q.length > 0 || isOff) {
+    banner.classList.add('visible');
+    if (q.length > 0) {
+      txt.textContent = (isOff ? '📴 Offline' : '🔄 Online') + ` · ${q.length} queued change${q.length > 1 ? 's' : ''} waiting to sync`;
+    } else {
+      txt.textContent = '📴 Offline mode — quick actions & drafts will save locally until reconnected';
+    }
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
 function updateSyncIndicator() {
   const el = document.getElementById('todayLabel');
   if (!el) return;
-  const base = 'Command Center · ' + shortDate(STATE.today);
+  const roleTag = STATE.role === 'showroom' ? ' · Showroom' : '';
+  const base = 'Command Center' + roleTag + ' · ' + shortDate(STATE.today);
+  const qLen = getOfflineQueue_().length;
   if (_pendingBgSyncs > 0) {
     el.textContent = base + ' · Syncing...';
+  } else if (qLen > 0) {
+    el.textContent = base + ` · ${qLen} Queued`;
+  } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    el.textContent = base + ' · Offline';
   } else {
     el.textContent = base;
   }
 }
 setInterval(updateSyncIndicator, 30000);
-// Auto-lock after 30 minutes of inactivity to protect cached financial data on shared/unattended devices
+// Auto-lock after 30 minutes of inactivity (persisted across tab close / reopen) to protect financial data
 const AUTO_LOCK_IDLE_MS = 30 * 60 * 1000;
 let _lastActivityTs = Date.now();
-function touchUserActivity() { _lastActivityTs = Date.now(); }
+let _lastPersistedWriteTs = 0;
+function touchUserActivity(forcePersist) {
+  const now = Date.now();
+  _lastActivityTs = now;
+  if (forcePersist || (now - _lastPersistedWriteTs) >= 10000) {
+    _lastPersistedWriteTs = now;
+    try {
+      if (localStorage.getItem(STORAGE_TOKEN)) {
+        localStorage.setItem(LAST_ACTIVE_TS_KEY, String(now));
+      }
+    } catch (e) {}
+  }
+}
 ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => {
-  window.addEventListener(ev, touchUserActivity, { passive: true });
+  window.addEventListener(ev, () => touchUserActivity(false), { passive: true });
 });
 setInterval(() => {
-  if (localStorage.getItem(STORAGE_TOKEN) && (Date.now() - _lastActivityTs) >= AUTO_LOCK_IDLE_MS) {
-    lockApp(true);
-    const errEl = document.getElementById('lockErr');
-    if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
+  if (localStorage.getItem(STORAGE_TOKEN)) {
+    const persisted = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || _lastActivityTs || 0);
+    const effLast = Math.max(_lastActivityTs, persisted);
+    if ((Date.now() - effLast) >= AUTO_LOCK_IDLE_MS) {
+      lockApp(true);
+      const errEl = document.getElementById('lockErr');
+      if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
+    }
   }
 }, 60 * 1000);
 
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && localStorage.getItem(STORAGE_TOKEN)) {
+    try { localStorage.setItem(LAST_ACTIVE_TS_KEY, String(_lastActivityTs)); } catch (e) {}
+    return;
+  }
   if (document.visibilityState === 'visible' && localStorage.getItem(STORAGE_TOKEN)) {
-    if ((Date.now() - _lastActivityTs) >= AUTO_LOCK_IDLE_MS) {
+    const persisted = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || 0);
+    const effLast = persisted || _lastActivityTs;
+    if ((Date.now() - effLast) >= AUTO_LOCK_IDLE_MS) {
       lockApp(true);
       const errEl = document.getElementById('lockErr');
       if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
       return;
     }
-    touchUserActivity();
-    if (_lastSyncedAt && (Date.now() - _lastSyncedAt) > 120000 && navigator.onLine) {
-      loadData(false, true);
+    touchUserActivity(true);
+    if (navigator.onLine) {
+      if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
+      else if (_lastSyncedAt && (Date.now() - _lastSyncedAt) > 120000) loadData(false, true);
     }
   }
 });
@@ -2924,19 +3084,22 @@ let _dashCacheTimer = null;
 function saveDashCache(immediate) {
   const _write = () => {
   try {
+    const isSr = STATE.role === 'showroom';
     const snap = {
+      role: STATE.role || 'admin',
+      hasShowroomPass: !!STATE.hasShowroomPass,
       today: STATE.today,
       orders: STATE.orders,
-      receivables: STATE.receivables,
-      closing: STATE.closing,
+      receivables: isSr ? [] : STATE.receivables,
+      closing: isSr ? [] : STATE.closing,
       trials: STATE.trials,
       washing: STATE.washing,
       tasks: STATE.tasks,
       accountability: STATE.accountability,
-      outflows: STATE.outflows,
+      outflows: isSr ? [] : STATE.outflows,
       activeYear: STATE.activeYear,
       availableYears: STATE.availableYears,
-      monthEnd: STATE.monthEnd,
+      monthEnd: isSr ? null : STATE.monthEnd,
       catalogPdfs: STATE.catalogPdfs,
       salesHistory2026: STATE.salesHistory2026,
       clientVisits: STATE.clientVisits,
@@ -2956,6 +3119,10 @@ function loadDashCache() {
     if (!raw) return false;
     const snap = JSON.parse(raw);
     if (!snap || !Array.isArray(snap.orders)) return false;
+    if (!snap.ts || (Date.now() - Number(snap.ts)) >= AUTO_LOCK_IDLE_MS) {
+      localStorage.removeItem(DASH_CACHE_KEY);
+      return false;
+    }
     applyData(snap, true);
     return true;
   } catch (e) { return false; }
@@ -2973,7 +3140,8 @@ function hasAnyStateKey(data) {
 const HEAVY_API_ACTIONS = new Set([
   'createStockQuotation', 'createTuftedQuotation', 'createClientSelectionPdf',
   'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
-  'extractVatInvoice', 'saveVatEntry'
+  'extractVatInvoice', 'saveVatEntry', 'initNewYearSheets', 'getKnottedStockInventory',
+  'getCashFlowBreakdown', 'configureMorningBriefing'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -3027,12 +3195,88 @@ async function apiPost(payload) {
   }
 }
 
-/* Instant 0ms Optimistic Update + Sequential Background Sync */
-function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
+/* Instant 0ms Optimistic Update + Offline Queue + Per-Key Sequential Background Sync */
+function enqueueOfflineAction_(payload, stateKey, label) {
+  const q = getOfflineQueue_();
+  q.push({
+    qid: 'OQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    payload: payload,
+    stateKey: stateKey || '',
+    label: label || (payload && payload.action) || 'Change',
+    ts: Date.now()
+  });
+  saveOfflineQueue_(q);
+}
+
+let _flushingOfflineQueue = false;
+async function flushOfflineQueue(manualTrigger) {
+  if (_flushingOfflineQueue) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    toast('No internet connection — please try again when online');
+    if (manualTrigger) toast('Still offline — queued changes will sync automatically when internet returns.');
     return;
   }
+  const url = localStorage.getItem(STORAGE_URL);
+  const token = localStorage.getItem(STORAGE_TOKEN);
+  if (!url || !token) return;
+  const q = getOfflineQueue_();
+  if (!q.length) { updateOfflineQueueBanner_(); return; }
+
+  _flushingOfflineQueue = true;
+  _pendingBgSyncs++;
+  updateSyncIndicator();
+  let syncedCount = 0;
+  const remaining = [];
+  for (let i = 0; i < q.length; i++) {
+    const item = q[i];
+    try {
+      const res = await fetchWithTimeout_(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ token }, item.payload))
+      }, 35000);
+      const data = await res.json();
+      if (!data.ok) {
+        if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
+          remaining.push(...q.slice(i));
+          saveOfflineQueue_(remaining);
+          _flushingOfflineQueue = false;
+          _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1);
+          lockApp(true);
+          return;
+        }
+        // Drop permanently invalid item with warning so it does not block subsequent items forever
+        toast(`⚠️ Queued "${item.label}" skipped: ${data.error}`);
+      } else {
+        syncedCount++;
+        if (hasAnyStateKey(data)) applyData(data);
+      }
+    } catch (netErr) {
+      // Network dropped mid-flush — keep remaining items queued for next online event
+      remaining.push(...q.slice(i));
+      break;
+    }
+  }
+  saveOfflineQueue_(remaining);
+  _flushingOfflineQueue = false;
+  _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1);
+  updateSyncIndicator();
+  if (syncedCount > 0) {
+    toast(`✓ Synced ${syncedCount} offline change${syncedCount > 1 ? 's' : ''} to Google Sheets`);
+    loadData(false, true);
+  }
+}
+
+window.addEventListener('online', () => {
+  updateOfflineQueueBanner_();
+  updateSyncIndicator();
+  if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
+});
+window.addEventListener('offline', () => {
+  updateOfflineQueueBanner_();
+  updateSyncIndicator();
+});
+
+function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
   if (!url || !token) { lockApp(true); return; }
@@ -3046,12 +3290,24 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
   if (typeof optimisticFn === 'function') {
     try { optimisticFn(); } catch (e) {}
   }
+  invalidateCrmCache_();
+  if (stateKey === 'trials') STATE.knottedStock.summary = null;
+  if (stateKey === 'outflows' || (payload && payload.postToSafe)) STATE.cashFlow.data = null;
   render();
   saveDashCache();
+
+  // If offline right now, persist safely in localStorage queue so zero user input is ever lost
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    enqueueOfflineAction_(payload, stateKey, successMsg || payload.action);
+    toast('📴 Saved offline — will auto-sync when internet returns');
+    return;
+  }
+
   if (successMsg) toast(successMsg);
 
-  // 2. Queue lightweight background sync so rapid clicks stay strictly ordered
+  // 2. Queue lightweight background sync with per-stateKey tracking
   _pendingBgSyncs++;
+  if (stateKey) _pendingByKey[stateKey] = (_pendingByKey[stateKey] || 0) + 1;
   updateSyncIndicator();
 
   _bgSyncChain = _bgSyncChain.then(async () => {
@@ -3069,13 +3325,21 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
         }
         throw new Error(data.error || 'Sync failed');
       }
-      // Update rollback baseline for this stateKey on success so a later failure cannot revert an already-committed save
+      // Update rollback baseline for this stateKey on success
       if (stateKey && Array.isArray(data[stateKey])) {
         _bgBaseSnapshots[stateKey] = JSON.parse(JSON.stringify(data[stateKey]));
       }
-      // Only overwrite local state once the last queued background mutation finishes
+      // Apply authoritative server rows for this stateKey immediately if no newer mutation for THIS key is queued
       if (_pendingBgSyncs <= 1 && hasAnyStateKey(data)) {
         applyData(data);
+      } else if (stateKey && (_pendingByKey[stateKey] || 0) <= 1 && Array.isArray(data[stateKey])) {
+        STATE[stateKey] = data[stateKey];
+        if (data.monthEnd) STATE.monthEnd = data.monthEnd;
+        if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
+        if (Array.isArray(data.orders) && (! _pendingByKey['orders'])) STATE.orders = data.orders;
+        invalidateCrmCache_();
+        saveDashCache();
+        render();
       }
       if (data.safeError) {
         window._pendingSafeRetryPayload = (payload && payload.action === 'recordPayment')
@@ -3099,21 +3363,33 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
           toast('⚠️ Payment saved, but Safe not updated: ' + data.safeError);
         }
       } else if (data.postedToSafe) {
+        STATE.cashFlow.data = null;
         toast(data.mirrorError ? ('Cash In posted to Safe ✓ (Legacy mirror note: ' + data.mirrorError + ')') : 'Cash In posted to Master Safe ✓');
       }
     } catch (err) {
-      if (stateKey && _bgBaseSnapshots[stateKey]) {
-        STATE[stateKey] = JSON.parse(JSON.stringify(_bgBaseSnapshots[stateKey]));
-        render();
-        saveDashCache();
-      }
-      toast('Sync error (reverted): ' + (err.message || 'Check internet'));
-      if (_pendingBgSyncs <= 1) {
-        setTimeout(() => { try { loadData(false, true); } catch (re) {} }, 150);
+      const msg = String((err && err.message) || '');
+      const isNetworkDrop = (typeof navigator !== 'undefined' && navigator.onLine === false) || /timed out|failed to fetch|networkerror|load failed/i.test(msg);
+      if (isNetworkDrop) {
+        enqueueOfflineAction_(payload, stateKey, successMsg || payload.action);
+        toast('📴 Weak connection — change queued & will auto-sync online');
+      } else {
+        if (stateKey && _bgBaseSnapshots[stateKey]) {
+          STATE[stateKey] = JSON.parse(JSON.stringify(_bgBaseSnapshots[stateKey]));
+          invalidateCrmCache_();
+          render();
+          saveDashCache();
+        }
+        toast('Sync error (reverted): ' + (msg || 'Check internet'));
+        if (_pendingBgSyncs <= 1) {
+          setTimeout(() => { try { loadData(false, true); } catch (re) {} }, 150);
+        }
       }
     } finally {
       _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1);
-      if (_pendingBgSyncs === 0) _bgBaseSnapshots = {};
+      if (stateKey && _pendingByKey[stateKey]) {
+        _pendingByKey[stateKey] = Math.max(0, _pendingByKey[stateKey] - 1);
+      }
+      if (_pendingBgSyncs === 0) { _bgBaseSnapshots = {}; _pendingByKey = {}; }
       updateSyncIndicator();
     }
   });
@@ -3144,6 +3420,12 @@ async function retryFailedSafePost() {
 }
 
 function applyData(data, skipCacheSave) {
+  if (data.role) STATE.role = data.role === 'showroom' ? 'showroom' : 'admin';
+  if (data.hasShowroomPass !== undefined) STATE.hasShowroomPass = !!data.hasShowroomPass;
+  document.body.classList.toggle('role-showroom', STATE.role === 'showroom');
+  if (STATE.role === 'showroom' && STATE.activeTab === 'finance') {
+    STATE.activeTab = 'today';
+  }
   if (data.today) STATE.today = data.today;
   else if (!STATE.today) STATE.today = new Date().toISOString().slice(0, 10);
   if (Array.isArray(data.orders)) STATE.orders = data.orders;
@@ -3156,19 +3438,21 @@ function applyData(data, skipCacheSave) {
   if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
   if (data.activeYear) STATE.activeYear = Number(data.activeYear);
   if (Array.isArray(data.availableYears) && data.availableYears.length) STATE.availableYears = data.availableYears.map(Number);
-  if (data.monthEnd) STATE.monthEnd = data.monthEnd;
+  if (data.monthEnd !== undefined) STATE.monthEnd = data.monthEnd;
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
   if (Array.isArray(data.clientVisits)) STATE.clientVisits = data.clientVisits;
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
     Object.assign(TUFTED_RATES, data.tuftedRates);
   }
-  if (!skipCacheSave && data.scriptVersion !== 'v4.7.8' && !window._klVerWarned) {
+  invalidateCrmCache_();
+  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.8.0' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.7.8) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.8.0) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
+  updateOfflineQueueBanner_();
   if (!skipCacheSave) saveDashCache();
   render();
 }
@@ -3184,7 +3468,23 @@ function switchYear(yr) {
   STATE.selectedYear = y;
   STATE.cashFlow.data = null;
   STATE.vat.data = null;
+  const curCalYr = new Date().getFullYear();
+  STATE.vat.quarter = (y < curCalYr) ? 'Q4' : ('Q' + Math.ceil((new Date().getMonth() + 1) / 3));
   loadData(true);
+}
+
+async function initNewYearFromApp(targetYr) {
+  const yr = Number(targetYr) || Math.max(2027, new Date().getFullYear());
+  if (!confirm(`Initialize "Master Financial System ${yr}" in Google Drive now?\n\nThis carries over Dec ${yr - 1} closing Cash & HK balances and prepares clean ${yr} tabs.`)) return;
+  toast(`Preparing Master Financial System ${yr}...`);
+  try {
+    const res = await apiPost({ action: 'initNewYearSheets', year: yr });
+    if (res && res.ok) {
+      toast(res.alreadyExisted ? `Master Financial System ${yr} is already active ✓` : `✓ Created Master Financial System ${yr}!`);
+      STATE.selectedYear = yr;
+      await loadData(true);
+    }
+  } catch (e) {}
 }
 
 async function loadData(showToast, silentBg) {
@@ -3194,11 +3494,12 @@ async function loadData(showToast, silentBg) {
   if (!silentBg) setLoading(true);
   else { _pendingBgSyncs++; updateSyncIndicator(); }
   try {
+    const isJanOrYearSwitch = !!showToast || !!STATE.selectedYear || (new Date().getMonth() === 0);
     const res = await fetchWithTimeout_(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast, year: STATE.selectedYear || undefined })
-    });
+    }, isJanOrYearSwitch ? 65000 : 30000);
     const data = await res.json();
     if (!silentBg) setLoading(false);
     else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
@@ -3250,6 +3551,7 @@ async function unlockApp() {
     }
     localStorage.removeItem(LEGACY_STORAGE_PASS);
     localStorage.setItem(STORAGE_TOKEN, data.token);
+    touchUserActivity(true);
     document.getElementById('passInput').value = '';
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
@@ -3269,7 +3571,12 @@ function lockApp(skipServerRevoke) {
   localStorage.removeItem(STORAGE_TOKEN);
   localStorage.removeItem(LEGACY_STORAGE_PASS);
   localStorage.removeItem(DASH_CACHE_KEY);
+  localStorage.removeItem(LAST_ACTIVE_TS_KEY);
+  localStorage.removeItem(OFFLINE_QUEUE_KEY);
+  localStorage.removeItem(FORM_DRAFTS_KEY);
+  document.body.classList.remove('role-showroom');
   clearUndoStack();
+  invalidateCrmCache_();
   try {
     Object.keys(localStorage).forEach(k => { if (k.indexOf('kl_dash_cache') === 0) localStorage.removeItem(k); });
   } catch (e) {}
@@ -3291,9 +3598,13 @@ function lockApp(skipServerRevoke) {
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
     if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = []; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
-    if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = []; STATE.quoteStock.lastResult = null; }
-    if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = []; STATE.quoteTufted.lastResult = null; }
+    if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = []; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
+    if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = []; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
+    if (STATE.cashFlow) STATE.cashFlow.data = null;
+    if (STATE.vat) { STATE.vat.data = null; STATE.vat.uploadQueue = []; }
+    if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; }
   }
+  updateOfflineQueueBanner_();
   _lastSafeSnapBlob = null; _lastSafeSnapPdfContext = null;
   if (window._lastSafeSnapPreviewUrl) { try { URL.revokeObjectURL(window._lastSafeSnapPreviewUrl); } catch (re) {} window._lastSafeSnapPreviewUrl = null; }
   if (typeof _lastPosterBlob !== 'undefined') _lastPosterBlob = null;
@@ -3368,7 +3679,10 @@ function extractPhoneFromText_(raw) {
   return m ? normalizePhone_(m[0]) : '';
 }
 
+const CRM_TASK_ACTION_PREFIX_RE = /^(call|check|review|pay|buy|send|prepare|follow|update|ask|fix|order|remind|confirm|schedule|arrange|متابعة|مراجعة|دفع|فاتورة|تحويل|اتصال|تجهيز|تأكيد|ارسال|إرسال)\b/i;
+
 function buildClientDirectory() {
+  if (_crmDirectoryCache) return _crmDirectoryCache;
   const map = new Map();
   const phoneToKey = new Map();
   function add(rawName, bucket, item, rawPhone) {
@@ -3377,7 +3691,7 @@ function buildClientDirectory() {
     if (!clean && !phone) return;
     let key = phone && phoneToKey.has(phone) ? phoneToKey.get(phone) : (clean ? normalizeName(clean) : ('ph:' + phone));
     if (!map.has(key)) {
-      map.set(key, { name: clean || phone, phone: phone || '', orders: [], receivables: [], closing: [], trials: [], washing: [], tasks: [], history2026: [], visits: [] });
+      map.set(key, { name: clean || phone, phone: phone || '', orders: [], receivables: [], closing: [], trials: [], washing: [], tasks: [], history2026: [], visits: [], _searchBlob: '' });
     }
     const rec = map.get(key);
     if (phone) {
@@ -3393,11 +3707,59 @@ function buildClientDirectory() {
   STATE.washing.forEach(w => add(w.Client, 'washing', w, w.Phone_Address));
   STATE.salesHistory2026.forEach(s => add(s.Client, 'history2026', s, ''));
   (STATE.clientVisits || []).forEach(v => add(v.Client, 'visits', v, v.Phone));
+
+  // Only associate Tasks that match an existing known client OR have an explicit "Client — Task" / "Client - Task" separator (not SKU hyphens!)
+  const knownKeys = Array.from(map.keys()).filter(k => k.length >= 3 && !k.startsWith('ph:'));
   STATE.tasks.forEach(tk => {
-    const guess = String(tk.Title || '').split('—')[0].split('-')[0].trim();
-    if (guess) add(guess, 'tasks', tk, tk.Notes);
+    const titleStr = String(tk.Title || '').trim();
+    if (!titleStr) return;
+    const sepMatch = titleStr.match(/^([^—–]+?)(?:\s*[—–]\s*|\s+-\s+)/);
+    if (sepMatch) {
+      const candidate = sepMatch[1].trim();
+      const normCand = normalizeName(candidate);
+      if (map.has(normCand)) {
+        add(candidate, 'tasks', tk, tk.Notes);
+        return;
+      }
+      if (candidate.length >= 3 && candidate.length <= 42 && !/\d{3}/.test(candidate) && !CRM_TASK_ACTION_PREFIX_RE.test(candidate)) {
+        add(candidate, 'tasks', tk, tk.Notes);
+        return;
+      }
+    }
+    const lowTitle = normalizeName(titleStr);
+    for (let i = 0; i < knownKeys.length; i++) {
+      if (lowTitle.includes(knownKeys[i])) {
+        map.get(knownKeys[i]).tasks.push(tk);
+        break;
+      }
+    }
   });
-  return Array.from(map.values());
+
+  const list = Array.from(map.values());
+  list.forEach(c => {
+    const chunks = [c.name, c.phone];
+    c.orders.forEach(o => chunks.push(o.ID, o.Specs, o.Status_Detail));
+    c.receivables.forEach(r => chunks.push(r.Ref_ID, r.Notes));
+    c.trials.forEach(t => chunks.push(t.SKU_or_Branch, t.Details));
+    c.washing.forEach(w => chunks.push(w.Wash_ID, w.Rugs_Detail, w.Phone_Address));
+    c.history2026.forEach(s => chunks.push(s.Code, s.Group, s.Material));
+    c.visits.forEach(v => chunks.push(v.Phone, v.Interest, v.Notes));
+    c.tasks.forEach(t => chunks.push(t.Title, t.Notes));
+    c._searchBlob = chunks.filter(Boolean).join(' ').toLowerCase();
+  });
+  _crmDirectoryCache = list;
+  return list;
+}
+
+let _crmSearchTimer = null;
+function onCrmSearchInput(val) {
+  document.getElementById('crmClear').style.display = val && val.trim() ? 'block' : 'none';
+  if (_crmSearchTimer) clearTimeout(_crmSearchTimer);
+  if (!val || !val.trim()) {
+    onCrmSearch('');
+    return;
+  }
+  _crmSearchTimer = setTimeout(() => { _crmSearchTimer = null; onCrmSearch(val); }, 120);
 }
 
 function onCrmSearch(val) {
@@ -3406,10 +3768,7 @@ function onCrmSearch(val) {
   document.getElementById('crmClear').style.display = q ? 'block' : 'none';
   if (!q) { dd.style.display = 'none'; return; }
 
-  const clients = buildClientDirectory().filter(c => {
-    if (normalizeName(c.name).includes(q)) return true;
-    return JSON.stringify(c).toLowerCase().includes(q);
-  }).slice(0, 14);
+  const clients = buildClientDirectory().filter(c => c._searchBlob.includes(q)).slice(0, 14);
 
   const rawTrim = val.trim();
   const looksLikeSku = /\d{3,}/.test(rawTrim) || /[a-z0-9]+-[a-z0-9]+/i.test(rawTrim);
@@ -3494,11 +3853,12 @@ function openClientProfile(clientName) {
 
   const totalRem = recs.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
 
+  const isSr = STATE.role === 'showroom';
   let html = `
     <div class="kpi-grid" style="margin-bottom:12px;">
       <div class="kpi-card"><div class="kpi-label">${STATE.activeYear} Rugs Sold</div><div class="kpi-val green">${hist.length}</div></div>
       <div class="kpi-card"><div class="kpi-label">Active Orders</div><div class="kpi-val">${orders.length}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Pending Balance</div><div class="kpi-val ${totalRem>0?'red':''}">${fmtMoney(totalRem)}</div></div>
+      ${!isSr ? `<div class="kpi-card"><div class="kpi-label">Pending Balance</div><div class="kpi-val ${totalRem>0?'red':''}">${fmtMoney(totalRem)}</div></div>` : ''}
     </div>`;
 
   if (orders.length) {
@@ -3516,7 +3876,7 @@ function openClientProfile(clientName) {
       </div>`).join('');
   }
 
-  if (recs.length) {
+  if (!isSr && recs.length) {
     html += `<div class="sec-head"><div class="sec-title">Pending Payments</div></div>`;
     html += recs.map(r => `
       <div class="card border-red" style="margin-bottom:8px;">
@@ -3741,6 +4101,10 @@ function pushNavHistory_(prevTab, prevSub) {
 
 function switchTab(tab, skipHistory) {
   if (tab === 'inventory') tab = 'sales';
+  if (tab === 'finance' && STATE.role === 'showroom') {
+    toast('Finance is restricted to Admin access');
+    return;
+  }
   if (!skipHistory && tab !== STATE.activeTab) {
     pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
   }
@@ -3757,6 +4121,10 @@ function switchTab(tab, skipHistory) {
 
 function setSubTab(mainTab, sub, skipHistory) {
   if (mainTab === 'inventory') mainTab = 'sales';
+  if (mainTab === 'finance' && STATE.role === 'showroom') {
+    toast('Finance is restricted to Admin access');
+    return;
+  }
   if (!skipHistory && (STATE.activeTab !== mainTab || STATE.subTab[mainTab] !== sub)) {
     pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
   }
@@ -4024,6 +4392,8 @@ document.addEventListener('click', (e) => {
     else if (act === 'editReceivable') openReceivableModal(row);
     else if (act === 'settleDiff') openSettleDiffModal(row, false);
     else if (act === 'editOutflow') openOutflowModal(row);
+    else if (act === 'trialPass') openTrialDeliveryPassModal(row);
+    else if (act === 'trialToQuote') convertTrialToStockQuote(row);
     else if (act === 'clientProfile') openClientProfile(item.getAttribute('data-name') || '');
     else if (act === 'archiveRow') deleteCardItem(item.getAttribute('data-sheet'), row, item.getAttribute('data-title') || 'item', item.getAttribute('data-id') || '');
     else if (act === 'deleteOutflow') deleteMasterOutflow(row, item.getAttribute('data-mtab') || '', item.getAttribute('data-title') || 'Expense');
@@ -4089,12 +4459,12 @@ function renderToday() {
   });
 
   const homeTrialsTasks = sortChronoTodayFirst(
-    STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')),
+    STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial') && (!t.Due_Date || String(t.Due_Date).slice(0, 10) <= today)),
     t => t.Due_Date
   );
 
   const dueTasks = sortChronoTodayFirst(
-    STATE.tasks.filter(t => t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial')),
+    STATE.tasks.filter(t => t.Status !== 'Done' && !String(t.Category).toLowerCase().includes('trial') && (!t.Due_Date || String(t.Due_Date).slice(0, 10) <= today)),
     t => t.Due_Date
   );
 
@@ -4161,12 +4531,29 @@ function renderToday() {
     sections = `<div class="empty">All caught up for today — nothing pending.</div>`;
   }
 
+  const isSr = STATE.role === 'showroom';
   return `
+    <div class="kl-briefing-pill" onclick="openMorningBriefingModal()">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <span style="font-size:17px;">☀️</span>
+        <div style="min-width:0;">
+          <div style="font-size:12.5px;font-weight:700;color:#F7F6F3;">Daily Morning Briefing · ${esc(shortDate(today))}</div>
+          <div style="font-size:11px;color:#CBB08D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${washingToday.length} Cleaning · ${trialsCount} Trials · ${readyOrDueOrders.length} Ready · ${overdueSameh.length} Sameh</div>
+        </div>
+      </div>
+      <span class="badge gold" style="flex-shrink:0;">Open ›</span>
+    </div>
+
     <div class="quick-bar kl-quick-pills-3">
+      ${!isSr ? `
       <button class="quick-btn gold-accent" onclick="openOutflowModal(null)">
         <svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
         <span>Expense</span>
-      </button>
+      </button>` : `
+      <button class="quick-btn gold-accent" onclick="jumpToQuickQuote()">
+        <svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8"/></svg>
+        <span>Quote</span>
+      </button>`}
       <button class="quick-btn" onclick="jumpToStockChecker()">
         <svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>
         <span>Stock</span>
@@ -4177,13 +4564,14 @@ function renderToday() {
       </button>
     </div>
 
+    ${!isSr ? `
     <div class="kl-open-balance-card clickable" onclick="openKpiDetail('balance')">
       <div>
         <div class="kl-ob-label">OPEN BALANCE</div>
         <div class="kl-ob-val kpi-val">${fmtMoney(totalRem)} <span>EGP</span></div>
       </div>
       <div class="kl-ob-arrow" aria-hidden="true">›</div>
-    </div>
+    </div>` : ''}
 
     <div class="kpi-grid today-kpi-grid kl-bento-2x2">
       <div class="kpi-card clickable" onclick="openKpiDetail('washing')"><span class="kpi-tap-hint">›</span><div class="kpi-label">Cleaning &amp; Maint.</div><div class="kpi-val gold">${washingToday.length}</div></div>
@@ -4242,6 +4630,7 @@ async function deleteCardItem(sheet, row, label, idVal) {
   try {
     const res = await apiPost({ action: 'deleteRow', sheet, row, id: idVal || '' });
     if (res && res.ok) {
+      if (sheet === 'Trials_Reserved') STATE.knottedStock.summary = null;
       const arcId = res.archiveId || '';
       if (arcId) {
         pushUndo('Archive ' + name, async () => { await restoreArchivedItem(arcId, name); });
@@ -4254,7 +4643,11 @@ async function deleteCardItem(sheet, row, label, idVal) {
 async function restoreArchivedItem(archiveId, name) {
   try {
     const res = await apiPost({ action: 'restoreArchivedRow', archiveId });
-    if (res && res.ok) toast('Restored: ' + (name || 'Item'));
+    if (res && res.ok) {
+      STATE.cashFlow.data = null;
+      STATE.knottedStock.summary = null;
+      toast('Restored: ' + (name || 'Item'));
+    }
     return !!(res && res.ok);
   } catch (e) { return false; }
 }
@@ -4658,15 +5051,66 @@ function renderSales() {
   `;
 }
 
+function parseClosingPeriod_(c) {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dt = String((c && (c.Close_Date || c.Date)) || '').trim();
+  const iso = dt.match(/^(\d{4})-(\d{1,2})/);
+  if (iso) {
+    const yr = Number(iso[1]);
+    const moIdx = Number(iso[2]) - 1;
+    if (moIdx >= 0 && moIdx < 12) return { year: yr, monthShort: MONTHS[moIdx], label: MONTHS[moIdx] + ' ' + yr };
+  }
+  const mField = String((c && c.Month) || '').trim();
+  const mMatch = mField.match(/([A-Za-z]{3,9})\s*(\d{4})?/);
+  if (mMatch) {
+    const m3 = mMatch[1].slice(0, 3).toLowerCase();
+    const found = MONTHS.find(x => x.toLowerCase() === m3);
+    const yr = mMatch[2] ? Number(mMatch[2]) : 0;
+    if (found) return { year: yr, monthShort: found, label: yr ? (found + ' ' + yr) : found };
+  }
+  return { year: 0, monthShort: '', label: '' };
+}
+
+function filterClosingRows_(scope, monthLabel, activeYear) {
+  const list = Array.isArray(STATE.closing) ? STATE.closing : [];
+  if (scope === 'all') return list;
+  const targetYr = Number(activeYear || STATE.activeYear || new Date().getFullYear());
+  const targetMonthShort = String(monthLabel || '').trim().slice(0, 3).toLowerCase();
+  return list.filter(c => {
+    const p = parseClosingPeriod_(c);
+    // Undated legacy rows belong to 2026 only, never leaking into 2027+
+    if (!p.year && !p.monthShort) return targetYr <= 2026;
+    if (p.year && p.year !== targetYr) return false;
+    if (scope === 'year') return true;
+    // scope === 'month'
+    if (p.monthShort && targetMonthShort) {
+      return p.monthShort.toLowerCase() === targetMonthShort;
+    }
+    return true;
+  });
+}
+
+function setClosingScope(sc) {
+  STATE.closingScope = sc;
+  render();
+}
+
 function renderFinance() {
+  if (STATE.role === 'showroom') {
+    return `<div class="empty">Finance is restricted to Admin access.</div>`;
+  }
   if (STATE.subTab.finance === 'monthend') STATE.subTab.finance = 'closing';
-  const sub = ['pending', 'outflows', 'cashflow', 'vat', 'closing'].includes(STATE.subTab.finance) ? STATE.subTab.finance : 'pending';
+  const sub = ['pending', 'outflows', 'cashflow', 'vat', 'closing', 'analytics'].includes(STATE.subTab.finance) ? STATE.subTab.finance : 'pending';
   const openReceivables = STATE.receivables.filter(isReceivableOpen_);
   const settledReceivables = STATE.receivables.filter(r => !isReceivableOpen_(r));
   const totalPending = openReceivables.reduce((s, r) => s + getReceivableRemaining_(r), 0);
-  const totalClosed = STATE.closing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
-  const totalOutflows = STATE.outflows.reduce((s, o) => s + (isExcludedOutflow_(o) ? 0 : Number(o.Amount_EGP || 0)), 0);
   const me = STATE.monthEnd || { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
+  const activeMonthClosing = filterClosingRows_('month', me.monthLabel || defaultMonthLabel(), STATE.activeYear);
+  const activeYearClosing = filterClosingRows_('year', me.monthLabel || defaultMonthLabel(), STATE.activeYear);
+  const cScope = STATE.closingScope || 'month';
+  const scopedClosing = cScope === 'all' ? STATE.closing : (cScope === 'year' ? activeYearClosing : activeMonthClosing);
+  const totalClosed = activeMonthClosing.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
+  const totalOutflows = STATE.outflows.reduce((s, o) => s + (isExcludedOutflow_(o) ? 0 : Number(o.Amount_EGP || 0)), 0);
   const _isSoldQTop = c => {
     const dealType = String(c.Deal_Type || c.Type || c.Category || '').trim();
     const idAndType = `${c.Deal_ID || ''} ${dealType}`;
@@ -4675,8 +5119,8 @@ function renderFinance() {
     if (/\b(sold\s*quotation|closed\s*sale|stock\s*sale|stock|sold|sale)\b/i.test(dealType)) return true;
     return false;
   };
-  const _topSales = STATE.closing.filter(_isSoldQTop);
-  const _topOrders = STATE.closing.filter(c => !_isSoldQTop(c));
+  const _topSales = activeMonthClosing.filter(_isSoldQTop);
+  const _topOrders = activeMonthClosing.filter(c => !_isSoldQTop(c));
   const _topSalesTotal = _topSales.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
   const _topOrdersTotal = _topOrders.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
   const sm = me.summary || {};
@@ -4705,6 +5149,8 @@ function renderFinance() {
     body = renderCashFlowTab();
   } else if (sub === 'vat') {
     body = renderVatTab();
+  } else if (sub === 'analytics') {
+    body = typeof renderExecutiveAnalyticsTab === 'function' ? renderExecutiveAnalyticsTab() : '<div class="empty">Loading analytics...</div>';
   } else if (sub === 'closing') {
     const isSoldQuotation = c => {
       const dealType = String(c.Deal_Type || c.Type || c.Category || '').trim();
@@ -4714,10 +5160,17 @@ function renderFinance() {
       if (/\b(sold\s*quotation|closed\s*sale|stock\s*sale|stock|sold|sale)\b/i.test(dealType)) return true;
       return false;
     };
-    const closedSales = STATE.closing.filter(isSoldQuotation);
-    const closedOrders = STATE.closing.filter(c => !isSoldQuotation(c));
+    const closedSales = scopedClosing.filter(isSoldQuotation);
+    const closedOrders = scopedClosing.filter(c => !isSoldQuotation(c));
     const salesTotal = closedSales.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
     const ordersTotal = closedOrders.reduce((s, c) => s + Number(c.Amount_EGP || 0), 0);
+    const scopeLabel = cScope === 'all' ? 'All History' : (cScope === 'year' ? ('FY ' + STATE.activeYear) : (me.monthLabel || defaultMonthLabel()));
+    const scopeFilterBar = `
+      <div class="filter-chips" style="margin-bottom:10px;">
+        <button class="f-chip ${cScope==='month'?'active':''}" onclick="setClosingScope('month')">${esc(me.monthLabel || 'Current Month')} (${activeMonthClosing.length})</button>
+        <button class="f-chip ${cScope==='year'?'active':''}" onclick="setClosingScope('year')">All ${STATE.activeYear} (${activeYearClosing.length})</button>
+        <button class="f-chip ${cScope==='all'?'active':''}" onclick="setClosingScope('all')">All History (${STATE.closing.length})</button>
+      </div>`;
     const renderClosedCard = (c, isOrd) => `
       <div class="card ${isOrd ? 'border-gold' : 'border-green'}">
         <div class="card-top">
@@ -4735,7 +5188,7 @@ function renderFinance() {
         </div>
         ${c.Details ? `<div class="card-sub">${esc(c.Details)}</div>` : ''}
       </div>`;
-    const closedCards = STATE.closing.length ? `
+    const closedCards = scopeFilterBar + (scopedClosing.length ? `
       <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px;">
         <div class="kpi-card" style="padding:12px 14px;">
           <div class="kpi-label">Sales (${closedSales.length})</div>
@@ -4748,7 +5201,7 @@ function renderFinance() {
       </div>
       ${closedSales.length ? `
         <div class="sec-head">
-          <div class="sec-title">Sales (${esc(me.monthLabel)}) <span class="sec-count">${closedSales.length}</span></div>
+          <div class="sec-title">Sales (${esc(scopeLabel)}) <span class="sec-count">${closedSales.length}</span></div>
           <span class="badge green">${fmtMoney(salesTotal)} EGP</span>
         </div>
         <div class="card-grid two-col" style="margin-bottom:16px;">
@@ -4756,12 +5209,12 @@ function renderFinance() {
         </div>` : ''}
       ${closedOrders.length ? `
         <div class="sec-head">
-          <div class="sec-title">Orders (${esc(me.monthLabel)}) <span class="sec-count">${closedOrders.length}</span></div>
+          <div class="sec-title">Orders (${esc(scopeLabel)}) <span class="sec-count">${closedOrders.length}</span></div>
           <span class="badge gold">${fmtMoney(ordersTotal)} EGP</span>
         </div>
         <div class="card-grid two-col" style="margin-bottom:16px;">
           ${closedOrders.map(c => renderClosedCard(c, true)).join('')}
-        </div>` : ''}` : '';
+        </div>` : ''}` : `<div class="empty" style="margin-bottom:14px;">No closed deals recorded in ${esc(scopeLabel)} yet.</div>`);
     body = closedCards + `
       <div class="card border-gold dark-hero" style="margin-bottom:14px;">
         <div>
@@ -4930,9 +5383,15 @@ function renderFinance() {
         <button class="pill ${sub==='outflows'?'active':''}" onclick="setSubTab('finance','outflows')">Expenses / Cheques (${STATE.outflows.length})</button>
         <button class="pill ${sub==='cashflow'?'active':''}" onclick="setSubTab('finance','cashflow')">Cash Flow (MK/HK/CIB)</button>
         <button class="pill ${sub==='vat'?'active':''}" onclick="setSubTab('finance','vat')">VAT (14%)</button>
-        <button class="pill ${sub==='closing'?'active':''}" onclick="setSubTab('finance','closing')">Monthly Closing (${STATE.closing.length})</button>
+        <button class="pill ${sub==='closing'?'active':''}" onclick="setSubTab('finance','closing')">Monthly Closing (${activeMonthClosing.length})</button>
+        <button class="pill ${sub==='analytics'?'active':''}" onclick="setSubTab('finance','analytics')">📊 Analytics &amp; 30d Forecast</button>
       </div>
       <div class="add-group">
+        ${(() => {
+          const nextRollYr = (new Date().getMonth() === 11) ? (new Date().getFullYear() + 1) : new Date().getFullYear();
+          const needRollBtn = nextRollYr >= 2027 && !(STATE.availableYears || []).includes(nextRollYr);
+          return needRollBtn ? `<button class="btn-sm" style="border-color:var(--gold);color:var(--gold-dark);font-weight:700;" onclick="initNewYearFromApp(${nextRollYr})" title="Pre-create or initialize ${nextRollYr} Master Financial Sheet">✨ Prepare ${nextRollYr}</button>` : '';
+        })()}
         ${(STATE.availableYears && STATE.availableYears.length > 1)
           ? `<select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid var(--border);font-weight:700;cursor:pointer;" onchange="switchYear(this.value)" title="Switch Financial Year">${STATE.availableYears.map(y => `<option value="${y}" ${y === STATE.activeYear ? 'selected' : ''}>Year ${y}</option>`).join('')}</select>`
           : `<span class="badge gold" style="align-self:center;">${STATE.activeYear}</span>`}
@@ -4950,15 +5409,37 @@ function scNormSku(s) {
   return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+function extractValidSkuTokensClient_(rawStr) {
+  let pre = String(rawStr || '');
+  pre = pre.replace(/([A-Za-z0-9]+-[A-Za-z0-9-]+)\s*\/\s*([A-Za-z0-9]+-[A-Za-z0-9-]+)/g, '$1 $2');
+  pre = pre.replace(/\s+\/\s+/g, ' ');
+  const parts = pre.split(/[\s,;&|\n]+/);
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < parts.length; i++) {
+    const trimmed = parts[i].replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+    if (!trimmed) continue;
+    const displaySku = trimmed.toUpperCase().replace(/[\/_\s]+/g, '-');
+    const alnum = scNormSku(displaySku);
+    const digits = (alnum.match(/\d/g) || []).length;
+    if (alnum.length >= 5 && digits >= 2 && !seen.has(alnum)) {
+      seen.add(alnum);
+      out.push({ display: displaySku, norm: alnum });
+    }
+  }
+  return out;
+}
+
 function scCheckLiveStatus(item) {
   const norm = scNormSku(item.sku);
-  if (!norm) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
+  if (!norm || norm.length < 4) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
 
-  // 1. Check active Reserved / Home Trials in Command Center
+  // 1. Check active Reserved / Home Trials in Command Center using strict SKU token matching (never empty/branch false-positives)
   const activeTrial = (STATE.trials || []).find(t => {
-    const st = String(t.Status || '').toLowerCase();
-    if (st === 'released' || st === 'returned' || st === 'done') return false;
-    return scNormSku(t.SKU_or_Branch).includes(norm) || norm.includes(scNormSku(t.SKU_or_Branch || '___'));
+    const st = String(t.Status || '').trim().toLowerCase();
+    if (st === 'released' || st === 'returned' || st === 'done' || st === 'cancelled' || st === 'canceled') return false;
+    const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
+    return tokens.some(tok => tok.norm === norm);
   });
   if (activeTrial) {
     const st = String(activeTrial.Status || '').toLowerCase();
@@ -5051,14 +5532,20 @@ function scAddToQuote(idx) {
   const item = (STATE.stockChecker.items || [])[idx];
   if (!item) return;
   const qs = STATE.quoteStock;
-  const rate = Number(qs.exchangeRate || 1) || 1;
-  const baseEgp = Number(item.unitPrice || 0);
-  const priceInCur = qs.currency === 'EGP' ? baseEgp : (baseEgp ? Math.round((baseEgp / rate) * 100) / 100 : '');
+  const rate = qs.currency === 'EGP' ? 1 : (Math.max(0.01, Number(qs.exchangeRate || 1)));
+  const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
+  const vatMult = 1 + (vatPct / 100);
+  const preVatEgp = Number(item.unitPrice || 0);
+  const vatInclEgp = Number(item.catalogVatInclPrice || 0) || (preVatEgp > 0 ? +(preVatEgp * vatMult).toFixed(2) : 0);
+  const chosenEgp = qs.vatInclusive ? vatInclEgp : preVatEgp;
+  const priceInCur = chosenEgp > 0 ? (qs.currency === 'EGP' ? chosenEgp : +(chosenEgp / rate).toFixed(2)) : '';
   const newRow = {
     sku: item.sku || '',
     qty: 1,
     unitPrice: priceInCur,
-    unitPriceEgp: baseEgp || '',
+    unitPriceEgp: chosenEgp || '',
+    unitPricePreVatEgp: preVatEgp || '',
+    unitPriceVatInclEgp: vatInclEgp || '',
     description: item.description || '',
     photoUrl: item.photoUrl || '',
     photoThumbUrl: item.photoThumbUrl || '',
@@ -5070,9 +5557,12 @@ function scAddToQuote(idx) {
   };
   if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
     qs.items[0] = newRow;
-  } else {
+  } else if (qs.items.length < 7) {
     qs.items.push(newRow);
+  } else {
+    return toast('Stock Quotation supports max 7 SKUs per file');
   }
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   STATE.subTab.quotes = 'stock';
   switchTab('quotes');
   toast(`Added ${item.sku} to Stock Quotation`);
@@ -5292,15 +5782,46 @@ function renderTaskCard(t) {
 
 function renderTrialCard(t) {
   const st = String(t.Status || 'Reserved');
+  const isDone = st === 'Sold' || st === 'Released';
   const cls = st === 'Sold' ? 'green' : (st === 'Released' ? 'gray' : 'amber');
+  const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+  let daysOut = null;
+  if (t.Date && STATE.today) {
+    const d = daysBetween(String(t.Date).slice(0, 10), STATE.today);
+    if (d !== null && !isNaN(d)) daysOut = Math.max(0, d);
+  } else if (t.Days_Active) {
+    const n = Number(t.Days_Active);
+    if (!isNaN(n) && n >= 0) daysOut = Math.round(n);
+  }
+  let radarBadge = '';
+  if (!isDone && daysOut !== null) {
+    if (isHomeTrial) {
+      if (daysOut >= 7) radarBadge = `<span class="badge red">⚠️ ${daysOut}d Out · Return Due</span>`;
+      else if (daysOut >= 2) radarBadge = `<span class="badge amber">⏰ ${daysOut}d Out · Follow Up</span>`;
+      else if (daysOut === 1) radarBadge = `<span class="badge blue">1d Out</span>`;
+      else radarBadge = `<span class="badge blue">Out Today</span>`;
+    } else {
+      if (daysOut >= 14) radarBadge = `<span class="badge red">⚠️ ${daysOut}d Held</span>`;
+      else if (daysOut >= 7) radarBadge = `<span class="badge amber">⏰ ${daysOut}d Held</span>`;
+      else if (daysOut >= 1) radarBadge = `<span class="badge blue">${daysOut}d Held</span>`;
+      else radarBadge = `<span class="badge blue">Reserved Today</span>`;
+    }
+  }
+  const borderCls = st === 'Sold' ? 'border-green' : (!isDone && isHomeTrial && daysOut !== null && daysOut >= 2 ? 'border-amber' : 'border-gold');
+  const waFollowText = isHomeTrial
+    ? `Hello ${t.Client || ''}, hope you are enjoying the KAHHAL LOOMS home trial (${t.SKU_or_Branch || 'rug selection'})! Please let us know your feedback or if we can assist with confirmation or pickup.`
+    : `Hello ${t.Client || ''}, following up from KAHHAL LOOMS regarding your reserved rug (${t.SKU_or_Branch || 'selection'}). Kindly let us know how you would like to proceed.`;
+
   return `
-    <div class="card ${st==='Sold'?'border-green':'border-gold'}">
+    <div class="card ${borderCls}">
       <div class="card-top">
         <div><div class="card-title">${esc(t.Client)}</div><div class="card-sub">${esc(t.SKU_or_Branch)} · ${esc(t.Category)}</div></div>
-        <div style="display:flex;gap:5px;align-items:center;">
-          ${dueCountdownBadgeHtml(t.Date, st === 'Sold' || st === 'Released')}
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+          ${radarBadge}
           <span class="badge ${cls}">${esc(st)}</span>
           ${cardMenuHtml([
+            { act: 'trialPass', row: t._row, label: '📄 Delivery Pass (A4)' },
+            { act: 'trialToQuote', row: t._row, label: '→ Convert to Stock Quote' },
             { act: 'editTrial', row: t._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: t.Client || '', label: '👤 Client 360' },
             { act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || 'Reserved Rug', label: '🗑️ Archive', danger: true }
@@ -5309,12 +5830,17 @@ function renderTrialCard(t) {
       </div>
       <div class="meta-row">
         <span>Date: <strong>${shortDate(t.Date) || '—'}</strong></span>
-        ${t.Days_Active ? `<span>Active: <strong>${esc(t.Days_Active)}d</strong></span>` : ''}
+        ${daysOut !== null ? `<span>Duration: <strong>${daysOut}d</strong></span>` : (t.Days_Active ? `<span>Active: <strong>${esc(t.Days_Active)}d</strong></span>` : '')}
       </div>
       ${t.Details ? `<div class="card-sub">${esc(t.Details)}</div>` : ''}
       <div class="btn-grid">
         <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')">✓ Mark Sold</button>
         <button class="act-btn" onclick="setTrialStatus(${t._row}, '${st==='Released'?'Reserved':'Released'}')">${st==='Released'?'Reserve':'Release'}</button>
+      </div>
+      <div class="btn-grid" style="margin-top:6px;">
+        <button class="act-btn primary" onclick="openTrialDeliveryPassModal(${t._row})">📄 Trial Pass</button>
+        <button class="act-btn" onclick="convertTrialToStockQuote(${t._row})">→ Quote</button>
+        ${!isDone ? `<a class="act-btn wa" style="grid-column:span 2;" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waFollowText)}">${WA_SVG} Follow Up on WhatsApp</a>` : ''}
       </div>
     </div>`;
 }
@@ -5694,7 +6220,7 @@ function openKpiDetail(type) {
       return !dt || dt <= today;
     });
     const taskItems = sortChronoTodayFirst(
-      STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')),
+      STATE.tasks.filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial') && (!t.Due_Date || String(t.Due_Date).slice(0, 10) <= today)),
       t => t.Due_Date
     );
     const totalTrials = activeTrialRecords.length + taskItems.length;
@@ -6130,7 +6656,7 @@ function openPaymentModal(row) {
   openModal('Record Payment — ' + r.Client, `
     <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong>${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
     <div class="form-grid">
-      <div class="field-group"><label>Amount Paid (EGP)</label><input id="p_amt" type="number" placeholder="e.g. 50000" /></div>
+      <div class="field-group"><label>Amount Paid (EGP)</label><input id="p_amt" class="money-input" type="number" placeholder="e.g. 50000" /></div>
       <div class="field-group"><label>Method</label><select id="p_method" onchange="const w=document.getElementById('p_safe_wrap');if(w)w.style.display=this.value==='Cash'?'flex':'none';"><option>Bank Transfer</option><option>Instapay</option><option>Cash</option><option>Card</option><option>Cheque</option></select></div>
       <div class="field-group full"><label>Note (Optional)</label><input id="p_note" placeholder="Reference or receipt note" /></div>
       <label id="p_safe_wrap" class="field-group full" style="display:none;flex-direction:row;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--ink);cursor:pointer;padding:8px 10px;border-radius:12px;background:rgba(197,160,89,0.08);border:1px solid rgba(197,160,89,0.25);">
@@ -6154,12 +6680,33 @@ function submitPayment(row) {
   const note = document.getElementById('p_note').value.trim();
   const postToSafe = method === 'Cash' && !!(document.getElementById('p_post_safe') && document.getElementById('p_post_safe').checked);
   const requestId = 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const prevRecSnap = r ? JSON.parse(JSON.stringify(r)) : null;
+  const matchedOrd = (r && r.Ref_ID) ? STATE.orders.find(o => String(o.ID || '').trim() === String(r.Ref_ID).trim()) : null;
+  const prevOrdRem = matchedOrd ? matchedOrd.Remaining_EGP : null;
+  if (prevRecSnap) {
+    pushUndo('Payment ' + fmtMoney(amount) + ' (' + (prevRecSnap.Client || prevRecSnap.Ref_ID) + ')', async () => {
+      const uRes = await apiPost({ action: 'undoPayment', requestId, row: prevRecSnap._row, wasPostedToSafe: postToSafe });
+      if (uRes && uRes.ok) {
+        if (Array.isArray(uRes.receivables)) STATE.receivables = uRes.receivables;
+        if (Array.isArray(uRes.orders)) STATE.orders = uRes.orders;
+        if (Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
+        if (uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
+        STATE.cashFlow.data = null;
+        invalidateCrmCache_();
+        saveDashCache();
+        render();
+      }
+    });
+  }
   closeModal();
   apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId, postToSafe, allowOverpayment: isOverpayment }, 'receivables', () => {
     if (r) {
       r.Paid_EGP = +(Number(r.Paid_EGP || 0) + amount).toFixed(2);
       r.Remaining_EGP = +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2);
       r.Notes = ((r.Notes || '') + ' | Paid ' + amount.toLocaleString() + ' (' + method + ')').trim();
+    }
+    if (matchedOrd && prevOrdRem !== null) {
+      matchedOrd.Remaining_EGP = Math.max(0, +(Number(r ? r.Total_EGP : 0) - Number(r ? r.Paid_EGP : 0)).toFixed(2));
     }
   }, postToSafe ? 'Payment saved — syncing Cash In to Safe...' : 'Payment recorded');
 }
@@ -6265,8 +6812,8 @@ function openReceivableModal(row) {
       <div class="field-group"><label>Ref ID</label><input id="r_ref" value="${esc(r.Ref_ID||'')}" placeholder="POT26070" /></div>
       <div class="field-group"><label>Inflow Window</label><select id="r_win">${['Immediate (<2 Wks)','Near-Term (2-4 Wks)','Later Stage','Settled'].map(w=>`<option ${r.Inflow_Window===w?'selected':''}>${w}</option>`).join('')}</select></div>
       <div class="field-group full"><label>Client Name</label><input id="r_client" value="${esc(r.Client||'')}" /></div>
-      <div class="field-group"><label>Total (EGP)</label><input id="r_tot" type="number" value="${esc(r.Total_EGP||'')}" /></div>
-      <div class="field-group"><label>Paid (EGP)</label><input id="r_paid" type="number" value="${esc(r.Paid_EGP||0)}" /></div>
+      <div class="field-group"><label>Total (EGP)</label><input id="r_tot" class="money-input" type="number" value="${esc(r.Total_EGP||'')}" /></div>
+      <div class="field-group"><label>Paid (EGP)</label><input id="r_paid" class="money-input" type="number" value="${esc(r.Paid_EGP||0)}" /></div>
       <div class="field-group full"><label>Notes</label><input id="r_notes" value="${esc(r.Notes||'')}" /></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitReceivable(${row||'null'})">Save Receivable</button>
@@ -6340,7 +6887,7 @@ function openOutflowModal(row) {
       <div class="field-group"><label>Payment Method</label><select id="o_method">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
       <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." /></div>
-      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
+      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" class="money-input" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
       <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
       <div class="field-group full">
         <label>Cheque / Receipt Photo (Optional)</label>
@@ -6375,6 +6922,44 @@ async function submitOutflow(row) {
   if (_outflowPhotoLoading) return toast('Please wait 1 second — photo is still preparing...');
   if (!data.Payee || !(data.Amount_EGP > 0)) return toast('Enter description & a positive amount');
   const hadPhoto = !!data.Photo_Base64;
+  // Offline queue support for expenses without large photo attachments (preserves modal input if photo attached while offline)
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (hadPhoto && data.Photo_Base64.length > 350000) {
+      return toast('📴 You are offline — remove photo or reconnect to upload receipt image (your form inputs are safe).');
+    }
+    const reqIdOff = 'OUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const sourceYearElOff = document.getElementById('o_syear');
+    const sourceYearOff = sourceYearElOff && sourceYearElOff.value ? Number(sourceYearElOff.value) : Number(STATE.activeYear || 0);
+    const outPayloadOff = { action: 'saveOutflow', row, data, year: STATE.activeYear, sourceYear: sourceYearOff, requestId: reqIdOff };
+    if (prevOutSnap) {
+      outPayloadOff.expectedDate = String(prevOutSnap.Date || '').slice(0, 10);
+      outPayloadOff.expectedAmount = Number(prevOutSnap.Amount_EGP || 0);
+    }
+    _pendingOutflowPhoto = '';
+    closeModal();
+    if (!row) {
+      STATE.outflows.unshift({
+        _row: -Date.now(),
+        Month_Tab: data.Month_Tab || '',
+        Year: STATE.activeYear,
+        Date: data.Date,
+        Method: data.Method,
+        Category: data.Category,
+        Type: data.Is_Income ? 'Income' : data.Category,
+        Payee: data.Payee + ' (Queued Offline)',
+        Income_EGP: data.Is_Income ? data.Amount_EGP : 0,
+        Amount_EGP: data.Amount_EGP,
+        Is_Income: data.Is_Income,
+        Status: 'Queued'
+      });
+    }
+    STATE.cashFlow.data = null;
+    enqueueOfflineAction_(outPayloadOff, 'outflows', 'Safe: ' + data.Payee);
+    saveDashCache();
+    render();
+    toast('📴 Expense queued offline — will sync to Master Sheet when online');
+    return;
+  }
   const saveBtn = document.getElementById('o_save_btn');
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
   const reqId = 'OUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -6397,28 +6982,42 @@ async function submitOutflow(row) {
     closeModal();
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
-    const movedMonth = !!(prevOutSnap && prevOutSnap.Month_Tab && data.Month_Tab && prevOutSnap.Month_Tab !== data.Month_Tab);
-    if (prevOutSnap && !res.duplicateSkipped && !movedMonth) {
-      const pYr = (prevOutSnap.Date && /^\d{4}/.test(String(prevOutSnap.Date))) ? Number(String(prevOutSnap.Date).slice(0, 4)) : Number(STATE.activeYear || 0);
+    STATE.cashFlow.data = null;
+    const savedRowNum = Number(res.savedRow || row || 0);
+    const savedMTab = String(res.savedMonthTab || data.Month_Tab || '');
+    const savedYr = Number(res.savedYear || STATE.activeYear || 0);
+    if (!res.duplicateSkipped && savedRowNum >= 6 && savedMTab) {
       const editedDate = String(data.Date || '').slice(0, 10);
       const editedAmt = Number(data.Amount_EGP || 0);
-      pushUndo('Edit Safe: ' + (prevOutSnap.Payee || prevOutSnap.Category || 'Entry'), async () => {
-        const restoreData = {
-          Direction: prevOutSnap.Is_Income ? 'income' : 'expense',
-          Is_Income: !!prevOutSnap.Is_Income,
-          Method: prevOutSnap.Method || 'Safe Cash',
-          Category: prevOutSnap.Category || 'MISC',
-          Payee: prevOutSnap.Payee || '',
-          Amount_EGP: Number(prevOutSnap.Amount_EGP || 0),
-          Date: String(prevOutSnap.Date || '').slice(0, 10),
-          Month_Tab: prevOutSnap.Month_Tab || data.Month_Tab || ''
-        };
-        const uRes = await apiPost({ action: 'saveOutflow', row: prevOutSnap._row, data: restoreData, year: STATE.activeYear, sourceYear: pYr, expectedDate: editedDate, expectedAmount: editedAmt, requestId: 'UNDO-' + Date.now() });
-        if (uRes && Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
-        if (uRes && uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
-        saveDashCache();
-        render();
-      });
+      if (prevOutSnap) {
+        pushUndo('Edit Safe: ' + (prevOutSnap.Payee || prevOutSnap.Category || 'Entry'), async () => {
+          const restoreData = {
+            Direction: prevOutSnap.Is_Income ? 'income' : 'expense',
+            Is_Income: !!prevOutSnap.Is_Income,
+            Method: prevOutSnap.Method || 'Cash',
+            Category: prevOutSnap.Category || 'MISC',
+            Payee: prevOutSnap.Payee || '',
+            Amount_EGP: Number(prevOutSnap.Amount_EGP || 0),
+            Date: String(prevOutSnap.Date || '').slice(0, 10),
+            Month_Tab: savedMTab
+          };
+          const uRes = await apiPost({ action: 'saveOutflow', row: savedRowNum, data: restoreData, year: STATE.activeYear, sourceYear: savedYr, expectedDate: editedDate, expectedAmount: editedAmt, requestId: 'UNDO-' + Date.now() });
+          if (uRes && Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
+          if (uRes && uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
+          STATE.cashFlow.data = null;
+          saveDashCache();
+          render();
+        });
+      } else {
+        pushUndo('Add Safe: ' + (data.Payee || data.Category || 'Expense'), async () => {
+          const uRes = await apiPost({ action: 'deleteMasterOutflow', row: savedRowNum, monthTab: savedMTab, year: savedYr, expectedDate: editedDate, expectedAmount: editedAmt });
+          if (uRes && Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
+          if (uRes && uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
+          STATE.cashFlow.data = null;
+          saveDashCache();
+          render();
+        });
+      }
     }
     saveDashCache();
     render();
@@ -6464,6 +7063,7 @@ async function deleteMasterOutflow(row, monthTab, label) {
     if (!res || !res.ok) return toast((res && res.error) || 'Archive failed');
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
+    STATE.cashFlow.data = null;
     saveDashCache();
     render();
     const arcId = res.archiveId || '';
@@ -6586,14 +7186,28 @@ function submitWashing(row) {
 /* INIT */
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem(LEGACY_STORAGE_PASS); // Clean up legacy plain-text passcode if present
+  if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad();
   const savedUrl = localStorage.getItem(STORAGE_URL);
   const savedToken = localStorage.getItem(STORAGE_TOKEN);
   if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
   if (savedUrl && savedToken) {
+    const lastPersistedTs = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || 0);
+    if (!lastPersistedTs || (Date.now() - lastPersistedTs) >= AUTO_LOCK_IDLE_MS) {
+      lockApp(false);
+      const errEl = document.getElementById('lockErr');
+      if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
+      return;
+    }
+    _lastActivityTs = lastPersistedTs;
+    touchUserActivity(true);
     if (loadDashCache()) {
       document.getElementById('lockScreen').style.display = 'none';
       document.getElementById('appShell').style.display = 'block';
-      loadData(false, true);
+      updateOfflineQueueBanner_();
+      if (navigator.onLine) {
+        if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
+        else loadData(false, true);
+      }
     } else {
       loadData(false);
     }
@@ -6793,7 +7407,7 @@ function renderQuoteStock() {
         </div>
         <div class="field-group">
           <label>Unit Price (${curr})</label>
-          <input type="number" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="qtOnItemPriceInput(${i}, this.value)" />
+          <input type="number" class="money-input" step="0.01" placeholder="Auto / Edit" value="${esc(it.unitPrice)}" oninput="qtOnItemPriceInput(${i}, this.value)" />
         </div>
       </div>
       <div class="qt-opt1-body">
@@ -6831,8 +7445,11 @@ function renderQuoteStock() {
 
   return `
     <div class="card" style="margin-bottom:12px;">
-      <div class="card-title" style="margin-bottom:4px;">Stock Quotation (Official Drive Template)</div>
-      <div class="card-sub" style="margin-bottom:12px;">Pulls descriptions from Product Variant Master, prices from active Catalog Slides, photos from Rugs Picture, checks SOLD RUGS, and saves to Sales / YYYY / Mon YYYY / Client.</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <div class="card-title">Stock Quotation (Official Drive Template)</div>
+        <button type="button" class="btn-sm" onclick="resetFormDraft('stock')">↺ Reset Form</button>
+      </div>
+      <div class="card-sub" style="margin-bottom:12px;">Pulls descriptions from Product Variant Master, prices from active Catalog Slides, photos from Rugs Picture, checks SOLD RUGS, and saves to Sales / YYYY / Mon YYYY / Client. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="qt-grid-2">
         <div class="field-group"><label>Client Name *</label><input value="${esc(q.client)}" placeholder="Full Name" oninput="STATE.quoteStock.client=this.value" /></div>
         <div class="field-group"><label>Tel.</label><input value="${esc(q.tel)}" placeholder="010..." oninput="STATE.quoteStock.tel=this.value" /></div>
@@ -6856,7 +7473,7 @@ function renderQuoteStock() {
           ${curr !== 'EGP'
             ? `<div class="field-group"><label>Exchange Rate (1 ${curr} = ? EGP)</label><input type="number" step="0.01" min="0.01" value="${esc(q.exchangeRate)}" onchange="qtOnRateChange(this.value)" /></div>`
             : `<div></div>`}
-          <div class="field-group"><label>Amount Paid (${curr})</label><input type="number" min="0" step="0.01" value="${esc(q.amountPaid)}" oninput="STATE.quoteStock.amountPaid=Number(this.value||0);updateStockTotalsHint()" /></div>
+          <div class="field-group"><label>Amount Paid (${curr})</label><input type="number" class="money-input" min="0" step="0.01" value="${esc(q.amountPaid)}" oninput="STATE.quoteStock.amountPaid=Number(this.value||0);updateStockTotalsHint()" /></div>
         </div>
       </div>
 
@@ -6867,7 +7484,7 @@ function renderQuoteStock() {
         </label>
         ${q.includeShipping ? `
           <div class="qt-grid-2" style="margin-top:10px;">
-            <div class="field-group" style="margin-bottom:0;"><label>Shipping Fees (${curr})</label><input type="number" min="0" step="0.01" placeholder="Enter shipping fee" value="${esc(q.shippingCost)}" oninput="STATE.quoteStock.shippingCost=Number(this.value||0);updateStockTotalsHint()" /></div>
+            <div class="field-group" style="margin-bottom:0;"><label>Shipping Fees (${curr})</label><input type="number" class="money-input" min="0" step="0.01" placeholder="Enter shipping fee" value="${esc(q.shippingCost)}" oninput="STATE.quoteStock.shippingCost=Number(this.value||0);updateStockTotalsHint()" /></div>
             <div class="field-group" style="margin-bottom:0;"><label>Country (auto from Address)</label><input id="qtShipCountryInp" value="${esc(q.shippingCountry || extractCountryFromAddress(q.address))}" placeholder="e.g. UK / USA / UAE" oninput="STATE.quoteStock.shippingCountry=this.value;updateStockTotalsHint()" /></div>
           </div>` : ''}
       </div>
@@ -6900,6 +7517,7 @@ function renderQuoteStock() {
 function qtStockAdd() {
   if (STATE.quoteStock.items.length >= 7) return toast('Stock template supports max 7 SKUs per file — split into 2 quotations');
   STATE.quoteStock.items.push({ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false });
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   const newIdx = STATE.quoteStock.items.length - 1;
   render();
   setTimeout(() => {
@@ -6912,6 +7530,7 @@ function qtStockAdd() {
 }
 function qtStockRemove(i) {
   STATE.quoteStock.items.splice(i, 1);
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
 function qtPickRugPhoto(idx, inputEl) {
@@ -7062,6 +7681,7 @@ async function qtLookupStockSkus() {
         ? `Lookup complete (${pricedCount} price(s) auto-filled from active catalog). Review and click Generate Official Excel.`
         : 'Descriptions & photos loaded. Enter Unit Price manually if this SKU is not in active Slides.');
     toast('SKUs checked');
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   } catch (err) {
     STATE.quoteStock.statusMsg = 'Lookup failed: ' + err.message;
   }
@@ -7289,8 +7909,11 @@ function renderQuoteTufted() {
 
   return `
     <div class="card" style="margin-bottom:12px;">
-      <div class="card-title" style="margin-bottom:4px;">Tufted Order Quotation (Official Rates)</div>
-      <div class="card-sub" style="margin-bottom:12px;">Calculates exact official pre-VAT EGP/SQM rates, 14% VAT, 65% / 35% payment terms, and saves the Excel file into the client Drive folder.</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <div class="card-title">Tufted Order Quotation (Official Rates)</div>
+        <button type="button" class="btn-sm" onclick="resetFormDraft('tufted')">↺ Reset Form</button>
+      </div>
+      <div class="card-sub" style="margin-bottom:12px;">Calculates exact official pre-VAT EGP/SQM rates, 14% VAT, 65% / 35% payment terms, and saves the Excel file into the client Drive folder. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="qt-grid-2">
         <div class="field-group"><label>Client Name *</label><input value="${esc(q.client)}" placeholder="Full Name" oninput="STATE.quoteTufted.client=this.value" /></div>
         <div class="field-group"><label>Tel.</label><input value="${esc(q.tel)}" placeholder="010..." oninput="STATE.quoteTufted.tel=this.value" /></div>
@@ -7299,7 +7922,7 @@ function renderQuoteTufted() {
         <div class="field-group"><label>Date</label><input type="date" value="${esc(q.date)}" oninput="STATE.quoteTufted.date=this.value" /></div>
         <div class="field-group"><label>PO# (if confirmed)</label><input value="${esc(q.poNum)}" placeholder="e.g. POT26068" oninput="STATE.quoteTufted.poNum=this.value" /></div>
         <div class="field-group"><label>Discount %</label><input type="number" min="0" max="100" value="${esc(q.discountPct)}" oninput="STATE.quoteTufted.discountPct=Number(this.value||0);updateTuftedTotalsHint()" /></div>
-        <div class="field-group"><label>Amount Paid (EGP)</label><input type="number" min="0" value="${esc(q.amountPaid)}" oninput="STATE.quoteTufted.amountPaid=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+        <div class="field-group"><label>Amount Paid (EGP)</label><input type="number" class="money-input" min="0" value="${esc(q.amountPaid)}" oninput="STATE.quoteTufted.amountPaid=Number(this.value||0);updateTuftedTotalsHint()" /></div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px;cursor:pointer;">
         <input type="checkbox" ${q.syncToCommandCenter ? 'checked' : ''} onchange="STATE.quoteTufted.syncToCommandCenter=this.checked" />
@@ -7333,6 +7956,7 @@ function updateTuftedItemSubtotal(i) {
 function qtTuftedAdd() {
   if (STATE.quoteTufted.items.length >= 6) return toast('Tufted template supports max 6 rugs per file — split into 2 quotations');
   STATE.quoteTufted.items.push({ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 });
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   const newIdx = STATE.quoteTufted.items.length - 1;
   render();
   setTimeout(() => {
@@ -7345,6 +7969,7 @@ function qtTuftedAdd() {
 }
 function qtTuftedRemove(i) {
   STATE.quoteTufted.items.splice(i, 1);
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
 
@@ -7394,13 +8019,13 @@ function updateDockBadges() {
     if (count > 0) { el.textContent = count > 99 ? '99+' : String(count); el.style.display = 'inline-block'; }
     else { el.style.display = 'none'; }
   };
-  // Today badge: due tasks + washing today
+  // Today badge: due tasks + washing today (aligned strictly with renderToday)
   const dueTasks = (STATE.tasks || []).filter(t => t.Status !== 'Done' && (!t.Due_Date || String(t.Due_Date).slice(0,10) <= today)).length;
   const washDue = (STATE.washing || []).filter(w => {
-    const st = String(w.Factory_Status || '').toLowerCase();
-    if (st === 'delivered') return false;
+    const st = normalizeWashStage_(w.Factory_Status);
+    if (st === 'Delivered') return false;
     const p = String(w.Pickup_Date || '').slice(0,10), d = String(w.Delivery_Date || '').slice(0,10);
-    return (p && p <= today) || (d && d <= today) || st.includes('ready');
+    return (p && p <= today) || (d && d <= today) || st === 'Finished';
   }).length;
   setB('badge-today', dueTasks + washDue);
 
@@ -7414,8 +8039,8 @@ function updateDockBadges() {
   const salesShowroomAlerts = overdueTrials + overdueSameh;
   setB('badge-sales', salesShowroomAlerts);
 
-  // Finance badge: Ready Now / overdue receivables
-  const readyRec = (STATE.receivables || []).filter(r =>
+  // Finance badge: Ready Now / overdue receivables (Admin only)
+  const readyRec = STATE.role === 'showroom' ? 0 : (STATE.receivables || []).filter(r =>
     isReceivableOpen_(r) && /ready|now|immediate|overdue|due/i.test(String(r.Inflow_Window || r.Category || ''))
   ).length;
   setB('badge-finance', readyRec);
@@ -8490,12 +9115,54 @@ async function shareSafeSnapshotPdf() {
 
 
 function openChangePasswordModal() {
-  openModal('Change Password', `
-    <div class="field-group"><label>Current Password</label><input id="inAppOldPass" type="password" autocomplete="current-password" /></div>
-    <div class="field-group"><label>New Password (10+ chars, letters + numbers)</label><input id="inAppNewPass" type="password" autocomplete="new-password" placeholder="e.g. Kahhal2026" /></div>
-    <div class="err-msg" id="inAppChangeErr"></div>
-    <button class="btn-primary btn-gold" style="width:100%;margin-top:8px;" onclick="submitInAppChangePass()">Save New Password</button>
+  if (STATE.role === 'showroom') return toast('Admin access required');
+  openModal('Passwords & Team Access', `
+    <div class="card" style="margin-bottom:12px;padding:14px;">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">1. Admin Master Password</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Full access to Today, Sales &amp; Showroom, Finance, Safe, Cash Flow, VAT &amp; Analytics.</div>
+      <div class="field-group"><label>Current Admin Password</label><input id="inAppOldPass" type="password" autocomplete="current-password" /></div>
+      <div class="field-group"><label>New Admin Password (10+ chars, letters + numbers)</label><input id="inAppNewPass" type="password" autocomplete="new-password" placeholder="e.g. Kahhal2027" /></div>
+      <div class="err-msg" id="inAppChangeErr"></div>
+      <button class="btn-primary btn-gold" style="width:100%;margin-top:6px;" onclick="submitInAppChangePass()">Update Admin Password</button>
+    </div>
+    <div class="card border-gold" style="padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="font-weight:700;font-size:13.5px;">2. Showroom / Sales Team Password</div>
+        <span class="badge ${STATE.hasShowroomPass ? 'green' : 'gray'}">${STATE.hasShowroomPass ? 'Active' : 'Disabled'}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Gives showroom staff access to Stock Checker, Quotes, Client PDF, Trials, Cleaning &amp; Orders while <strong>completely hiding all Finance, Safe balances, Expenses, Salaries &amp; VAT</strong> (enforced server-side).</div>
+      <div class="field-group"><label>Confirm Your Admin Password *</label><input id="srAdminPass" type="password" autocomplete="current-password" placeholder="Admin password" /></div>
+      <div class="field-group"><label>Showroom Password (8+ chars, letters + numbers)</label><input id="srNewPass" type="password" autocomplete="new-password" placeholder="e.g. Showroom2027" /></div>
+      <div class="err-msg" id="srChangeErr"></div>
+      <div class="btn-grid" style="margin-top:6px;">
+        <button class="act-btn primary" onclick="submitShowroomPass(false)">Save Showroom Password</button>
+        <button class="act-btn danger" onclick="submitShowroomPass(true)" ${!STATE.hasShowroomPass ? 'disabled' : ''}>Disable Showroom Login</button>
+      </div>
+    </div>
   `);
+}
+
+async function submitShowroomPass(disable) {
+  const adminPasscode = (document.getElementById('srAdminPass')?.value || '').trim();
+  const showroomPasscode = (document.getElementById('srNewPass')?.value || '').trim();
+  const errEl = document.getElementById('srChangeErr');
+  if (errEl) errEl.textContent = '';
+  if (!adminPasscode) { if (errEl) errEl.textContent = 'Enter your current Admin password first.'; return; }
+  if (!disable && (showroomPasscode.length < 8 || !/[A-Za-z]/.test(showroomPasscode) || !/[0-9]/.test(showroomPasscode))) {
+    if (errEl) errEl.textContent = 'Showroom password must be 8+ characters with letters and numbers.';
+    return;
+  }
+  try {
+    const res = await apiPost({ action: 'setShowroomPasscode', clientId: getClientId(), adminPasscode, showroomPasscode, disable: !!disable });
+    if (res && res.ok) {
+      STATE.hasShowroomPass = !!res.hasShowroomPass;
+      saveDashCache();
+      closeModal();
+      toast(disable ? 'Showroom login disabled & showroom sessions revoked' : '✓ Showroom password active! Staff can now sign in without Finance access.');
+    }
+  } catch (e) {
+    if (errEl) errEl.textContent = e.message || 'Failed to update Showroom password';
+  }
 }
 
 async function submitInAppChangePass() {
@@ -8643,7 +9310,7 @@ function renderNewStockIntake() {
         <div class="field-group" style="margin-bottom:8px;"><label>Size (cm)</label><input value="${esc(it.size)}" placeholder="300x200 cm" oninput="STATE.newStock.items[${i}].size=this.value" /></div>
       </div>
       <div class="form-row">
-        <div class="field-group" style="margin-bottom:8px;"><label>VAT-Inclusive Price (EGP)</label><input type="number" min="0" value="${esc(it.price)}" placeholder="115000" oninput="STATE.newStock.items[${i}].price=this.value" /></div>
+        <div class="field-group" style="margin-bottom:8px;"><label>VAT-Inclusive Price (EGP)</label><input type="number" class="money-input" min="0" value="${esc(it.price)}" placeholder="115000" oninput="STATE.newStock.items[${i}].price=this.value" /></div>
         <div class="field-group" style="margin-bottom:8px;"><label>Target Catalog (Auto if blank)</label>
           <select onchange="STATE.newStock.items[${i}].catalog=this.value">
             ${catOpts.map(c => `<option value="${esc(c)}" ${it.catalog===c?'selected':''}>${c ? esc(c) : 'Auto-detect from Size/SKU'}</option>`).join('')}
@@ -8705,6 +9372,7 @@ function scAddToClientPdf(idx) {
   const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
   if (!list.includes(item.sku)) list.push(item.sku);
   STATE.clientPdf.skusText = list.join('\n');
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   toast('Added ' + item.sku + ' to Client PDF (' + list.length + ')');
 }
 
@@ -8773,8 +9441,11 @@ function renderClientPdfBuilder() {
   const r = cp.result;
   return `
     <div class="card" style="padding:16px;">
-      <div style="font-weight:700;font-size:15px;margin-bottom:4px;">One-Tap Client Selection PDF</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Compiles exact original catalog slides (Cover + sorted Rugs + Contact Info) and files into <strong>pdf / for client / Client DD-MM-YYYY</strong>.</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <div style="font-weight:700;font-size:15px;">One-Tap Client Selection PDF</div>
+        <button type="button" class="btn-sm" onclick="resetFormDraft('clientPdf')">↺ Clear Form</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Compiles exact original catalog slides (Cover + sorted Rugs + Contact Info) and files into <strong>pdf / for client / Client DD-MM-YYYY</strong>. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="field-group">
         <label>Client Name *</label>
         <input value="${esc(cp.client)}" placeholder="e.g. Eng. Tarek Mansour" oninput="STATE.clientPdf.client=this.value" />
@@ -8835,15 +9506,21 @@ function daCopyFromTufted() {
     });
   }
   toast('Copied client & ' + da.items.length + ' item(s) from Tufted Order');
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
 function daAddOption() {
   const n = STATE.designApproval.items.length + 1;
   STATE.designApproval.items.push({ optionLabel: 'Opt.' + n, location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' });
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
 function daRemoveOption(i) {
-  if (STATE.designApproval.items.length > 1) { STATE.designApproval.items.splice(i, 1); render(); }
+  if (STATE.designApproval.items.length > 1) {
+    STATE.designApproval.items.splice(i, 1);
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+    render();
+  }
 }
 async function daPickPhoto(i, input) {
   const file = input && input.files && input.files[0];
@@ -8955,7 +9632,10 @@ function renderDesignApproval() {
           <div style="font-weight:700;font-size:15px;">One-Tap Design Approval Form (.xlsx)</div>
           <div style="font-size:12px;color:var(--muted);">Uses the official Kahhal Looms A4 template with native header logo, pile split &amp; embedded shop drawings.</div>
         </div>
-        <button class="btn-sm" onclick="daCopyFromTufted()">↺ Copy from Tufted Order</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm" onclick="daCopyFromTufted()">↺ Copy from Tufted</button>
+          <button type="button" class="btn-sm" onclick="resetFormDraft('approval')">✕ Reset</button>
+        </div>
       </div>
       <div class="form-row">
         <div class="field-group"><label>Client Name *</label><input value="${esc(da.client)}" placeholder="Client Name" oninput="STATE.designApproval.client=this.value" /></div>
@@ -9767,7 +10447,7 @@ function renderCashFlowTab() {
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.7.8)</strong> in Apps Script.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.8.0)</strong> in Apps Script.</div>`
       : '') + reconHint;
 
     const combinedHkFooter = `
@@ -10551,6 +11231,20 @@ function setKnottedStatusFilter(f) {
   render();
 }
 
+function getKnottedAgeMonths_(it) {
+  if (!it) return null;
+  if (typeof it.ageMonths === 'number' && !isNaN(it.ageMonths) && it.ageMonths >= 0) return it.ageMonths;
+  const m = String(it.code || '').trim().match(/^(\d{2})(0[1-9]|1[0-2])[-_/]/);
+  if (!m) return null;
+  const inYear = 2000 + parseInt(m[1], 10);
+  const inMonth = parseInt(m[2], 10);
+  const td = String(STATE.today || new Date().toISOString().slice(0, 10)).split('-');
+  const curY = parseInt(td[0], 10) || new Date().getFullYear();
+  const curM = parseInt(td[1], 10) || (new Date().getMonth() + 1);
+  const diff = (curY - inYear) * 12 + (curM - inMonth);
+  return (diff >= 0 && diff <= 240) ? diff : null;
+}
+
 function getFilteredKnottedItems_() {
   const ks = STATE.knottedStock;
   const q = String(ks.search || '').trim().toLowerCase();
@@ -10558,8 +11252,16 @@ function getFilteredKnottedItems_() {
   return (ks.items || []).filter(it => {
     if (sf === 'available' && it.status !== 'Available') return false;
     if (sf === 'reserved' && it.status !== 'Reserved') return false;
+    if (sf === 'aging12') {
+      const age = getKnottedAgeMonths_(it);
+      if (age === null || age < 12) return false;
+    }
+    if (sf === 'aging24') {
+      const age = getKnottedAgeMonths_(it);
+      if (age === null || age < 24) return false;
+    }
     if (q) {
-      const hay = `${it.code} ${it.description} ${it.size} ${it.catalog}`.toLowerCase();
+      const hay = `${it.code} ${it.description} ${it.size} ${it.catalog} ${it.intakeLabel || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -10579,22 +11281,42 @@ function buildKnottedTableHtml_() {
             <th>Description</th>
             <th>Size</th>
             <th class="num-col">SQM</th>
+            <th>Age</th>
             <th>Status</th>
+            <th>Quick Pitch</th>
           </tr>
         </thead>
         <tbody>
-          ${list.map(it => `
+          ${list.map(it => {
+            const age = getKnottedAgeMonths_(it);
+            const ageHtml = age === null
+              ? '<span style="color:var(--muted);font-size:11px;">—</span>'
+              : (age >= 24
+                  ? `<span class="badge red" title="Intake ${esc(it.intakeLabel || '')}">🔥 ${age}m</span>`
+                  : (age >= 12
+                      ? `<span class="badge amber" title="Intake ${esc(it.intakeLabel || '')}">⏳ ${age}m</span>`
+                      : `<span class="badge green" title="Intake ${esc(it.intakeLabel || '')}">${age}m</span>`));
+            return `
             <tr>
               <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}</td>
               <td>${esc(it.description)}</td>
               <td style="white-space:nowrap;">${esc(it.size)}</td>
               <td class="num-col">${it.sqm ? Number(it.sqm).toFixed(2) : '—'}</td>
+              <td style="white-space:nowrap;">${ageHtml}</td>
               <td><span class="badge ${it.status==='Reserved'?'gold':'green'}">${esc(it.status)}</span></td>
-            </tr>`).join('')}
+              <td style="white-space:nowrap;">
+                <div style="display:inline-flex;gap:4px;">
+                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Stock Quotation" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}')">+ Quote</button>
+                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
+                  <button type="button" class="btn-sm" style="padding:3px 6px;font-size:11px;" title="Check Price &amp; HD Photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">🔍</button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
           <tr class="row-total">
             <td colspan="3">Total Shown (${list.length} rugs)</td>
             <td class="num-col">${filtSqm.toFixed(2)} m²</td>
-            <td></td>
+            <td colspan="3"></td>
           </tr>
         </tbody>
       </table>
@@ -10617,16 +11339,21 @@ function renderKnottedStock() {
     return `<div class="card border-red"><div class="card-title">Stock Aggregation Error</div><div class="card-sub">${esc(ks.error)}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="loadKnottedStock(true)">Retry</button></div>`;
   }
   const sm = ks.summary || { totalCount: 0, availableCount: 0, reservedCount: 0, totalSqm: 0, scannedDecks: 0 };
-  const list = getFilteredKnottedItems_();
-  const filtSqm = Math.round(list.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
+  const allItems = ks.items || [];
+  let aging12Count = 0, aging24Count = 0;
+  allItems.forEach(it => {
+    const age = getKnottedAgeMonths_(it);
+    if (age !== null && age >= 12) aging12Count++;
+    if (age !== null && age >= 24) aging24Count++;
+  });
 
   return `
     <div class="card dark-hero border-gold" style="margin-bottom:14px;">
       <div class="card-top" style="margin-bottom:6px;">
         <div>
-          <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">HAND KNOTTED STOCK INVENTORY</div>
+          <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">HAND KNOTTED STOCK INVENTORY &amp; AGING RADAR</div>
           <div style="font-size:16px;font-weight:800;margin-top:2px;">Available &amp; Reserved · Excludes Pure Silk &amp; Sold</div>
-          <div style="font-size:11.5px;color:rgba(255,255,255,0.7);margin-top:2px;">Scanned ${sm.scannedDecks} active Hand Knotted catalog decks</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.7);margin-top:2px;">Scanned ${sm.scannedDecks} active Hand Knotted catalog decks · ${aging12Count} rug(s) 12m+ in stock</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn-sm" onclick="loadKnottedStock(true)">↻ Refresh</button>
@@ -10646,6 +11373,8 @@ function renderKnottedStock() {
         <button class="f-chip ${ks.statusFilter==='all'?'active':''}" onclick="setKnottedStatusFilter('all')">All (${sm.totalCount})</button>
         <button class="f-chip ${ks.statusFilter==='available'?'active':''}" onclick="setKnottedStatusFilter('available')">Available (${sm.availableCount})</button>
         <button class="f-chip ${ks.statusFilter==='reserved'?'active':''}" onclick="setKnottedStatusFilter('reserved')">Reserved (${sm.reservedCount})</button>
+        <button class="f-chip ${ks.statusFilter==='aging12'?'active':''}" onclick="setKnottedStatusFilter('aging12')">⏳ Aging 12m+ (${aging12Count})</button>
+        <button class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">🔥 Slow 24m+ (${aging24Count})</button>
       </div>
       <input id="knottedSearchInput" type="text" value="${esc(ks.search)}" placeholder="Filter by Code, Description, or Size..."
              oninput="STATE.knottedStock.search=this.value;updateKnottedTableOnly();"
@@ -10660,19 +11389,23 @@ function exportKnottedStockExcel() {
   const list = getFilteredKnottedItems_();
   if (!list.length) { toast('No rugs to export'); return; }
   const totalSqm = Math.round(list.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
-  const rows = list.map(it => ({
-    cells: [it.code, it.description, it.size, Number(it.sqm || 0), it.status]
-  }));
+  const rows = list.map(it => {
+    const age = getKnottedAgeMonths_(it);
+    const ageStr = age !== null ? (age + 'm' + (it.intakeLabel ? ' (' + it.intakeLabel + ')' : '')) : '—';
+    return {
+      cells: [it.code, it.description, it.size, Number(it.sqm || 0), ageStr, it.status]
+    };
+  });
   rows.push({
-    cells: ['TOTAL', `${list.length} Hand Knotted Rugs (Available & Reserved · Pure Silk & Sold Excluded)`, '', totalSqm, ''],
+    cells: ['TOTAL', `${list.length} Hand Knotted Rugs (Available & Reserved · Pure Silk & Sold Excluded)`, '', totalSqm, '', ''],
     style: 'grand'
   });
   const blob = buildA4PrintXlsxBlob([{
     name: 'Hand Knotted Stock',
     title: 'KAHHAL LOOMS — Hand Knotted Stock Inventory',
     subtitle: `Date: ${STATE.today} · Available & Reserved Only (Pure Silk & Sold Excluded) · Ready for A4 Print`,
-    headers: ['Code', 'Description', 'Size', 'Square Meter (SQM)', 'Status'],
-    colWidths: [16, 48, 16, 14, 12],
+    headers: ['Code', 'Description', 'Size', 'Square Meter (SQM)', 'Age / Intake', 'Status'],
+    colWidths: [16, 44, 15, 13, 15, 12],
     rows: rows,
     orientation: 'portrait'
   }]);
@@ -10692,6 +11425,14 @@ async function loadVatData() {
       STATE.vat.error = (res && res.error) ? res.error : 'Could not load VAT data.';
     } else {
       STATE.vat.data = res;
+      // When viewing a completed/past year and current selected quarter has 0 entries, auto-select latest non-empty quarter
+      if (res.byQuarter && Number(res.year) < new Date().getFullYear()) {
+        const curQ = STATE.vat.quarter || 'Q4';
+        if (!res.byQuarter[curQ] || !res.byQuarter[curQ].count) {
+          const nonEmptyQ = ['Q4', 'Q3', 'Q2', 'Q1'].find(qk => res.byQuarter[qk] && res.byQuarter[qk].count > 0);
+          if (nonEmptyQ) STATE.vat.quarter = nonEmptyQ;
+        }
+      }
     }
   } catch (e) {
     STATE.vat.error = e.message || 'Network error loading VAT data.';
@@ -10706,31 +11447,42 @@ function setVatQuarter(q) {
 }
 
 function openGeminiKeyModal() {
-  openModal('Configure Gemini API Key (One-Time)', `
+  const hasKey = !!(STATE.vat && STATE.vat.data && STATE.vat.data.hasGeminiKey);
+  openModal('Configure Gemini API Key (Admin Verified)', `
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
-      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side. The key is never stored in your browser.
+      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 2.5 Flash. Protected by Admin password &amp; daily quota cap (150/day).
     </div>
     <div class="field-group">
-      <label>Gemini API Key</label>
+      <label>Confirm Admin Password *</label>
+      <input id="vatGeminiAdminPass" type="password" autocomplete="current-password" placeholder="Enter Admin password" />
+    </div>
+    <div class="field-group">
+      <label>Gemini API Key *</label>
       <input id="vatGeminiKeyInput" type="password" placeholder="AIza..." />
     </div>
-    <button class="btn-primary btn-gold" onclick="submitGeminiKey()">Save API Key Securely</button>
+    <div class="btn-grid">
+      <button class="act-btn primary" onclick="submitGeminiKey(false)">Save API Key Securely</button>
+      <button class="act-btn danger" onclick="submitGeminiKey(true)" ${!hasKey ? 'disabled' : ''}>Remove Saved Key</button>
+    </div>
   `);
 }
 
-async function submitGeminiKey() {
+async function submitGeminiKey(clearKey) {
+  const passInp = document.getElementById('vatGeminiAdminPass');
   const inp = document.getElementById('vatGeminiKeyInput');
+  const adminPasscode = passInp ? passInp.value.trim() : '';
   const key = inp ? inp.value.trim() : '';
-  if (!key) { toast('Enter a valid Gemini API Key'); return; }
-  const res = await apiPost({ action: 'saveGeminiApiKey', apiKey: key });
-  if (res && res.ok) {
-    closeModal();
-    toast('Gemini API Key saved securely!');
-    if (STATE.vat.data) STATE.vat.data.hasGeminiKey = true;
-    render();
-  } else {
-    toast((res && res.error) || 'Failed to save API Key');
-  }
+  if (!adminPasscode) { toast('Enter your Admin password first'); return; }
+  if (!clearKey && (!key || key.length < 20)) { toast('Enter a valid Gemini API Key'); return; }
+  try {
+    const res = await apiPost({ action: 'saveGeminiApiKey', apiKey: key, adminPasscode, clearKey: !!clearKey, clientId: getClientId() });
+    if (res && res.ok) {
+      closeModal();
+      toast(clearKey ? 'Gemini API Key removed' : 'Gemini API Key saved securely!');
+      if (STATE.vat.data) STATE.vat.data.hasGeminiKey = !!res.hasGeminiKey;
+      render();
+    }
+  } catch (e) {}
 }
 
 async function handleVatFileUpload(inputEl) {
@@ -10853,7 +11605,7 @@ function openManualVatModal() {
     <div class="field-group"><label>Invoice# (use فاتورة, not مسودة)</label><input id="mVatInv" placeholder="فاتورة رقم ..." /></div>
     <div class="field-group"><label>Client / Supplier Name</label><input id="mVatParty" placeholder="Client or Supplier name" /></div>
     <div class="form-row">
-      <div class="field-group"><label>Amount Before VAT (EGP)</label><input id="mVatPre" type="number" step="0.01" placeholder="0.00" /></div>
+      <div class="field-group"><label>Amount Before VAT (EGP)</label><input id="mVatPre" class="money-input" type="number" step="0.01" placeholder="0.00" /></div>
       <div class="field-group"><label>VAT Rate (%)</label><input id="mVatRate" type="number" value="14" readonly style="opacity:0.75;" /></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitManualVat()">Save &amp; Dual-Sync to Sheets</button>
@@ -10967,8 +11719,8 @@ function renderVatTab() {
           </div>
         </div>
         <div class="form-row">
-          <div class="field-group" style="margin-bottom:6px;"><label>Before VAT (EGP)</label><input type="number" step="0.01" value="${it.preVat}" oninput="vatOnPreVatEdit(${idx}, this.value)" /></div>
-          <div class="field-group" style="margin-bottom:6px;"><label>VAT 14% / Total</label><input id="vatCalcDisplay_${idx}" readonly value="${fmtMoney(it.vatAmount)} / ${fmtMoney(it.totalIncVat)} EGP" /></div>
+          <div class="field-group" style="margin-bottom:6px;"><label>Before VAT (EGP)</label><input type="number" class="money-input" step="0.01" value="${it.preVat}" oninput="vatOnPreVatEdit(${idx}, this.value)" /></div>
+          <div class="field-group" style="margin-bottom:6px;"><label>VAT 14% / Total</label><input id="vatCalcDisplay_${idx}" class="money-input" readonly value="${fmtMoney(it.vatAmount)} / ${fmtMoney(it.totalIncVat)} EGP" /></div>
         </div>
         ${it.is14Pct
           ? `<button class="act-btn primary" style="width:100%;" onclick="vatSaveQueueItem(${idx})" ${v.savingIdx===idx?'disabled':''}>${v.savingIdx===idx?'Saving & Dual-Syncing...':'✓ Confirm & Save to Master + Quarterly VAT Sheet'}</button>`
@@ -11105,17 +11857,66 @@ function exportVatQuarterExcel() {
   toast(`VAT ${qKey} A4 Excel exported!`);
 }
 
-if ('serviceWorker' in navigator) {
+/* ==================== SERVICE WORKER REGISTRATION (v4.8.0 · kl-command-center-v4.8.0) ==================== */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (_swReloading) return;
+    // Only auto-reload when upgrading from an existing Service Worker (skip first-time install claim)
+    if (!_hadSwController || _swReloading) return;
     _swReloading = true;
-    try { toast('App updated to latest version — refreshing...'); } catch (e) {}
+    try { if (typeof saveFormDraftsNow_ === 'function') saveFormDraftsNow_(); } catch (e) {}
+    try { toast('App updated to v4.8.0 — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
+
+  const _registerKlServiceWorker = () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then((reg) => {
+        if (!reg) return;
+
+        const _promptWaitingWorker = (worker) => {
+          if (worker) {
+            try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+          }
+        };
+
+        if (reg.waiting) {
+          _promptWaitingWorker(reg.waiting);
+        }
+
+        reg.addEventListener('updatefound', () => {
+          const installingWorker = reg.installing;
+          if (!installingWorker) return;
+          installingWorker.addEventListener('statechange', () => {
+            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              _promptWaitingWorker(reg.waiting || installingWorker);
+            }
+          });
+        });
+
+        let _lastSwCheck = Date.now();
+        const _checkSwUpdate = (minIntervalMs) => {
+          if ((Date.now() - _lastSwCheck) > minIntervalMs) {
+            _lastSwCheck = Date.now();
+            reg.update().catch(() => {});
+          }
+        };
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') _checkSwUpdate(60000);
+        });
+        window.addEventListener('online', () => _checkSwUpdate(15000));
+      })
+      .catch(() => {});
+  };
+
+  if (document.readyState === 'complete') {
+    _registerKlServiceWorker();
+  } else {
+    window.addEventListener('load', _registerKlServiceWorker, { once: true });
+  }
 }
 
 
@@ -11148,20 +11949,27 @@ document.addEventListener('click', (e) => {
 });
 
 function openQuickAddSheet() {
+  const isSr = STATE.role === 'showroom';
   openModal('Quick Actions', `
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Create or jump straight to any KAHHAL LOOMS tool:</div>
     <div class="kl-quick-sheet-grid">
-      <button type="button" class="kl-qs-tile primary" onclick="closeModal();openOutflowModal(null)">
+      ${!isSr ? `
+      <button type="button" class="kl-qs-tile primary" onclick="openOutflowModal(null)">
         <svg class="ico-svg" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
         <strong>Log Expense</strong>
         <span>Safe &amp; Master Sheet</span>
-      </button>
+      </button>` : `
+      <button type="button" class="kl-qs-tile primary" onclick="openMorningBriefingModal()">
+        <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+        <strong>Morning Briefing</strong>
+        <span>Today's priority summary</span>
+      </button>`}
       <button type="button" class="kl-qs-tile" onclick="closeModal();jumpToStockChecker()">
         <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <strong>Stock Checker</strong>
         <span>Live price &amp; photo</span>
       </button>
-      <button type="button" class="kl-qs-tile" onclick="closeModal();openTrialModal(null, '', '', 'Home Trial (With Client)')">
+      <button type="button" class="kl-qs-tile" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">
         <svg class="ico-svg" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         <strong>Trial / Reserve</strong>
         <span>Hold SKU or home trial</span>
@@ -11193,6 +12001,1099 @@ function openQuickAddSheet() {
       </button>
     </div>
   `);
+}
+
+/* ============================================================================
+ * v4.8.0 PHASE 3 INTELLIGENT UPGRADES:
+ *  - #16 Home Trial Delivery Pass (A4 PNG + PDF) & 1-Tap Trial -> Quote
+ *  - #18 Auto-Save Form Drafts (kl_form_drafts_v1) & 1-Tap Form Reset
+ *  - #20 Executive Analytics, 30-Day Cash Forecast & Aging Stock Pitch Helpers
+ *  - #21 Automated Daily Morning Briefing (Live Modal + 9:30 AM Email Trigger)
+ * ============================================================================ */
+
+function getCairoTodayIso_() {
+  try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+  catch (e) { return STATE.today || new Date().toISOString().slice(0, 10); }
+}
+
+/* ==================== #18 AUTO-SAVE FORM DRAFTS & RESET ==================== */
+let _draftSaveTimer = null;
+
+function stripLargeBase64ForDraft_(val) {
+  if (!val || typeof val !== 'string') return '';
+  if (val.startsWith('data:') && val.length > 90000) return '';
+  return val;
+}
+
+function saveFormDraftsNow_() {
+  try {
+    const qs = STATE.quoteStock || {};
+    const qt = STATE.quoteTufted || {};
+    const da = STATE.designApproval || {};
+    const cp = STATE.clientPdf || {};
+    const payload = {
+      ts: Date.now(),
+      quoteStock: {
+        client: qs.client || '', tel: qs.tel || '', address: qs.address || '', email: qs.email || '',
+        date: qs.date || '', discountPct: Number(qs.discountPct || 0), vatPct: Number(qs.vatPct !== undefined ? qs.vatPct : 14),
+        amountPaid: Number(qs.amountPaid || 0), vatInclusive: !!qs.vatInclusive,
+        currency: qs.currency || 'EGP', exchangeRate: Number(qs.exchangeRate || 1),
+        includeShipping: !!qs.includeShipping, shippingCost: Number(qs.shippingCost || 0), shippingCountry: qs.shippingCountry || '',
+        items: (qs.items || []).slice(0, 7).map(it => ({
+          sku: it.sku || '',
+          qty: Math.max(1, Number(it.qty || 1)),
+          unitPrice: it.unitPrice !== undefined ? it.unitPrice : '',
+          unitPriceEgp: it.unitPriceEgp !== undefined ? it.unitPriceEgp : '',
+          unitPricePreVatEgp: it.unitPricePreVatEgp !== undefined ? it.unitPricePreVatEgp : '',
+          unitPriceVatInclEgp: it.unitPriceVatInclEgp !== undefined ? it.unitPriceVatInclEgp : '',
+          description: it.description || '',
+          photoUrl: stripLargeBase64ForDraft_(it.photoUrl || ''),
+          photoThumbUrl: stripLargeBase64ForDraft_(it.photoThumbUrl || ''),
+          photoDataUrl: stripLargeBase64ForDraft_(it.photoDataUrl || ''),
+          photoFileId: it.photoFileId || '',
+          photoFileName: it.photoFileName || '',
+          photoDriveUrl: it.photoDriveUrl || '',
+          catalogSource: it.catalogSource || '',
+          soldWarning: !!it.soldWarning
+        }))
+      },
+      quoteTufted: {
+        client: qt.client || '', tel: qt.tel || '', address: qt.address || '', email: qt.email || '', poNum: qt.poNum || '',
+        date: qt.date || '', discountPct: Number(qt.discountPct || 0), vatPct: Number(qt.vatPct !== undefined ? qt.vatPct : 14),
+        amountPaid: Number(qt.amountPaid || 0), syncToCommandCenter: !!qt.syncToCommandCenter,
+        items: (qt.items || []).slice(0, 6).map(it => ({
+          location: it.location || '', design: it.design || '', material: it.material || 'Wool (100%)',
+          pile: it.pile || 'Normal Pile', colors: it.colors || '', shape: it.shape || 'Rectangular',
+          length: Number(it.length || 0), width: Number(it.width || 0), sqm: Number(it.sqm || 0), qty: Math.max(1, Number(it.qty || 1))
+        }))
+      },
+      designApproval: {
+        client: da.client || '', tel: da.tel || '', address: da.address || '', email: da.email || '', poNum: da.poNum || '',
+        date: da.date || '',
+        items: (da.items || []).slice(0, 10).map(it => ({
+          optionLabel: it.optionLabel || '', location: it.location || '', size: it.size || '3.00 x 2.00 m',
+          design: it.design || '', construction: it.construction || 'Hand Tufted', material: it.material || 'Wool (100%)',
+          pile: it.pile || 'Normal Pile', bgColor: it.bgColor || '', patternColor: it.patternColor || '',
+          photoDataUrl: stripLargeBase64ForDraft_(it.photoDataUrl || '')
+        }))
+      },
+      clientPdf: {
+        client: cp.client || '',
+        skusText: cp.skusText || '',
+        preserveOrder: !!cp.preserveOrder
+      }
+    };
+    localStorage.setItem(FORM_DRAFTS_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function scheduleSaveFormDrafts() {
+  if (_draftSaveTimer) clearTimeout(_draftSaveTimer);
+  _draftSaveTimer = setTimeout(() => {
+    _draftSaveTimer = null;
+    saveFormDraftsNow_();
+  }, 350);
+}
+
+function restoreFormDraftsOnLoad() {
+  try {
+    const raw = localStorage.getItem(FORM_DRAFTS_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return;
+    // Expire stale drafts older than 14 days
+    if (d.ts && (Date.now() - Number(d.ts)) > 14 * 24 * 3600 * 1000) {
+      localStorage.removeItem(FORM_DRAFTS_KEY);
+      return;
+    }
+    if (d.quoteStock && (d.quoteStock.client || (Array.isArray(d.quoteStock.items) && d.quoteStock.items.some(x => x && (x.sku || x.description))))) {
+      Object.assign(STATE.quoteStock, d.quoteStock);
+      if (!Array.isArray(STATE.quoteStock.items) || !STATE.quoteStock.items.length) {
+        STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }];
+      }
+    }
+    if (d.quoteTufted && (d.quoteTufted.client || d.quoteTufted.poNum || (Array.isArray(d.quoteTufted.items) && d.quoteTufted.items.some(x => x && (x.location || x.design || x.colors))))) {
+      Object.assign(STATE.quoteTufted, d.quoteTufted);
+      if (!Array.isArray(STATE.quoteTufted.items) || !STATE.quoteTufted.items.length) {
+        STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }];
+      }
+    }
+    if (d.designApproval && (d.designApproval.client || d.designApproval.poNum || (Array.isArray(d.designApproval.items) && d.designApproval.items.some(x => x && (x.location || x.design || x.bgColor))))) {
+      Object.assign(STATE.designApproval, d.designApproval);
+      if (!Array.isArray(STATE.designApproval.items) || !STATE.designApproval.items.length) {
+        STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }];
+      }
+    }
+    if (d.clientPdf && (d.clientPdf.client || d.clientPdf.skusText)) {
+      STATE.clientPdf.client = d.clientPdf.client || '';
+      STATE.clientPdf.skusText = d.clientPdf.skusText || '';
+      STATE.clientPdf.preserveOrder = !!d.clientPdf.preserveOrder;
+    }
+  } catch (e) {}
+}
+
+function resetFormDraft(kind) {
+  const todayIso = getCairoTodayIso_();
+  if (kind === 'stock') {
+    STATE.quoteStock = {
+      client: '', tel: '', address: '', email: '', date: todayIso,
+      discountPct: 0, vatPct: 14, amountPaid: 0, vatInclusive: false,
+      currency: 'EGP', exchangeRate: 1, includeShipping: false, shippingCost: 0, shippingCountry: '',
+      items: [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }],
+      result: null, statusMsg: ''
+    };
+  } else if (kind === 'tufted') {
+    STATE.quoteTufted = {
+      client: '', tel: '', address: '', email: '', poNum: '', date: todayIso,
+      discountPct: 0, vatPct: 14, amountPaid: 0, syncToCommandCenter: false,
+      items: [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }],
+      result: null, statusMsg: ''
+    };
+  } else if (kind === 'approval') {
+    STATE.designApproval = {
+      client: '', tel: '', address: '', email: '', poNum: '', date: todayIso,
+      items: [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }],
+      loading: false, statusMsg: '', result: null
+    };
+  } else if (kind === 'clientPdf') {
+    STATE.clientPdf = { client: '', skusText: '', preserveOrder: false, loading: false, statusMsg: '', result: null };
+  }
+  saveFormDraftsNow_();
+  render();
+  toast('Form cleared & ready for new client');
+}
+
+document.addEventListener('input', (ev) => {
+  if (!ev || !ev.target || !ev.target.closest) return;
+  if (!ev.target.closest('#mainContent')) return;
+  if (STATE.activeTab === 'quotes' || (STATE.activeTab === 'sales' && STATE.subTab.sales === 'clientPdf')) {
+    scheduleSaveFormDrafts();
+  }
+});
+document.addEventListener('change', (ev) => {
+  if (!ev || !ev.target || !ev.target.closest) return;
+  if (!ev.target.closest('#mainContent')) return;
+  if (STATE.activeTab === 'quotes' || (STATE.activeTab === 'sales' && STATE.subTab.sales === 'clientPdf')) {
+    scheduleSaveFormDrafts();
+  }
+});
+
+/* ==================== #16 HOME TRIAL DELIVERY PASS & TRIAL -> QUOTE ==================== */
+let _lastTrialPassBlob = null;
+let _lastTrialPassCanvas = null;
+let _lastTrialPassFilename = 'KAHHAL_LOOMS_Trial_Pass.png';
+let _lastTrialPassCaption = '';
+
+function convertTrialToStockQuote(row) {
+  const t = (STATE.trials || []).find(x => Number(x._row) === Number(row));
+  if (!t) return toast('Record not found');
+  const tokens = extractValidSkuTokensClient_((t.SKU_or_Branch || '') + ' ' + (t.Details || '')).slice(0, 7);
+  const qs = STATE.quoteStock;
+  qs.client = t.Client || qs.client || '';
+  qs.date = getCairoTodayIso_();
+  const phoneMatch = extractPhoneFromText_(t.Details || '');
+  if (phoneMatch && !qs.tel) qs.tel = phoneMatch;
+  if (tokens.length) {
+    qs.items = tokens.map(tok => ({
+      sku: tok.display,
+      qty: 1,
+      unitPrice: '',
+      unitPriceEgp: '',
+      description: '',
+      photoUrl: '',
+      catalogSource: '',
+      soldWarning: false
+    }));
+  } else if (t.SKU_or_Branch) {
+    qs.items = [{
+      sku: String(t.SKU_or_Branch).trim(),
+      qty: 1,
+      unitPrice: '',
+      unitPriceEgp: '',
+      description: String(t.Details || '').trim(),
+      photoUrl: '',
+      catalogSource: '',
+      soldWarning: false
+    }];
+  }
+  qs.result = null;
+  qs.statusMsg = '';
+  scheduleSaveFormDrafts();
+  closeModal();
+  STATE.subTab.quotes = 'stock';
+  switchTab('quotes');
+  toast(`Loaded ${t.Client || 'Trial'} into Stock Quotation`);
+  if (tokens.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    setTimeout(() => qtLookupStockSkus(), 80);
+  }
+}
+
+function _renderTrialPassCanvas_(meta, items) {
+  const W = 1240, H = 1754, PAD = 56, INNER_W = W - PAD * 2;
+  const SCALE = 1.5;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * SCALE);
+  canvas.height = Math.round(H * SCALE);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(SCALE, SCALE);
+
+  // Luxury Warm Ivory background
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(0, 0, W, H);
+
+  // Atelier Charcoal Header + KL Gold Accent
+  ctx.fillStyle = '#363533';
+  ctx.fillRect(0, 0, W, 152);
+  ctx.fillStyle = '#B49068';
+  ctx.fillRect(0, 146, W, 6);
+
+  if (meta.logoImg) {
+    const lh = 48;
+    const lw = Math.round((meta.logoImg.width / Math.max(1, meta.logoImg.height)) * lh);
+    ctx.drawImage(meta.logoImg, PAD, 26, lw, lh);
+  } else {
+    ctx.fillStyle = '#E0C9AB';
+    ctx.font = '700 30px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('KAHHAL LOOMS', PAD, 60);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 22px "Montserrat", "Cairo", sans-serif';
+  ctx.fillText(meta.isHomeTrial ? 'HOME TRIAL DELIVERY & RECEIPT PASS' : 'SHOWROOM RESERVATION & RUG PASS', PAD, 114);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#DEC4A2';
+  ctx.font = '700 15px "Montserrat", sans-serif';
+  ctx.fillText(`PASS REF: ${meta.passId}`, W - PAD, 54);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '500 14px "Inter", "Cairo", sans-serif';
+  ctx.fillText(`Date: ${meta.dateLabel}`, W - PAD, 82);
+  ctx.fillStyle = '#E0C9AB';
+  ctx.font = '600 13px "Montserrat", sans-serif';
+  ctx.fillText(`${items.length} Rug${items.length > 1 ? 's' : ''} · No-Price Client Copy`, W - PAD, 112);
+
+  // Client Info Card
+  let y = 178;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(PAD, y, INNER_W, 118);
+  ctx.strokeStyle = 'rgba(54,53,51,0.14)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(PAD, y, INNER_W, 118);
+  ctx.fillStyle = '#B49068';
+  ctx.fillRect(PAD, y, 6, 118);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#7A7670';
+  ctx.font = '700 11.5px "Montserrat", sans-serif';
+  ctx.fillText('CLIENT / RECIPIENT', PAD + 24, y + 28);
+  ctx.fillStyle = '#2B2A28';
+  ctx.font = '800 22px "Cairo", "Montserrat", sans-serif';
+  _drawPdfTextSmart_(ctx, meta.client || 'Valued Client', PAD + 24, y + 58, 'left', PAD + INNER_W * 0.56);
+
+  ctx.fillStyle = '#605D57';
+  ctx.font = '500 14px "Cairo", "Inter", sans-serif';
+  const detLines = _wrapPdfText_(ctx, meta.details || 'Showroom Home Trial Selection', INNER_W - 48).slice(0, 2);
+  detLines.forEach((ln, li) => {
+    _drawPdfTextSmart_(ctx, ln, PAD + 24, y + 86 + li * 20, 'left', W - PAD - 24);
+  });
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#8C6A43';
+  ctx.font = '700 12.5px "Montserrat", sans-serif';
+  ctx.fillText((meta.category || 'HOME TRIAL').toUpperCase(), W - PAD - 20, y + 32);
+
+  y += 140;
+
+  // Section Header: Itemized Rugs
+  ctx.fillStyle = '#363533';
+  ctx.fillRect(PAD, y, INNER_W, 40);
+  ctx.fillStyle = '#DEC4A2';
+  ctx.font = '700 12.5px "Montserrat", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('RUG PHOTO & SKU', PAD + 16, y + 25);
+  ctx.fillText('SPECIFICATIONS (SIZE & MATERIAL)', PAD + 310, y + 25);
+  ctx.textAlign = 'right';
+  ctx.fillText('CONDITION CHECK', W - PAD - 16, y + 25);
+  y += 40;
+
+  // Dynamic row height so 1..8 rugs always fit cleanly above the Care Notice + Signatures
+  const maxListH = 920;
+  const count = Math.max(1, items.length);
+  const rowH = Math.min(148, Math.max(96, Math.floor(maxListH / count)));
+  const thumbH = rowH - 20;
+  const thumbW = Math.round(thumbH * 0.82);
+
+  items.forEach((it, idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F4F1EA';
+    ctx.fillRect(PAD, y, INNER_W, rowH);
+    ctx.strokeStyle = 'rgba(54,53,51,0.10)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(PAD, y, INNER_W, rowH);
+
+    const tx = PAD + 14;
+    const ty = y + 10;
+    ctx.fillStyle = '#EFECE4';
+    ctx.fillRect(tx, ty, thumbW, thumbH);
+    ctx.strokeStyle = 'rgba(180,144,104,0.38)';
+    ctx.strokeRect(tx, ty, thumbW, thumbH);
+
+    if (it.img) {
+      const iw = it.img.naturalWidth || it.img.width || 1;
+      const ih = it.img.naturalHeight || it.img.height || 1;
+      const scale = Math.min(thumbW / iw, thumbH / ih);
+      const dw = Math.round(iw * scale);
+      const dh = Math.round(ih * scale);
+      ctx.drawImage(it.img, tx + Math.round((thumbW - dw) / 2), ty + Math.round((thumbH - dh) / 2), dw, dh);
+    } else {
+      ctx.fillStyle = '#8C6A43';
+      ctx.font = '700 13px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KL', tx + thumbW / 2, ty + thumbH / 2 + 5);
+    }
+
+    const skuX = tx + thumbW + 18;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8C6A43';
+    ctx.font = '700 11.5px "Montserrat", sans-serif';
+    ctx.fillText(`RUG #${idx + 1}`, skuX, y + 30);
+    ctx.fillStyle = '#2B2A28';
+    ctx.font = '800 19px "Montserrat", "Inter", sans-serif';
+    ctx.fillText(String(it.sku || '—').slice(0, 20), skuX, y + 56);
+    if (it.size && it.size !== '—') {
+      ctx.fillStyle = '#4B4945';
+      ctx.font = '700 14px "Inter", sans-serif';
+      ctx.fillText(`Size: ${it.size}${/cm/i.test(it.size) ? '' : ' cm'}`, skuX, y + 80);
+    }
+
+    // Description / Material column
+    const specX = PAD + 310;
+    const specMaxW = INNER_W - 310 - 210;
+    ctx.fillStyle = '#2B2A28';
+    ctx.font = '600 15px "Cairo", "Inter", sans-serif';
+    const specLines = _wrapPdfText_(ctx, it.description || it.material || 'Handcrafted Luxury Rug', specMaxW).slice(0, 3);
+    specLines.forEach((ln, li) => {
+      _drawPdfTextSmart_(ctx, ln, specX, y + 38 + li * 22, 'left', specX + specMaxW);
+    });
+
+    // Condition checkbox on right
+    const cbX = W - PAD - 178;
+    const cbY = y + Math.round(rowH / 2) - 11;
+    ctx.strokeStyle = '#363533';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(cbX, cbY, 20, 20);
+    ctx.fillStyle = '#363533';
+    ctx.font = '600 13px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Inspected · Good', cbX + 28, cbY + 15);
+
+    y += rowH;
+  });
+
+  // Care & Trial Terms Notice Box + Dual Signatures pinned cleanly near bottom
+  const footerStartY = Math.max(y + 22, H - 410);
+  ctx.fillStyle = '#F5EFE6';
+  ctx.fillRect(PAD, footerStartY, INNER_W, 118);
+  ctx.strokeStyle = '#C9B393';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(PAD, footerStartY, INNER_W, 118);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#8C6A43';
+  ctx.font = '800 12.5px "Montserrat", sans-serif';
+  ctx.fillText('HOME TRIAL CARE & OWNERSHIP TERMS (48–72 HOURS)', PAD + 18, footerStartY + 26);
+  ctx.fillStyle = '#363533';
+  ctx.font = '500 13.5px "Inter", "Cairo", sans-serif';
+  ctx.fillText('1. All rugs listed above remain the sole property of KAHHAL LOOMS throughout the home trial period until invoiced.', PAD + 18, footerStartY + 52);
+  ctx.fillText('2. Kindly keep rugs away from liquids, pets, heavy footwear, and direct moisture during the home preview.', PAD + 18, footerStartY + 76);
+  ctx.fillText('3. Standard complimentary home trial duration is 48–72 hours. Our showroom team will follow up to assist you.', PAD + 18, footerStartY + 100);
+
+  // Dual Signature Boxes
+  const sigY = footerStartY + 138;
+  const sigGap = 24;
+  const sigW = (INNER_W - sigGap) / 2;
+  const sigH = 178;
+
+  [
+    { title: 'SHOWROOM / DRIVER HANDOVER', sub: 'Delivered by (Name & Signature):', line2: 'Date & Time Out:' },
+    { title: 'CLIENT / RECEIVER ACKNOWLEDGMENT', sub: 'Received above rug(s) in good condition:', line2: 'Receiver Name & Signature:' }
+  ].forEach((box, bi) => {
+    const bx = PAD + bi * (sigW + sigGap);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(bx, sigY, sigW, sigH);
+    ctx.strokeStyle = 'rgba(54,53,51,0.18)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(bx, sigY, sigW, sigH);
+    ctx.fillStyle = '#363533';
+    ctx.fillRect(bx, sigY, sigW, 34);
+    ctx.fillStyle = '#DEC4A2';
+    ctx.font = '700 11.5px "Montserrat", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(box.title, bx + 16, sigY + 22);
+
+    ctx.fillStyle = '#605D57';
+    ctx.font = '500 13px "Inter", sans-serif';
+    ctx.fillText(box.sub, bx + 16, sigY + 62);
+    ctx.strokeStyle = 'rgba(54,53,51,0.28)';
+    ctx.beginPath(); ctx.moveTo(bx + 16, sigY + 104); ctx.lineTo(bx + sigW - 16, sigY + 104); ctx.stroke();
+
+    ctx.fillText(box.line2, bx + 16, sigY + 132);
+    ctx.beginPath(); ctx.moveTo(bx + 16, sigY + 162); ctx.lineTo(bx + sigW - 16, sigY + 162); ctx.stroke();
+  });
+
+  // Bottom Atelier Footer
+  ctx.fillStyle = '#706E6A';
+  ctx.font = '500 12px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`KAHHAL LOOMS · Handcrafted Luxury Rugs · Downtown Mall & GEM · Generated ${STATE.today}`, W / 2, H - 24);
+
+  return canvas;
+}
+
+async function openTrialDeliveryPassModal(row) {
+  const t = (STATE.trials || []).find(x => Number(x._row) === Number(row));
+  if (!t) return toast('Trial record not found');
+  toast('Preparing A4 Delivery Pass...');
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+  let logoImg = null;
+  const logoEl = document.getElementById('klFullLogoAsset') || document.querySelector('.topbar img');
+  if (logoEl && logoEl.src) {
+    try { logoImg = await _loadImageAsync(logoEl.src); } catch (e) {}
+  }
+
+  const tokens = extractValidSkuTokensClient_((t.SKU_or_Branch || '') + ' ' + (t.Details || '')).slice(0, 8);
+  const lookupMap = {};
+  if (tokens.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    try {
+      const res = await apiPost({ action: 'lookupStockSkus', skus: tokens.map(x => x.display) });
+      ((res && res.items) || []).forEach(m => {
+        if (m && m.sku) lookupMap[scNormSku(m.sku)] = m;
+      });
+    } catch (e) {}
+  }
+
+  let rawItems = [];
+  if (tokens.length) {
+    rawItems = tokens.map(tok => {
+      const m = lookupMap[tok.norm] || null;
+      const desc = (m && m.description) ? m.description : '';
+      const parsed = parseRugMaterialAndSize_(desc);
+      return {
+        sku: (m && m.sku) || tok.display,
+        size: parsed.size || '',
+        material: parsed.material || '',
+        description: desc || (t.Details || 'Handcrafted Rug Selection'),
+        photoSrc: (m && (m.photoUrl || m.photoThumbUrl)) || ''
+      };
+    });
+  } else {
+    const parsed = parseRugMaterialAndSize_(t.Details || '');
+    rawItems = [{
+      sku: String(t.SKU_or_Branch || 'SHOWROOM SELECTION').trim(),
+      size: parsed.size || '',
+      material: parsed.material || '',
+      description: String(t.Details || 'Showroom Home Trial Rug').trim(),
+      photoSrc: ''
+    }];
+  }
+
+  for (let i = 0; i < rawItems.length; i++) {
+    if (rawItems[i].photoSrc) {
+      try { rawItems[i].img = await _loadImageAsync(rawItems[i].photoSrc); } catch (e) { rawItems[i].img = null; }
+    }
+  }
+
+  const passId = String(t.Record_ID || ('TR-' + row)).trim();
+  const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+  const meta = {
+    passId,
+    isHomeTrial,
+    client: String(t.Client || 'Valued Client').trim(),
+    category: String(t.Category || 'Home Trial').trim(),
+    details: String(t.Details || '').trim(),
+    dateLabel: shortDate(t.Date || STATE.today) || STATE.today,
+    logoImg
+  };
+
+  const canvas = _renderTrialPassCanvas_(meta, rawItems);
+  const blob = await _canvasToBlobAsync(canvas, 'image/png');
+  if (!blob) return toast('Could not render Delivery Pass');
+
+  const safeClient = String(meta.client || 'Client').replace(/[^A-Za-z0-9\u0600-\u06FF_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Client';
+  _lastTrialPassBlob = blob;
+  _lastTrialPassCanvas = canvas;
+  _lastTrialPassFilename = `KAHHAL_LOOMS_Trial_Pass_${safeClient}_${STATE.today}.png`;
+  _lastTrialPassCaption = `KAHHAL LOOMS — ${isHomeTrial ? 'Home Trial Delivery Pass' : 'Reservation Pass'} (${meta.passId})\nClient: ${meta.client}\nRugs: ${rawItems.map(x => x.sku).join(', ')}`;
+
+  if (window._lastTrialPassPreviewUrl) { try { URL.revokeObjectURL(window._lastTrialPassPreviewUrl); } catch (e) {} }
+  const previewUrl = URL.createObjectURL(blob);
+  window._lastTrialPassPreviewUrl = previewUrl;
+
+  openModal(`Delivery Pass · ${meta.client}`, `
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span><strong>A4 Print &amp; WhatsApp Ready</strong> · No prices displayed</span>
+      <span>Ref: ${esc(passId)}</span>
+    </div>
+    <div style="text-align:center;max-height:56vh;overflow:auto;border:1px solid var(--border);border-radius:10px;background:#FAF8F4;">
+      <img src="${esc(previewUrl)}" style="width:100%;height:auto;display:block;" alt="Home Trial Delivery Pass" />
+    </div>
+    <div class="btn-grid" style="margin-top:12px;">
+      <button class="act-btn wa" onclick="shareTrialDeliveryPass()">${WA_SVG} Share Image</button>
+      <button class="act-btn primary" onclick="downloadTrialDeliveryPass()">Download PNG</button>
+    </div>
+    <button class="act-btn" style="width:100%;margin-top:8px;background:#1C1917;color:#F5D08A;border:1px solid #C9A86A;font-weight:700;" onclick="shareTrialDeliveryPassPdf()">Share A4 PDF (Print / Driver Copy · Zero Compression)</button>
+  `);
+}
+
+async function shareTrialDeliveryPass() {
+  if (!_lastTrialPassBlob) return;
+  await shareOrDownloadBlob(_lastTrialPassBlob, _lastTrialPassFilename, 'KAHHAL LOOMS Delivery Pass', _lastTrialPassCaption);
+}
+
+function downloadTrialDeliveryPass() {
+  if (!_lastTrialPassBlob) return;
+  const url = URL.createObjectURL(_lastTrialPassBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = _lastTrialPassFilename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Delivery Pass PNG downloaded');
+}
+
+async function shareTrialDeliveryPassPdf() {
+  if (!_lastTrialPassCanvas) return;
+  toast('Building A4 PDF...');
+  try {
+    const jpgBlob = await _canvasToBlobAsync(_lastTrialPassCanvas, 'image/jpeg', 0.94);
+    if (!jpgBlob) throw new Error('JPEG encode failed');
+    const bytes = new Uint8Array(await jpgBlob.arrayBuffer());
+    const pdfBlob = _buildPdfFromJpegPages([{ width: _lastTrialPassCanvas.width, height: _lastTrialPassCanvas.height, bytes }]);
+    const pdfName = _lastTrialPassFilename.replace(/\.png$/i, '.pdf');
+    await shareOrDownloadBlob(pdfBlob, pdfName, 'KAHHAL LOOMS Delivery Pass (A4 PDF)', _lastTrialPassCaption);
+  } catch (e) {
+    toast('Could not generate PDF');
+  }
+}
+
+/* ==================== #20 EXECUTIVE ANALYTICS, 30D FORECAST & AGING PITCH ==================== */
+function knottedQuickQuote(sku, desc) {
+  const cleanSku = String(sku || '').trim();
+  if (!cleanSku) return;
+  const qs = STATE.quoteStock;
+  const newRow = {
+    sku: cleanSku,
+    qty: 1,
+    unitPrice: '',
+    unitPriceEgp: '',
+    description: String(desc || '').trim(),
+    photoUrl: '',
+    catalogSource: 'Hand Knotted Stock',
+    soldWarning: false
+  };
+  const existingIdx = (qs.items || []).findIndex(x => scNormSku(x.sku) === scNormSku(cleanSku));
+  if (existingIdx >= 0) {
+    toast(`${cleanSku} is already in Stock Quotation`);
+  } else if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
+    qs.items[0] = newRow;
+  } else if (qs.items.length < 7) {
+    qs.items.push(newRow);
+  } else {
+    return toast('Stock Quotation supports max 7 SKUs per file');
+  }
+  scheduleSaveFormDrafts();
+  STATE.subTab.quotes = 'stock';
+  switchTab('quotes');
+  toast(`Added ${cleanSku} to Stock Quotation — fetching price & photo...`);
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    setTimeout(() => qtLookupStockSkus(), 80);
+  }
+}
+
+function knottedQuickPdf(sku) {
+  const cleanSku = String(sku || '').trim();
+  if (!cleanSku) return;
+  const cur = String(STATE.clientPdf.skusText || '').trim();
+  const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
+  if (!list.some(s => scNormSku(s) === scNormSku(cleanSku))) list.push(cleanSku);
+  STATE.clientPdf.skusText = list.join('\n');
+  scheduleSaveFormDrafts();
+  toast(`Added ${cleanSku} to Client PDF (${list.length} rug${list.length > 1 ? 's' : ''}) — open Sales › Client PDF to generate`);
+}
+
+function jumpToAgingKnottedStock(filterVal) {
+  STATE.knottedStock.statusFilter = filterVal || 'aging12';
+  setSubTab('sales', 'knotted');
+  if (!STATE.knottedStock.summary && !STATE.knottedStock.loading) {
+    loadKnottedStock(false);
+  }
+}
+
+function renderExecutiveAnalyticsTab() {
+  if (STATE.role === 'showroom') {
+    return `<div class="empty">Executive Analytics &amp; Cash Forecast are restricted to Admin access.</div>`;
+  }
+  const yr = Number(STATE.activeYear || new Date().getFullYear());
+  const tr = (STATE.monthEnd && STATE.monthEnd.treasury) || {};
+  const safeBalance = typeof tr.balance === 'number' ? Number(tr.balance) : 0;
+
+  // 1. 30-Day Liquidity & Cash Forecast
+  const openRecs = (STATE.receivables || []).filter(isReceivableOpen_);
+  let immInflow = 0, nearInflow = 0, laterInflow = 0;
+  const urgentRecs = [];
+  openRecs.forEach(r => {
+    const rem = getReceivableRemaining_(r);
+    const win = String(r.Inflow_Window || '').toLowerCase();
+    if (win.includes('immediate') || win.includes('<2')) {
+      immInflow += rem;
+      urgentRecs.push({ r, rem, tag: 'Immediate (<2 Wks)', cls: 'red' });
+    } else if (win.includes('near') || win.includes('2-4')) {
+      nearInflow += rem;
+      urgentRecs.push({ r, rem, tag: 'Near-Term (2-4 Wks)', cls: 'amber' });
+    } else {
+      laterInflow += rem;
+    }
+  });
+  urgentRecs.sort((a, b) => b.rem - a.rem);
+
+  const realExpenses = (STATE.outflows || []).filter(o => !isExcludedOutflow_(o));
+  const loggedMonthOps = realExpenses.reduce((s, o) => s + Number(o.Amount_EGP || 0), 0);
+  const tdParts = String(STATE.today || '').split('-');
+  const todayYr = parseInt(tdParts[0], 10) || yr;
+  const dayOfMonth = (todayYr === yr && parseInt(tdParts[2], 10) > 0) ? parseInt(tdParts[2], 10) : 30;
+  // Estimate 30-day operating outflow: if mid-month (>= 6 days), project 30-day run-rate; otherwise use logged month total
+  const est30dOutflow = (todayYr === yr && dayOfMonth >= 6 && dayOfMonth < 28 && loggedMonthOps > 0)
+    ? Math.round((loggedMonthOps / dayOfMonth) * 30)
+    : Math.round(loggedMonthOps);
+
+  const realistic30dCash = Math.round(safeBalance + immInflow + (nearInflow * 0.70) - est30dOutflow);
+  const fullColl30dCash = Math.round(safeBalance + immInflow + nearInflow - est30dOutflow);
+
+  // 2. Sales Velocity, Monthly Trend & Stock vs Custom Mix
+  const hist = STATE.salesHistory2026 || [];
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthBuckets = MONTHS_SHORT.map((m, i) => ({ m, idx: i + 1, rugs: 0, sqm: 0, rev: 0 }));
+  const groupCounts = {};
+  const matCounts = {};
+  const clientStats = {};
+  let totalHistSqm = 0;
+  let totalHistRev = 0;
+
+  hist.forEach(s => {
+    const sqm = Number(s.SQM || 0);
+    const amt = Number(s.Amount_EGP || 0);
+    totalHistSqm += sqm;
+    totalHistRev += amt;
+    let mNum = Number(s.Month || 0);
+    if (!(mNum >= 1 && mNum <= 12) && s.Sale_Date) {
+      const dm = String(s.Sale_Date).match(/^\d{4}-(\d{2})/);
+      if (dm) mNum = parseInt(dm[1], 10);
+    }
+    if (mNum >= 1 && mNum <= 12) {
+      monthBuckets[mNum - 1].rugs += 1;
+      monthBuckets[mNum - 1].sqm += sqm;
+      monthBuckets[mNum - 1].rev += amt;
+    }
+    const grp = String(s.Group || '').trim() || 'Other';
+    groupCounts[grp] = (groupCounts[grp] || 0) + 1;
+    const mat = String(s.Material || '').trim() || 'Handcrafted';
+    matCounts[mat] = (matCounts[mat] || 0) + 1;
+    const cli = String(s.Client || '').trim();
+    if (cli) {
+      if (!clientStats[cli]) clientStats[cli] = { name: cli, rugs: 0, sqm: 0, rev: 0 };
+      clientStats[cli].rugs += 1;
+      clientStats[cli].sqm += sqm;
+      clientStats[cli].rev += amt;
+    }
+  });
+
+  // Also fold active-year Monthly_Closing deals into Stock vs Custom mix & VIP client revenue
+  const yearClosing = (STATE.closing || []).filter(c => {
+    const ds = String(c.Date || c.Sale_Date || c.Closing_Date || '').trim();
+    if (/^\d{4}/.test(ds)) return Number(ds.slice(0, 4)) === yr;
+    const refM = String(c.Ref_ID || '').trim().match(/^(?:POT|POHK|POK|ST|INV|CL)(\d{2})\d+/i);
+    if (refM) return (2000 + Number(refM[1])) === yr;
+    return yr === 2026;
+  });
+  let stockDealVal = 0, stockDealCnt = 0, customDealVal = 0, customDealCnt = 0;
+  yearClosing.forEach(c => {
+    const val = Number(c.Total_Value_EGP || 0);
+    const tp = String(c.Type || '').toLowerCase();
+    const ref = String(c.Ref_ID || '').toUpperCase();
+    const isCustom = tp.includes('order') || tp.includes('custom') || tp.includes('tuft') || /^(POT|POHK|POK)/.test(ref);
+    if (isCustom) { customDealVal += val; customDealCnt++; }
+    else { stockDealVal += val; stockDealCnt++; }
+    const cli = String(c.Client || '').trim();
+    if (cli && val > 0) {
+      if (!clientStats[cli]) clientStats[cli] = { name: cli, rugs: 0, sqm: 0, rev: 0 };
+      if (clientStats[cli].rev < val) clientStats[cli].rev = Math.max(clientStats[cli].rev, val);
+    }
+  });
+  const totalClosingVal = stockDealVal + customDealVal;
+  const stockMixPct = totalClosingVal > 0 ? Math.round((stockDealVal / totalClosingVal) * 100) : 0;
+  const customMixPct = totalClosingVal > 0 ? (100 - stockMixPct) : 0;
+
+  const useRevBars = totalHistRev > 0;
+  const maxMonthMetric = Math.max(1, ...monthBuckets.map(b => useRevBars ? b.rev : b.rugs));
+  const topGroups = Object.entries(groupCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxGrp = topGroups.length ? Math.max(1, topGroups[0][1]) : 1;
+  const topMats = Object.entries(matCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxMat = topMats.length ? Math.max(1, topMats[0][1]) : 1;
+  const topClients = Object.values(clientStats)
+    .sort((a, b) => (b.rev - a.rev) || (b.rugs - a.rugs) || (b.sqm - a.sqm))
+    .slice(0, 6);
+
+  // 3. Slow-Moving / Aging Hand-Knotted Stock Summary
+  const ks = STATE.knottedStock || {};
+  const ksLoaded = !!(ks.summary && Array.isArray(ks.items));
+  let freshCnt = 0, aging12_23Cnt = 0, slow24Cnt = 0, agingSqm = 0;
+  let oldestAvailable = [];
+  if (ksLoaded) {
+    ks.items.forEach(it => {
+      const age = getKnottedAgeMonths_(it);
+      if (age === null || age < 12) freshCnt++;
+      else if (age < 24) { aging12_23Cnt++; agingSqm += Number(it.sqm || 0); }
+      else { slow24Cnt++; agingSqm += Number(it.sqm || 0); }
+      if (age !== null && age >= 12 && it.status === 'Available') {
+        oldestAvailable.push({ it, age });
+      }
+    });
+    oldestAvailable.sort((a, b) => b.age - a.age);
+    oldestAvailable = oldestAvailable.slice(0, 5);
+  }
+
+  return `
+    <div class="card dark-hero border-gold" style="margin-bottom:14px;">
+      <div class="card-top" style="margin-bottom:6px;">
+        <div>
+          <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">30-DAY CASH &amp; LIQUIDITY FORECAST · ${yr}</div>
+          <div style="font-size:26px;font-weight:800;color:${realistic30dCash >= 0 ? '#fff' : '#f87171'};margin-top:2px;">
+            ${fmtMoney(realistic30dCash)} <span style="font-size:13.5px;color:var(--gold);">EGP Projected (Realistic)</span>
+          </div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.74);margin-top:3px;">
+            Safe Balance + 100% Immediate (&lt;2 Wks) + 70% Near-Term (2–4 Wks) − Est. 30d Operating Expenses · Full 100% Collection Scenario: <strong>${fmtMoney(fullColl30dCash)} EGP</strong>
+          </div>
+        </div>
+        <button class="btn-sm gold" onclick="setSubTab('finance','pending')">Pending (${openRecs.length}) →</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px;">
+        <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Current Cash in Safe</div>
+          <div style="font-size:16px;font-weight:800;color:#fff;margin-top:2px;">${fmtMoney(safeBalance)} EGP</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Immediate (&lt;2 Wks)</div>
+          <div style="font-size:16px;font-weight:800;color:#4ade80;margin-top:2px;">+${fmtMoney(immInflow)} EGP</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Near-Term (2–4 Wks)</div>
+          <div style="font-size:16px;font-weight:800;color:#facc15;margin-top:2px;">+${fmtMoney(nearInflow)} EGP</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
+          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Est. 30d Ops Outflow</div>
+          <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:2px;">−${fmtMoney(est30dOutflow)} EGP</div>
+        </div>
+      </div>
+      ${laterInflow > 0 ? `<div style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:8px;">Plus <strong>${fmtMoney(laterInflow)} EGP</strong> in Later-Stage production receivables (beyond 30 days) · Logged month operating expenses so far: <strong>${fmtMoney(loggedMonthOps)} EGP</strong>.</div>` : ''}
+    </div>
+
+    ${urgentRecs.length ? `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-top" style="margin-bottom:8px;">
+        <div>
+          <div class="card-title">Top 30-Day Collection Priorities</div>
+          <div class="card-sub">Highest Immediate &amp; Near-Term balances driving your 30-day cash position</div>
+        </div>
+      </div>
+      ${urgentRecs.slice(0, 5).map(({ r, rem, tag, cls }) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700;font-size:13px;cursor:pointer;" onclick="openClientProfile('${escJsAttr(r.Client || '')}')">${esc(r.Client)} <span style="color:var(--muted);font-weight:500;">· ${esc(r.Ref_ID)}</span></div>
+            <div style="font-size:11.5px;color:var(--muted);">${esc(r.Notes || tag)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge ${cls}">${fmtMoney(rem)} EGP</span>
+            <button class="btn-sm gold" onclick="openPaymentModal(${r._row})">+ Pay</button>
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    <div class="card-grid two-col" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">${yr} Monthly Sales Velocity</div>
+        <div class="card-sub" style="margin-bottom:10px;">${hist.length} sold rugs (${fmtMoney(totalHistSqm)} m²)${totalHistRev > 0 ? ' · ' + fmtMoney(totalHistRev) + ' EGP logged in Sales History' : ''}</div>
+        ${monthBuckets.filter(b => b.rugs > 0 || b.rev > 0).length ? monthBuckets.map(b => {
+          if (!b.rugs && !b.rev) return '';
+          const pct = Math.max(4, Math.round(((useRevBars ? b.rev : b.rugs) / maxMonthMetric) * 100));
+          return `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+                <strong>${b.m} ${yr}</strong>
+                <span>${b.rugs} rug${b.rugs !== 1 ? 's' : ''} (${b.sqm.toFixed(1)} m²)${b.rev > 0 ? ' · <strong>' + fmtMoney(b.rev) + ' EGP</strong>' : ''}</span>
+              </div>
+              <div class="kl-bar-track"><div class="kl-bar-fill" style="width:${pct}%;"></div></div>
+            </div>`;
+        }).join('') : '<div class="empty" style="padding:14px;">No sold rugs recorded in Sales History for this year yet.</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">Stock Sales vs. Custom Orders (${yr})</div>
+        <div class="card-sub" style="margin-bottom:10px;">Based on ${yearClosing.length} deal(s) in Monthly Closing (${fmtMoney(totalClosingVal)} EGP)</div>
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span><strong>Ready Stock Sales</strong> (${stockDealCnt})</span>
+            <strong>${fmtMoney(stockDealVal)} EGP (${stockMixPct}%)</strong>
+          </div>
+          <div class="kl-bar-track"><div class="kl-bar-fill green" style="width:${stockMixPct}%;"></div></div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span><strong>Custom / Tufted Orders</strong> (${customDealCnt})</span>
+            <strong>${fmtMoney(customDealVal)} EGP (${customMixPct}%)</strong>
+          </div>
+          <div class="kl-bar-track"><div class="kl-bar-fill" style="width:${customMixPct}%;"></div></div>
+        </div>
+
+        <div style="font-weight:700;font-size:12.5px;margin:12px 0 6px;">Top Selling Sizes / Collections</div>
+        ${topGroups.length ? topGroups.map(([g, cnt]) => `
+          <div style="margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;"><span>${esc(g)}</span><strong>${cnt} rugs</strong></div>
+            <div class="kl-bar-track"><div class="kl-bar-fill" style="width:${Math.round((cnt / maxGrp) * 100)}%;"></div></div>
+          </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">No collection data yet.</div>'}
+
+        <div style="font-weight:700;font-size:12.5px;margin:12px 0 6px;">Top Materials Sold</div>
+        ${topMats.length ? topMats.map(([m, cnt]) => `
+          <div style="margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;"><span>${esc(m)}</span><strong>${cnt} rugs</strong></div>
+            <div class="kl-bar-track"><div class="kl-bar-fill green" style="width:${Math.round((cnt / maxMat) * 100)}%;"></div></div>
+          </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">No material data yet.</div>'}
+      </div>
+    </div>
+
+    <div class="card-grid two-col">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px;">Top VIP Clients (${yr})</div>
+        <div class="card-sub" style="margin-bottom:8px;">Tap any client to open full Client 360 profile</div>
+        ${topClients.length ? topClients.map((c, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openClientProfile('${escJsAttr(c.name)}')">
+            <div>
+              <div style="font-weight:700;font-size:13px;">#${idx + 1} · ${esc(c.name)}</div>
+              <div style="font-size:11.5px;color:var(--muted);">${c.rugs ? `${c.rugs} rug${c.rugs > 1 ? 's' : ''} · ${c.sqm.toFixed(1)} m²` : 'Confirmed Order / Closing'}</div>
+            </div>
+            <span class="badge gold">${c.rev > 0 ? fmtMoney(c.rev) + ' EGP' : (c.rugs + ' Rugs')}</span>
+          </div>`).join('') : '<div class="empty" style="padding:14px;">No client sales recorded for this year yet.</div>'}
+      </div>
+
+      <div class="card border-gold">
+        <div class="card-top" style="margin-bottom:6px;">
+          <div>
+            <div class="card-title">⏳ Slow-Moving &amp; Aging Stock Radar</div>
+            <div class="card-sub">Detects Hand-Knotted rugs aged 12m+ / 24m+ from YYMM- SKU intake codes</div>
+          </div>
+          ${ksLoaded
+            ? `<button class="btn-sm gold" onclick="jumpToAgingKnottedStock('aging12')">Open Radar →</button>`
+            : `<button class="btn-sm gold" onclick="loadKnottedStock(false)" ${ks.loading ? 'disabled' : ''}>${ks.loading ? 'Scanning...' : 'Scan Decks'}</button>`}
+        </div>
+        ${ksLoaded ? `
+          <div class="kpi-grid" style="margin:8px 0 10px;">
+            <div class="kpi-card" style="padding:10px;"><div class="kpi-label">Fresh (&lt;12m)</div><div class="kpi-val green" style="font-size:16px;">${freshCnt}</div></div>
+            <div class="kpi-card" style="padding:10px;cursor:pointer;" onclick="jumpToAgingKnottedStock('aging12')"><div class="kpi-label">Aging (12–23m)</div><div class="kpi-val gold" style="font-size:16px;">${aging12_23Cnt}</div></div>
+            <div class="kpi-card" style="padding:10px;cursor:pointer;" onclick="jumpToAgingKnottedStock('aging24')"><div class="kpi-label">Slow (24m+)</div><div class="kpi-val red" style="font-size:16px;">${slow24Cnt}</div></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Total 12m+ Stock Footprint: <strong>${agingSqm.toFixed(1)} m²</strong> — Prioritize for designer pitches &amp; Client Selection PDFs:</div>
+          ${oldestAvailable.map(({ it, age }) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
+              <div style="min-width:0;flex:1;">
+                <strong>${esc(it.code)}</strong> · <span style="color:var(--muted);">${esc(it.size)}</span>
+                <span class="badge ${age >= 24 ? 'red' : 'amber'}" style="margin-left:4px;">${age}m</span>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button class="btn-sm" style="padding:3px 7px;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}')">+ Quote</button>
+                <button class="btn-sm" style="padding:3px 7px;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
+              </div>
+            </div>`).join('')}
+        ` : `<div style="font-size:12.5px;color:var(--muted);padding:12px 0;">Tap <strong>"Scan Decks"</strong> to analyze all active Hand-Knotted Google Slides catalogs and highlight slow-moving SKUs ready to pitch in quotations or client PDFs.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== #21 AUTOMATED DAILY MORNING BRIEFING ==================== */
+function buildLocalMorningBriefing_() {
+  const today = STATE.today || getCairoTodayIso_();
+  const isSr = STATE.role === 'showroom';
+  const overdueSameh = (STATE.orders || []).filter(isOrderOverdueSameh);
+  const readyOrders = (STATE.orders || []).filter(o => {
+    const idx = getStageIndex(o.Stage);
+    if (idx === 4) return false;
+    if (idx === 3) return true;
+    const exp = computeExpectedDelivery(o);
+    if (!exp) return false;
+    const d = daysBetween(today, exp);
+    return d !== null && d <= 7;
+  });
+  const activeTrials = (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase()));
+  const followUpTrials = activeTrials.filter(r => {
+    if (!r.Date) return false;
+    const d = daysBetween(String(r.Date).slice(0, 10), today);
+    return d !== null && d >= 2;
+  });
+  const dueWashing = (STATE.washing || []).filter(w => {
+    const st = normalizeWashStage_(w.Factory_Status);
+    if (st === 'Delivered') return false;
+    const pDate = String(w.Pickup_Date || '').slice(0, 10);
+    const dDate = String(w.Delivery_Date || '').slice(0, 10);
+    return st === 'Finished' || (pDate && pDate <= today) || (dDate && dDate <= today);
+  });
+  const dueTasks = (STATE.tasks || []).filter(t => t.Status !== 'Done' && (!t.Due_Date || String(t.Due_Date).slice(0, 10) <= today));
+
+  const tr = (STATE.monthEnd && STATE.monthEnd.treasury) || {};
+  const safeBal = typeof tr.balance === 'number' ? Number(tr.balance) : null;
+  const openRecs = (STATE.receivables || []).filter(isReceivableOpen_);
+  const totalOpenRec = openRecs.reduce((s, r) => s + getReceivableRemaining_(r), 0);
+  const immOpenRec = openRecs
+    .filter(r => /immediate|<2/i.test(String(r.Inflow_Window || '')))
+    .reduce((s, r) => s + getReceivableRemaining_(r), 0);
+
+  const lines = [
+    `☀️ KAHHAL LOOMS — Morning Briefing (${shortDate(today) || today})`,
+    `━━━━━━━━━━━━━━━━━━━━━━━━`,
+    `🎨 Overdue Sameh (Drawings/PS): ${overdueSameh.length}${overdueSameh.length ? ' (' + overdueSameh.slice(0, 4).map(o => o.Client || o.ID).join(', ') + ')' : ''}`,
+    `🚚 Orders Ready / Due ≤ 7d: ${readyOrders.length}${readyOrders.length ? ' (' + readyOrders.slice(0, 4).map(o => o.Client || o.ID).join(', ') + ')' : ''}`,
+    `🏠 Active Home Trials: ${activeTrials.length}${followUpTrials.length ? ` — ⏰ ${followUpTrials.length} need 48h+ follow-up (${followUpTrials.slice(0, 3).map(x => x.Client).join(', ')})` : ''}`,
+    `🧼 Cleaning Ready / Due Today: ${dueWashing.length}`,
+    `✅ Open Tasks Due Today: ${dueTasks.length}`
+  ];
+  if (!isSr) {
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━`);
+    if (safeBal !== null) lines.push(`🏦 Cash in Safe: ${fmtMoney(safeBal)} EGP`);
+    lines.push(`💳 Pending Collections: ${fmtMoney(totalOpenRec)} EGP (${openRecs.length} open · Immediate <2 Wks: ${fmtMoney(immOpenRec)} EGP)`);
+  }
+
+  return {
+    text: lines.join('\n'),
+    overdueSamehCount: overdueSameh.length,
+    readyCount: readyOrders.length,
+    trialsCount: activeTrials.length,
+    followUpTrialsCount: followUpTrials.length,
+    washingCount: dueWashing.length,
+    tasksCount: dueTasks.length,
+    safeBal,
+    totalOpenRec
+  };
+}
+
+async function openMorningBriefingModal() {
+  const isSr = STATE.role === 'showroom';
+  const loc = buildLocalMorningBriefing_();
+  openModal(`☀️ Morning Briefing · ${shortDate(STATE.today) || STATE.today}`, `
+    <div class="kpi-grid" style="margin-bottom:12px;">
+      <div class="kpi-card" style="padding:10px;"><div class="kpi-label">Overdue Sameh</div><div class="kpi-val ${loc.overdueSamehCount ? 'red' : 'green'}" style="font-size:17px;">${loc.overdueSamehCount}</div></div>
+      <div class="kpi-card" style="padding:10px;"><div class="kpi-label">Home Trials</div><div class="kpi-val ${loc.followUpTrialsCount ? 'gold' : ''}" style="font-size:17px;">${loc.trialsCount}${loc.followUpTrialsCount ? ` <span style="font-size:11px;">(${loc.followUpTrialsCount} 48h+)</span>` : ''}</div></div>
+      <div class="kpi-card" style="padding:10px;"><div class="kpi-label">Ready / 7d Orders</div><div class="kpi-val" style="font-size:17px;">${loc.readyCount}</div></div>
+      <div class="kpi-card" style="padding:10px;"><div class="kpi-label">Cleaning / Tasks</div><div class="kpi-val" style="font-size:17px;">${loc.washingCount + loc.tasksCount}</div></div>
+    </div>
+    <div class="field-group">
+      <label>Daily Summary (Ready for WhatsApp or Team Handover)</label>
+      <textarea id="mbTextArea" rows="${isSr ? 8 : 10}" style="font-size:12.5px;line-height:1.55;">${esc(loc.text)}</textarea>
+    </div>
+    <div class="btn-grid" style="margin-bottom:12px;">
+      <button class="act-btn wa" onclick="shareMorningBriefingWa()">${WA_SVG} Send to WhatsApp</button>
+      <button class="act-btn primary" onclick="copyMorningBriefingText()">📋 Copy Briefing</button>
+    </div>
+    ${!isSr ? `
+    <div class="card border-gold" style="padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <div style="font-weight:700;font-size:13px;">⏰ Automated Daily 9:30 AM Cairo Email</div>
+        <span id="mbTrigBadge" class="badge gray">Checking...</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Apps Script sends this live executive briefing automatically every morning at 9:30 AM (Cairo time) to your email.</div>
+      <div class="field-group" style="margin-bottom:8px;">
+        <label>Recipient Email(s) (comma-separated)</label>
+        <input id="mbEmailInput" type="email" placeholder="name@kahhallooms.com" />
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="mbSaveTrigBtn" class="btn-sm gold" style="flex:1;min-width:150px;" onclick="saveMorningBriefingSchedule(true, false)">Enable Daily 9:30 AM Email</button>
+        <button id="mbTestEmailBtn" class="btn-sm" onclick="saveMorningBriefingSchedule(null, true)">✉️ Send Test Now</button>
+        <button id="mbDisableTrigBtn" class="btn-sm" style="display:none;color:var(--red);" onclick="saveMorningBriefingSchedule(false, false)">Disable</button>
+      </div>
+    </div>` : ''}
+  `);
+
+  if (!isSr && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    try {
+      const res = await apiPost({ action: 'getMorningBriefing', year: STATE.activeYear });
+      if (res && res.ok) {
+        const badge = document.getElementById('mbTrigBadge');
+        const inp = document.getElementById('mbEmailInput');
+        const disBtn = document.getElementById('mbDisableTrigBtn');
+        const saveBtn = document.getElementById('mbSaveTrigBtn');
+        if (inp && res.recipientEmail && !inp.value) inp.value = res.recipientEmail;
+        if (badge) {
+          badge.className = 'badge ' + (res.triggerEnabled ? 'green' : 'gray');
+          badge.textContent = res.triggerEnabled ? 'Active · 9:30 AM Daily' : 'Off';
+        }
+        if (disBtn) disBtn.style.display = res.triggerEnabled ? 'inline-flex' : 'none';
+        if (saveBtn && res.triggerEnabled) saveBtn.textContent = 'Update Recipient Email';
+      }
+    } catch (e) {
+      const badge = document.getElementById('mbTrigBadge');
+      if (badge) badge.textContent = 'Offline';
+    }
+  }
+}
+
+function shareMorningBriefingWa() {
+  const el = document.getElementById('mbTextArea');
+  const txt = el ? el.value.trim() : buildLocalMorningBriefing_().text;
+  if (!txt) return;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener,noreferrer');
+}
+
+function copyMorningBriefingText() {
+  const el = document.getElementById('mbTextArea');
+  const txt = el ? el.value.trim() : buildLocalMorningBriefing_().text;
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => toast('Morning Briefing copied')).catch(() => toast('Ready to copy'));
+}
+
+async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
+  if (STATE.role === 'showroom') return toast('Admin access required');
+  const inp = document.getElementById('mbEmailInput');
+  const email = inp ? inp.value.trim() : '';
+  if ((enableVal === true || sendTestNow) && (!email || !email.includes('@'))) {
+    return toast('Enter a valid recipient email address first');
+  }
+  const payload = { action: 'configureMorningBriefing', email };
+  if (sendTestNow) payload.mode = 'sendNow';
+  else if (enableVal === true) payload.mode = 'enable';
+  else if (enableVal === false) payload.mode = 'disable';
+  try {
+    toast(sendTestNow ? 'Sending test briefing email...' : 'Updating 9:30 AM schedule...');
+    const res = await apiPost(payload);
+    if (res && res.ok) {
+      const badge = document.getElementById('mbTrigBadge');
+      const disBtn = document.getElementById('mbDisableTrigBtn');
+      const saveBtn = document.getElementById('mbSaveTrigBtn');
+      if (badge && typeof res.triggerEnabled === 'boolean') {
+        badge.className = 'badge ' + (res.triggerEnabled ? 'green' : 'gray');
+        badge.textContent = res.triggerEnabled ? 'Active · 9:30 AM Daily' : 'Off';
+      }
+      if (disBtn && typeof res.triggerEnabled === 'boolean') disBtn.style.display = res.triggerEnabled ? 'inline-flex' : 'none';
+      if (saveBtn && typeof res.triggerEnabled === 'boolean') saveBtn.textContent = res.triggerEnabled ? 'Update Recipient Email' : 'Enable Daily 9:30 AM Email';
+      if (res.warning) toast(res.warning);
+      else if (res.sentNow || sendTestNow) toast('✓ Test Morning Briefing sent to ' + (res.sentTo || email));
+      else toast(res.triggerEnabled ? '✓ Daily 9:30 AM Cairo Briefing enabled!' : 'Daily email schedule disabled');
+    } else {
+      toast((res && res.error) || 'Could not update schedule');
+    }
+  } catch (e) {
+    toast(e.message || 'Failed to update schedule');
+  }
 }
 
 </script>
