@@ -4344,7 +4344,7 @@ function renderOrderCard(o) {
   ];
 
   const primaryActionBtn = next
-    ? `<button class="act-btn primary" onclick="advanceStage(${Number(o._row)}, '${escJsAttr(next.stage)}')">${esc(next.label)}</button>`
+    ? `<button class="act-btn primary" onclick="advanceStage(${Number(o._row)}, '${escJsAttr(next.stage)}')">${next.label}</button>`
     : (flow !== 'order'
         ? `<button class="act-btn primary" onclick="openConvertToOrderModal(${o._row})">🔄 Convert to PO</button>`
         : `<button class="act-btn green" disabled>✓ Completed</button>`);
