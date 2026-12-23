@@ -3057,7 +3057,7 @@ setInterval(() => {
     const persisted = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || _lastActivityTs || 0);
     const effLast = Math.max(_lastActivityTs, persisted);
     if ((Date.now() - effLast) >= AUTO_LOCK_IDLE_MS) {
-      lockApp(true);
+      lockApp(false, true);
       const errEl = document.getElementById('lockErr');
       if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
     }
@@ -3073,7 +3073,7 @@ document.addEventListener('visibilitychange', () => {
     const persisted = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || 0);
     const effLast = persisted || _lastActivityTs;
     if ((Date.now() - effLast) >= AUTO_LOCK_IDLE_MS) {
-      lockApp(true);
+      lockApp(false, true);
       const errEl = document.getElementById('lockErr');
       if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
       return;
@@ -3172,7 +3172,7 @@ async function apiPost(payload) {
   }
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
-  if (!url || !token) { lockApp(true); throw new Error('Session expired'); }
+  if (!url || !token) { lockApp(true, true); throw new Error('Session expired'); }
   setLoading(true);
   try {
     const timeoutMs = HEAVY_API_ACTIONS.has(payload && payload.action) ? 65000 : 25000;
@@ -3185,7 +3185,7 @@ async function apiPost(payload) {
     setLoading(false);
     if (!data.ok) {
       if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
-        lockApp(true);
+        lockApp(true, true);
         throw new Error('Session expired. Please sign in again.');
       }
       const apiErr = new Error(data.error || 'Request failed');
@@ -3247,7 +3247,7 @@ async function flushOfflineQueue(manualTrigger) {
           saveOfflineQueue_(remaining);
           _flushingOfflineQueue = false;
           _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1);
-          lockApp(true);
+          lockApp(true, true);
           return;
         }
         // Drop permanently invalid item with warning so it does not block subsequent items forever
@@ -3285,7 +3285,7 @@ window.addEventListener('offline', () => {
 function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
-  if (!url || !token) { lockApp(true); return; }
+  if (!url || !token) { lockApp(true, true); return; }
 
   if (_pendingBgSyncs === 0) _bgBaseSnapshots = {};
   if (stateKey && Array.isArray(STATE[stateKey]) && !_bgBaseSnapshots[stateKey]) {
@@ -3326,7 +3326,7 @@ function apiPostFast(payload, stateKey, optimisticFn, successMsg) {
       const data = await res.json();
       if (!data.ok) {
         if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
-          lockApp(true);
+          lockApp(true, true);
           return;
         }
         throw new Error(data.error || 'Sync failed');
@@ -3496,7 +3496,7 @@ async function initNewYearFromApp(targetYr) {
 async function loadData(showToast, silentBg) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
-  if (!url || !token) return lockApp(true);
+  if (!url || !token) return lockApp(true, true);
   if (!silentBg) setLoading(true);
   else { _pendingBgSyncs++; updateSyncIndicator(); }
   try {
@@ -3512,7 +3512,7 @@ async function loadData(showToast, silentBg) {
     if (!data.ok) {
       if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
         document.getElementById('lockErr').textContent = 'Session expired. Please sign in again.';
-        lockApp(true);
+        lockApp(true, true);
         return;
       }
       throw new Error(data.error || 'Load failed');
@@ -3561,7 +3561,11 @@ async function unlockApp() {
     document.getElementById('passInput').value = '';
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
+    if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad();
     applyData(data);
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
+    }
     if (data.mustChangeDefault) {
       toast('Security tip: Tap Lock -> Change Password to set a strong password.');
     }
@@ -3571,15 +3575,24 @@ async function unlockApp() {
   }
 }
 
-function lockApp(skipServerRevoke) {
+function lockApp(skipServerRevoke, preserveOfflineData) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = localStorage.getItem(STORAGE_TOKEN);
+  if (typeof _draftSaveTimer !== 'undefined' && _draftSaveTimer) {
+    clearTimeout(_draftSaveTimer);
+    _draftSaveTimer = null;
+    if (preserveOfflineData && typeof saveFormDraftsNow_ === 'function') {
+      try { saveFormDraftsNow_(); } catch (e) {}
+    }
+  }
   localStorage.removeItem(STORAGE_TOKEN);
   localStorage.removeItem(LEGACY_STORAGE_PASS);
   localStorage.removeItem(DASH_CACHE_KEY);
   localStorage.removeItem(LAST_ACTIVE_TS_KEY);
-  localStorage.removeItem(OFFLINE_QUEUE_KEY);
-  localStorage.removeItem(FORM_DRAFTS_KEY);
+  if (!preserveOfflineData) {
+    localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    localStorage.removeItem(FORM_DRAFTS_KEY);
+  }
   document.body.classList.remove('role-showroom');
   clearUndoStack();
   invalidateCrmCache_();
@@ -3603,9 +3616,9 @@ function lockApp(skipServerRevoke) {
     STATE.stockChecker = { query: '', loading: false, items: [], error: '' };
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
-    if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = []; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
-    if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = []; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
-    if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = []; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
+    if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
+    if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }]; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
+    if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }]; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
     if (STATE.cashFlow) STATE.cashFlow.data = null;
     if (STATE.vat) { STATE.vat.data = null; STATE.vat.uploadQueue = []; }
     if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; }
@@ -3757,15 +3770,34 @@ function buildClientDirectory() {
   return list;
 }
 
-let _crmSearchTimer = null;
+function debounceInput_(fn, delayMs) {
+  const wait = Number(delayMs) || 200;
+  let timer = null;
+  const wrapped = function(...args) {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      fn.apply(this, args);
+    }, wait);
+  };
+  wrapped.cancel = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  return wrapped;
+}
+
+const _debouncedCrmSearch_ = debounceInput_(val => onCrmSearch(val), 200);
 function onCrmSearchInput(val) {
   document.getElementById('crmClear').style.display = val && val.trim() ? 'block' : 'none';
-  if (_crmSearchTimer) clearTimeout(_crmSearchTimer);
   if (!val || !val.trim()) {
+    _debouncedCrmSearch_.cancel();
     onCrmSearch('');
     return;
   }
-  _crmSearchTimer = setTimeout(() => { _crmSearchTimer = null; onCrmSearch(val); }, 120);
+  _debouncedCrmSearch_(val);
 }
 
 function onCrmSearch(val) {
@@ -7199,7 +7231,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (savedUrl && savedToken) {
     const lastPersistedTs = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || 0);
     if (!lastPersistedTs || (Date.now() - lastPersistedTs) >= AUTO_LOCK_IDLE_MS) {
-      lockApp(false);
+      lockApp(false, true);
       const errEl = document.getElementById('lockErr');
       if (errEl) errEl.textContent = 'Locked automatically after 30 minutes of inactivity.';
       return;
@@ -11775,6 +11807,16 @@ function updateKnottedTableOnly() {
   const host = document.getElementById('knottedTableHost');
   if (host) host.innerHTML = buildKnottedTableHtml_();
 }
+const _debouncedKnottedTableUpdate_ = debounceInput_(() => updateKnottedTableOnly(), 200);
+function onKnottedSearchInput(val) {
+  STATE.knottedStock.search = val;
+  if (!val || !val.trim()) {
+    _debouncedKnottedTableUpdate_.cancel();
+    updateKnottedTableOnly();
+    return;
+  }
+  _debouncedKnottedTableUpdate_();
+}
 function renderKnottedStock() {
   const ks = STATE.knottedStock;
   if (!ks.summary && !ks.loading && !ks.error) {
@@ -11857,7 +11899,7 @@ function renderKnottedStock() {
         <button class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">🔥 Slow 24m+ (${aging24Count})</button>
       </div>
       <input id="knottedSearchInput" type="text" value="${esc(ks.search)}" placeholder="Filter by Code, Description, Size, or Category..."
-             oninput="STATE.knottedStock.search=this.value;updateKnottedTableOnly();"
+             oninput="onKnottedSearchInput(this.value)"
              style="padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;min-width:235px;" />
     </div>
 
