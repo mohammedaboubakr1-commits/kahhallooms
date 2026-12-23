@@ -2861,6 +2861,336 @@ select option { background: #14171D; color: #F5F7FA; }
 }
 
 /* Print & Export Safety — Clean Ink-Friendly Light Backgrounds for @media print */
+
+/* === DARK MODE FIX FOR QUICK PILLS (Fixes white background on Stock & Arrange pills) === */
+.kl-quick-pills-3 .quick-btn {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08) 100%) !important;
+  color: #F3F5F8 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.30) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.30), 0 8px 22px rgba(0, 0, 0, 0.34) !important;
+}
+.kl-quick-pills-3 .quick-btn .ico-svg { color: #E5C158 !important; }
+@media (min-width: 1024px) {
+  .kl-quick-pills-3 { display: none !important; }
+}
+
+/* ============================================================================
+ * LIGHT LIQUID GLASS MODE (body.theme-light) — Toggleable with Dark Mode
+ * Neutral Cool Alabaster Base + Frosted White Glass + Kahhal Gold Accents
+ * ============================================================================ */
+body.theme-light {
+  --bg: #ECEFF4 !important;
+  --surface: rgba(255, 255, 255, 0.72) !important;
+  --surface-soft: rgba(241, 245, 249, 0.72) !important;
+  --ink: #181C24 !important;
+  --muted: #5B6472 !important;
+  --border: rgba(15, 23, 42, 0.10) !important;
+  --gold: #B08B42 !important;
+  --gold-light: #C9A65E !important;
+  --gold-dark: #8A6928 !important;
+  --gold-soft: rgba(176, 139, 66, 0.14) !important;
+  --red: #C83E37 !important;
+  --red-soft: rgba(220, 38, 38, 0.11) !important;
+  --amber: #B45309 !important;
+  --amber-soft: rgba(217, 119, 6, 0.12) !important;
+  --green: #15803D !important;
+  --green-soft: rgba(22, 163, 74, 0.12) !important;
+  --blue: #1D4ED8 !important;
+  --blue-soft: rgba(37, 99, 235, 0.11) !important;
+  background: linear-gradient(160deg, #F4F6FA 0%, #E7ECF3 52%, #EFF2F7 100%) !important;
+  color: #181C24 !important;
+}
+
+body.theme-light .kl-ambient-bg {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.85), transparent 65%) !important;
+}
+body.theme-light .kl-orb-1 {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.30) 0%, rgba(203, 213, 225, 0.10) 58%, transparent 76%) !important;
+  opacity: 0.65;
+}
+body.theme-light .kl-orb-2 {
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, rgba(229, 193, 88, 0.06) 58%, transparent 76%) !important;
+  opacity: 0.60;
+}
+body.theme-light .kl-orb-3 {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.90) 0%, rgba(226, 232, 240, 0.25) 58%, transparent 76%) !important;
+  opacity: 0.80;
+}
+
+/* Keep Topbar & Floating Dock refined Frosted Charcoal Glass so the Gold KAHHAL LOOMS Logo pops crisply */
+body.theme-light .topbar {
+  background: linear-gradient(135deg, rgba(36, 40, 48, 0.86) 0%, rgba(24, 27, 34, 0.90) 100%) !important;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.34) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16) !important;
+}
+body.theme-light #floatingDock,
+body.theme-light .floating-dock {
+  background: linear-gradient(180deg, rgba(38, 42, 52, 0.80) 0%, rgba(22, 26, 34, 0.88) 100%) !important;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.36), 0 18px 38px rgba(15, 23, 42, 0.24) !important;
+}
+
+/* Light Desktop Sidebar */
+@media (min-width: 1024px) {
+  body.theme-light .desktop-sidebar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 247, 251, 0.86) 100%) !important;
+    border-right: 1px solid rgba(15, 23, 42, 0.09) !important;
+  }
+  body.theme-light .side-nav-btn { color: #475569 !important; }
+  body.theme-light .side-nav-btn:hover { background: rgba(15, 23, 42, 0.05) !important; color: #181C24 !important; }
+  body.theme-light .side-nav-btn.active {
+    background: rgba(176, 139, 66, 0.16) !important;
+    color: #8A6928 !important;
+    box-shadow: inset 3px 0 0 #B08B42 !important;
+  }
+  body.theme-light .side-act-btn {
+    background: rgba(255, 255, 255, 0.78) !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+    color: #181C24 !important;
+  }
+  body.theme-light .side-act-btn:hover { background: rgba(176, 139, 66, 0.14) !important; border-color: rgba(176, 139, 66, 0.45) !important; }
+  body.theme-light .side-collapse-btn {
+    background: rgba(255, 255, 255, 0.82) !important;
+    color: #475569 !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+  }
+}
+
+/* Light Liquid Glass Cards, KPIs, Quick Pills, Tables */
+body.theme-light .card,
+body.theme-light .kpi-card,
+body.theme-light .empty,
+body.theme-light .quick-btn,
+body.theme-light .kl-quick-pills-3 .quick-btn,
+body.theme-light .qt-item-box,
+body.theme-light .pdf-row,
+body.theme-light .kl-open-balance-card,
+body.theme-light .kl-qs-tile,
+body.theme-light .vat-queue-item,
+body.theme-light .cf-month-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.56) 55%, rgba(255, 255, 255, 0.72) 100%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.96) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.86) !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95), 0 10px 28px rgba(15, 23, 42, 0.07) !important;
+  color: #181C24 !important;
+}
+body.theme-light .card:hover,
+body.theme-light .kpi-card.clickable:hover,
+body.theme-light .kl-open-balance-card:hover {
+  border-top-color: #FFFFFF !important;
+  box-shadow: inset 0 1.5px 2px #FFFFFF, 0 14px 34px rgba(15, 23, 42, 0.11) !important;
+}
+
+/* Light Status Tints */
+body.theme-light .card.border-green { background: linear-gradient(135deg, rgba(236, 253, 245, 0.88) 0%, rgba(255, 255, 255, 0.68) 100%) !important; }
+body.theme-light .card.border-red { background: linear-gradient(135deg, rgba(254, 242, 242, 0.88) 0%, rgba(255, 255, 255, 0.68) 100%) !important; }
+body.theme-light .card.border-amber { background: linear-gradient(135deg, rgba(255, 251, 235, 0.90) 0%, rgba(255, 255, 255, 0.68) 100%) !important; }
+body.theme-light .card.border-gold { background: linear-gradient(135deg, rgba(253, 248, 236, 0.90) 0%, rgba(255, 255, 255, 0.70) 100%) !important; }
+
+/* Keep Luxury Charcoal Hero Cards High-Contrast in Light Mode */
+body.theme-light .kpi-card.dark-hero,
+body.theme-light .card.dark-hero,
+body.theme-light .kl-fin-hero,
+body.theme-light .kl-briefing-pill,
+body.theme-light .kl-quick-pills-3 .quick-btn.gold-accent,
+body.theme-light .kl-qs-tile.primary {
+  background: linear-gradient(135deg, rgba(44, 48, 58, 0.94) 0%, rgba(24, 27, 34, 0.96) 100%) !important;
+  border: 1px solid rgba(212, 175, 55, 0.42) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 245, 210, 0.25), 0 14px 32px rgba(15, 23, 42, 0.18) !important;
+  color: #F8FAFC !important;
+}
+body.theme-light .dark-hero .card-title,
+body.theme-light .dark-hero .kpi-val,
+body.theme-light .kl-fin-hero-val,
+body.theme-light .kl-fin-sub-val,
+body.theme-light .kl-qs-tile.primary strong { color: #FFFFFF !important; }
+body.theme-light .dark-hero .kpi-label,
+body.theme-light .dark-hero .card-sub,
+body.theme-light .kl-qs-tile.primary span { color: rgba(241, 245, 249, 0.78) !important; }
+
+/* Light Typography */
+body.theme-light .card-title,
+body.theme-light .kpi-val,
+body.theme-light .kl-ob-val,
+body.theme-light .cf-month-title,
+body.theme-light .cf-row-desc,
+body.theme-light .meta-row strong,
+body.theme-light .modal-title,
+body.theme-light .kl-qs-tile strong,
+body.theme-light .lock-title { color: #181C24 !important; }
+
+body.theme-light .card-sub,
+body.theme-light .kpi-label,
+body.theme-light .kl-ob-label,
+body.theme-light .meta-row,
+body.theme-light .sec-title,
+body.theme-light .cf-row-meta,
+body.theme-light .kl-qs-tile span,
+body.theme-light .lock-sub { color: #5B6472 !important; }
+
+body.theme-light .kpi-val.gold { color: #8A6928 !important; }
+body.theme-light .kpi-val.green { color: #15803D !important; }
+body.theme-light .kpi-val.red { color: #C83E37 !important; }
+body.theme-light .sec-count { background: rgba(15, 23, 42, 0.08) !important; color: #181C24 !important; border-color: rgba(15, 23, 42, 0.10) !important; }
+body.theme-light .kl-view-all-btn { color: #8A6928 !important; }
+body.theme-light .kl-ob-arrow { background: rgba(176, 139, 66, 0.15) !important; color: #8A6928 !important; }
+
+/* Light Steppers, Pills, Buttons, Badges */
+body.theme-light .stepper,
+body.theme-light .wash-stepper {
+  background: rgba(241, 245, 249, 0.75) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+body.theme-light .step-dot,
+body.theme-light .ws-dot { background: #E2E8F0 !important; color: #64748B !important; }
+body.theme-light .step-item.done .step-lbl,
+body.theme-light .step-item.current .step-lbl,
+body.theme-light .ws-step.active { color: #181C24 !important; }
+body.theme-light .ws-step.done { color: #15803D !important; }
+body.theme-light .step-date { color: #8A6928 !important; }
+body.theme-light .eta-box { background: rgba(176, 139, 66, 0.14) !important; color: #181C24 !important; }
+body.theme-light .eta-box.overdue { background: rgba(220, 38, 38, 0.12) !important; color: #B91C1C !important; }
+body.theme-light .eta-box.done { background: rgba(22, 163, 74, 0.12) !important; color: #15803D !important; }
+body.theme-light .prog-track,
+body.theme-light .kl-bar-track { background: rgba(15, 23, 42, 0.09) !important; }
+
+body.theme-light .pill,
+body.theme-light .f-chip,
+body.theme-light .btn-sm,
+body.theme-light .act-btn,
+body.theme-light .card-menu-btn,
+body.theme-light .close-x {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border: 1px solid rgba(15, 23, 42, 0.11) !important;
+  color: #1E293B !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+body.theme-light .pill.active,
+body.theme-light .f-chip.active,
+body.theme-light .btn-sm.dark {
+  background: #1E2430 !important;
+  border-color: #1E2430 !important;
+  color: #F3D578 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18) !important;
+}
+body.theme-light .act-btn.green { background: rgba(22, 163, 74, 0.12) !important; border-color: rgba(22, 163, 74, 0.28) !important; color: #15803D !important; }
+body.theme-light .act-btn.wa { background: rgba(34, 197, 94, 0.14) !important; border-color: rgba(34, 197, 94, 0.30) !important; color: #14532D !important; }
+body.theme-light .act-btn.danger { background: rgba(220, 38, 38, 0.11) !important; border-color: rgba(220, 38, 38, 0.28) !important; color: #B91C1C !important; }
+
+body.theme-light .badge.gold { background: rgba(176, 139, 66, 0.16) !important; color: #8A6928 !important; border-color: rgba(176, 139, 66, 0.34) !important; }
+body.theme-light .badge.amber { background: rgba(217, 119, 6, 0.14) !important; color: #B45309 !important; border-color: rgba(217, 119, 6, 0.30) !important; }
+body.theme-light .badge.green { background: rgba(22, 163, 74, 0.14) !important; color: #15803D !important; border-color: rgba(22, 163, 74, 0.30) !important; }
+body.theme-light .badge.red { background: rgba(220, 38, 38, 0.13) !important; color: #B91C1C !important; border-color: rgba(220, 38, 38, 0.28) !important; }
+body.theme-light .badge.blue { background: rgba(37, 99, 235, 0.12) !important; color: #1D4ED8 !important; border-color: rgba(37, 99, 235, 0.28) !important; }
+body.theme-light .badge.gray { background: rgba(100, 116, 139, 0.14) !important; color: #475569 !important; border-color: rgba(100, 116, 139, 0.24) !important; }
+
+/* Light Inputs, Modals, Dropdowns & Lock Screen */
+body.theme-light .field-group input,
+body.theme-light .field-group select,
+body.theme-light .field-group textarea,
+body.theme-light #scSkuInput,
+body.theme-light #knottedSearchInput {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #181C24 !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+body.theme-light .field-group label { color: #475569 !important; }
+body.theme-light select option { background: #FFFFFF; color: #181C24; }
+body.theme-light .voice-btn,
+body.theme-light .photo-pick-btn { background: rgba(253, 248, 236, 0.85) !important; color: #8A6928 !important; }
+
+body.theme-light .modal-backdrop { background: rgba(15, 23, 42, 0.36) !important; }
+body.theme-light .modal-box,
+body.theme-light .lock-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 247, 252, 0.94) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+  color: #181C24 !important;
+}
+body.theme-light .crm-dropdown,
+body.theme-light .kl-hdr-menu-pop,
+body.theme-light .card-menu-pop {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
+  color: #181C24 !important;
+}
+body.theme-light .kl-hdr-menu-item,
+body.theme-light .card-menu-item { color: #181C24 !important; }
+body.theme-light .kl-hdr-menu-item.danger,
+body.theme-light .card-menu-item.danger { color: #B91C1C !important; }
+
+/* Light Accounting & Financial Tables */
+body.theme-light .v44-table-wrap {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.64) 100%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: inset 0 1px 1px #FFFFFF, 0 10px 28px rgba(15, 23, 42, 0.06) !important;
+}
+body.theme-light .v44-table { color: #181C24 !important; }
+body.theme-light .v44-table thead th {
+  background: rgba(28, 32, 40, 0.92) !important;
+  color: #F3D578 !important;
+}
+body.theme-light .v44-table td {
+  color: #181C24 !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+body.theme-light .v44-table tr:nth-child(even) td { background: rgba(15, 23, 42, 0.025) !important; }
+body.theme-light .v44-table tr:hover td { background: rgba(176, 139, 66, 0.10) !important; }
+body.theme-light .v44-table tr.row-month-hdr td {
+  background: rgba(176, 139, 66, 0.14) !important;
+  color: #8A6928 !important;
+}
+body.theme-light .v44-table tr.row-total td {
+  background: rgba(176, 139, 66, 0.18) !important;
+  color: #181C24 !important;
+}
+body.theme-light .v44-table tr.row-grand td {
+  background: #1E2430 !important;
+  color: #FFFFFF !important;
+}
+body.theme-light .cf-month-head { background: rgba(241, 245, 249, 0.82) !important; border-bottom-color: rgba(15, 23, 42, 0.09) !important; }
+body.theme-light .cf-sub-band.in-band { background: rgba(22, 163, 74, 0.11) !important; color: #15803D !important; }
+body.theme-light .cf-sub-band.out-band { background: rgba(220, 38, 38, 0.10) !important; color: #B91C1C !important; }
+body.theme-light .cf-row-item { border-bottom-color: rgba(15, 23, 42, 0.07) !important; }
+body.theme-light .cf-row-amt.in { color: #15803D !important; }
+body.theme-light .cf-row-amt.out { color: #B91C1C !important; }
+body.theme-light .vat-dropzone { background: rgba(255, 255, 255, 0.72) !important; }
+
+/* Light Stock Checker Calculator Bar */
+body.theme-light .sc-calc-bar {
+  background: linear-gradient(135deg, rgba(255, 252, 244, 0.92) 0%, rgba(255, 255, 255, 0.86) 100%) !important;
+  border: 1.5px solid rgba(176, 139, 66, 0.55) !important;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12) !important;
+  color: #181C24 !important;
+}
+body.theme-light .sc-card-selected {
+  border: 1.5px solid rgba(176, 139, 66, 0.78) !important;
+  box-shadow: 0 0 0 2px rgba(176, 139, 66, 0.24), 0 12px 30px rgba(15, 23, 42, 0.10) !important;
+}
+
+@media (max-width: 768px) {
+  body.theme-light .card,
+  body.theme-light .kpi-card,
+  body.theme-light .empty,
+  body.theme-light .quick-btn,
+  body.theme-light .kl-quick-pills-3 .quick-btn,
+  body.theme-light .qt-item-box,
+  body.theme-light .pdf-row,
+  body.theme-light .kl-open-balance-card,
+  body.theme-light .cf-month-card,
+  body.theme-light .v44-table-wrap {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.74) 100%) !important;
+  }
+}
+
 @media print {
   .kl-ambient-bg, .topbar, .floating-dock-wrap, .desktop-sidebar, .toolbar, .filter-chips, .btn-grid, .quick-bar, .kl-briefing-pill, #toast, .loading-bar {
     display: none !important;
@@ -2946,6 +3276,7 @@ select option { background: #14171D; color: #F5F7FA; }
         </div>
       </div>
       <div class="top-actions">
+        <button class="icon-btn" id="themeToggleBtn" title="Switch Light / Dark Mode" aria-label="Switch Light or Dark Mode" onclick="toggleThemeMode()"><svg class="ico-svg sm" id="themeToggleIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
         <button class="icon-btn" id="eyeBtn" title="Hide / Show Numbers" aria-label="Hide or show numbers" onclick="togglePrivacy()"><svg class="ico-svg sm" id="eyeIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="icon-btn" title="Sync / Refresh" aria-label="Refresh data" onclick="loadData(true)"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
         <div class="kl-hdr-menu-wrap">
@@ -6881,6 +7212,39 @@ function applyPrivacyState() {
   _ensurePrivacyObserver();
   if (hidden) tagMoneyNodes();
 }
+
+
+/* ==================== DARK / LIGHT LIQUID GLASS THEME TOGGLE ==================== */
+const THEME_STORAGE_KEY = 'kl_theme_mode';
+const THEME_SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+const THEME_MOON_SVG = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+function applyThemeMode() {
+  let mode = 'dark';
+  try {
+    mode = localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch (e) {}
+  const isLight = mode === 'light';
+  document.body.classList.toggle('theme-light', isLight);
+  const ico = document.getElementById('themeToggleIcon');
+  const btn = document.getElementById('themeToggleBtn');
+  if (ico) ico.innerHTML = isLight ? THEME_MOON_SVG : THEME_SUN_SVG;
+  if (btn) {
+    btn.title = isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+    btn.classList.toggle('active-toggle', isLight);
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ECEFF4' : '#0E1014');
+}
+
+function toggleThemeMode() {
+  const isLight = document.body.classList.contains('theme-light');
+  const next = isLight ? 'dark' : 'light';
+  try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) {}
+  applyThemeMode();
+  toast(next === 'light' ? '☀️ Light Liquid Glass Mode' : '🌙 Dark Liquid Glass Mode');
+}
+applyThemeMode();
 
 function togglePrivacy() {
   const next = localStorage.getItem('kl_hide_money') === '1' ? '0' : '1';
