@@ -1,0 +1,10 @@
+.env
+.env.*
+*.key
+*.pem
+config.js
+config.local.js
+.clasp.json
+*.bak
+Code.gs
+Code_Modular/

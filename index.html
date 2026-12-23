@@ -2,7 +2,8 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; object-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests;" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#363533" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -2429,11 +2430,12 @@ body.role-showroom #floatingDock {
       <button class="btn-primary btn-gold" onclick="unlockApp()"><svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Unlock Command Center</button>
       <div class="err-msg" id="lockErr"></div>
       <div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center;">Protected · 5-attempt lockout · Encrypted session</div>
+      <div style="text-align:center;margin-top:6px;"><button type="button" class="btn-link" style="margin-top:0;font-size:11px;color:var(--muted);" onclick="forgetDeviceUrl()">Forget saved Web App URL on this device</button></div>
     </div>
 
     <div id="changePassForm" style="display:none;">
       <div class="field-group"><label>Current Password</label><input id="oldPassInput" type="password" autocomplete="current-password" /></div>
-      <div class="field-group"><label>New Password (10+ chars, letters + numbers)</label><input id="newPassInput" type="password" autocomplete="new-password" placeholder="e.g. Kahhal2026" /></div>
+      <div class="field-group"><label>New Password (10+ chars, letters + numbers)</label><input id="newPassInput" type="password" autocomplete="new-password" placeholder="Strong password (10+ chars)" /></div>
       <button class="btn-primary btn-gold" onclick="submitChangePass()">Save New Password</button>
       <div class="err-msg" id="changeErr"></div>
       <button class="btn-link" onclick="togglePassChange(false)">← Back to Unlock</button>
@@ -2586,12 +2588,14 @@ body.role-showroom #floatingDock {
 </div>
 
 <script>
+// Anti-Clickjacking guard (GitHub Pages defense-in-depth)
+if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
 const STORAGE_URL = 'kl_v13_api_url';
 const STORAGE_TOKEN = 'kl_v18_session_token';
 const LEGACY_STORAGE_PASS = 'kl_v13_pass';
 
 let STATE = {
-  role: 'admin',
+  role: 'showroom',
   hasShowroomPass: false,
   today: new Date().toISOString().slice(0, 10),
   orders: [], receivables: [], closing: [], trials: [], washing: [],
@@ -2712,14 +2716,39 @@ function escJsAttr(s) {
 }
 function safeHttpUrl(u) {
   const s = String(u || '').trim();
-  if (/^https?:\/\//i.test(s)) return s;
+  if (/^https:\/\//i.test(s)) return s;
   return '#';
+}
+function requireAdmin_() {
+  if (STATE.role !== 'admin') {
+    toast('Admin access required.');
+    return false;
+  }
+  return true;
+}
+function secureRandToken_(len) {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, len || 12);
+  } catch (e) {}
+  return Math.random().toString(36).slice(2, 2 + (len || 12));
+}
+function forgetDeviceUrl() {
+  try {
+    localStorage.removeItem(STORAGE_URL);
+    localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(OFFLINE_QUEUE_KEY);
+    localStorage.removeItem(FORM_DRAFTS_KEY);
+    sessionStorage.removeItem(DASH_CACHE_KEY);
+  } catch (e) {}
+  const inp = document.getElementById('apiUrlInput');
+  if (inp) inp.value = '';
+  toast('Saved Web App URL cleared from this device.');
 }
 function getClientId() {
   try {
     let cid = localStorage.getItem('kl_cc_client_id');
     if (!cid) {
-      cid = 'cli_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      cid = 'cli_' + Date.now().toString(36) + '_' + secureRandToken_(12);
       localStorage.setItem('kl_cc_client_id', cid);
     }
     return cid;
@@ -3111,7 +3140,7 @@ function saveDashCache(immediate) {
       clientVisits: STATE.clientVisits,
       ts: Date.now()
     };
-    localStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
+    sessionStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
   } catch (e) {}
   };
   if (immediate) { if (_dashCacheTimer) { clearTimeout(_dashCacheTimer); _dashCacheTimer = null; } _write(); return; }
@@ -3121,12 +3150,12 @@ function saveDashCache(immediate) {
 
 function loadDashCache() {
   try {
-    const raw = localStorage.getItem(DASH_CACHE_KEY);
+    const raw = sessionStorage.getItem(DASH_CACHE_KEY);
     if (!raw) return false;
     const snap = JSON.parse(raw);
     if (!snap || !Array.isArray(snap.orders)) return false;
     if (!snap.ts || (Date.now() - Number(snap.ts)) >= AUTO_LOCK_IDLE_MS) {
-      localStorage.removeItem(DASH_CACHE_KEY);
+      sessionStorage.removeItem(DASH_CACHE_KEY);
       return false;
     }
     applyData(snap, true);
@@ -3449,12 +3478,16 @@ function applyData(data, skipCacheSave) {
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
   if (Array.isArray(data.clientVisits)) STATE.clientVisits = data.clientVisits;
   if (data.tuftedRates && typeof data.tuftedRates === 'object' && typeof TUFTED_RATES !== 'undefined') {
-    Object.assign(TUFTED_RATES, data.tuftedRates);
+    Object.keys(TUFTED_RATES).forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(data.tuftedRates, k) && Number.isFinite(Number(data.tuftedRates[k])) && Number(data.tuftedRates[k]) > 0) {
+        TUFTED_RATES[k] = Number(data.tuftedRates[k]);
+      }
+    });
   }
   invalidateCrmCache_();
-  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.0' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.1' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.0) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.1) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -3561,8 +3594,8 @@ async function unlockApp() {
     document.getElementById('passInput').value = '';
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
-    if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad();
     applyData(data);
+    if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad(STATE.role);
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
     }
@@ -3588,6 +3621,7 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
   localStorage.removeItem(STORAGE_TOKEN);
   localStorage.removeItem(LEGACY_STORAGE_PASS);
   localStorage.removeItem(DASH_CACHE_KEY);
+  try { sessionStorage.removeItem(DASH_CACHE_KEY); } catch (e) {}
   localStorage.removeItem(LAST_ACTIVE_TS_KEY);
   if (!preserveOfflineData) {
     localStorage.removeItem(OFFLINE_QUEUE_KEY);
@@ -3936,9 +3970,9 @@ function openClientProfile(clientName) {
       <div class="card border-green" style="margin-bottom:8px;">
         <div class="card-top">
           <div><div class="card-title">${esc(h.Code)} · ${esc(h.Group)}</div><div class="card-sub">${esc(h.Material)} · ${esc(h.SQM)} m²</div></div>
-          <span class="badge green">${shortDate(h.Sale_Date) || ('M' + h.Month)}</span>
+          <span class="badge green">${esc(shortDate(h.Sale_Date) || ('M' + (Number(h.Month) || '')))}</span>
         </div>
-        ${h.Amount_EGP ? `<div class="meta-row"><span>Paid: <strong>${fmtMoney(h.Amount_EGP)} EGP</strong></span></div>` : ''}
+        ${(STATE.role === 'admin' && h.Amount_EGP) ? `<div class="meta-row"><span>Paid: <strong>${fmtMoney(h.Amount_EGP)} EGP</strong></span></div>` : ''}
       </div>`).join('');
   }
 
@@ -4051,44 +4085,43 @@ function openDriveSearchModal(query) {
 }
 
 
-/* ==================== EXCEL EXPORT ENGINE (LAZY-LOADED WITH SRI) ==================== */
-let _xlsxLoadPromise = null;
-function loadSheetJs_() {
-  if (typeof XLSX !== 'undefined') return Promise.resolve();
-  if (_xlsxLoadPromise) return _xlsxLoadPromise;
-  _xlsxLoadPromise = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-    s.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
-    s.crossOrigin = 'anonymous';
-    s.onload = () => resolve();
-    s.onerror = () => { _xlsxLoadPromise = null; reject(new Error('Could not load Excel export library')); };
-    document.head.appendChild(s);
-  });
-  return _xlsxLoadPromise;
-}
-
-async function downloadWorkbook(sheetsArr, filename) {
-  if (typeof XLSX === 'undefined') {
-    toast('Loading Excel engine...');
-    try { await loadSheetJs_(); } catch (e) { toast(e.message || 'Excel library failed to load'); return; }
-  }
-  const wb = XLSX.utils.book_new();
-  sheetsArr.forEach(s => {
-    const aoa = (s.aoa && s.aoa.length) ? s.aoa : [['No data']];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    const colWidths = [];
-    aoa.forEach(row => {
-      row.forEach((cell, idx) => {
-        const len = String(cell ?? '').length;
-        colWidths[idx] = Math.min(42, Math.max(colWidths[idx] || 10, len + 3));
+/* ==================== EXCEL EXPORT ENGINE (PURE-JS, ZERO-CDN, FORMULA-SAFE) ==================== */
+function downloadWorkbook(sheetsArr, filename) {
+  try {
+    const mapped = (sheetsArr || []).map(s => {
+      const aoa = (s.aoa && s.aoa.length) ? s.aoa : [['No data']];
+      const headers = (aoa[0] || ['Data']).map(v => String(v === null || v === undefined ? '' : v));
+      const colWidths = headers.map(h => Math.min(40, Math.max(12, h.length + 3)));
+      const rows = aoa.slice(1).map(row => {
+        const cells = (Array.isArray(row) ? row : [row]).map((cell, ci) => {
+          const sLen = String(cell === null || cell === undefined ? '' : cell).length;
+          colWidths[ci] = Math.min(42, Math.max(colWidths[ci] || 12, sLen + 3));
+          return (cell === null || cell === undefined) ? '' : cell;
+        });
+        return { cells, style: 'normal' };
       });
+      return {
+        name: String(s.name || 'Sheet').slice(0, 31),
+        title: String(s.name || 'Report'),
+        subtitle: 'KAHHAL LOOMS — Generated ' + new Date().toISOString().slice(0, 10),
+        headers,
+        colWidths,
+        rows,
+        orientation: 'landscape'
+      };
     });
-    ws['!cols'] = colWidths.map(w => ({ wch: w }));
-    XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
-  });
-  XLSX.writeFile(wb, filename);
-  toast('Downloaded ' + filename);
+    const blob = buildA4PrintXlsxBlob(mapped);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'KAHHAL_LOOMS_Export.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    toast('Downloaded ' + (filename || 'export.xlsx'));
+  } catch (e) {
+    toast('Excel export failed.');
+  }
 }
 
 function exportAllMonthEnd() {
@@ -4311,7 +4344,7 @@ function renderOrderCard(o) {
   ];
 
   const primaryActionBtn = next
-    ? `<button class="act-btn primary" onclick="advanceStage(${o._row}, '${escJsAttr(next.stage)}')">${next.label}</button>`
+    ? `<button class="act-btn primary" onclick="advanceStage(${Number(o._row)}, '${escJsAttr(next.stage)}')">${esc(next.label)}</button>`
     : (flow !== 'order'
         ? `<button class="act-btn primary" onclick="openConvertToOrderModal(${o._row})">🔄 Convert to PO</button>`
         : `<button class="act-btn green" disabled>✓ Completed</button>`);
@@ -4401,7 +4434,7 @@ function cardMenuHtml(items) {
       it.title ? `data-title="${esc(it.title)}"` : '',
       it.mtab ? `data-mtab="${esc(it.mtab)}"` : ''
     ].filter(Boolean).join(' ');
-    return `<button type="button" class="card-menu-item ${it.danger ? 'danger' : ''}" ${attrs}>${it.label}</button>`;
+    return `<button type="button" class="card-menu-item ${it.danger ? 'danger' : ''}" ${attrs}>${esc(it.label)}</button>`;
   }).join('');
   return `<div class="card-menu-wrap"><button type="button" class="card-menu-btn" data-menu-toggle="1" aria-label="More options">⋯</button><div class="card-menu-pop">${btns}</div></div>`;
 }
@@ -5918,7 +5951,7 @@ function renderWashingCard(w) {
         ${w.Delivery_Date ? `<span>Delivery: <strong>${shortDate(w.Delivery_Date)}</strong></span>` : ''}
       </div>
       <div class="btn-grid">
-        ${nextSt ? `<button class="act-btn primary" onclick="setWashingStatus(${w._row}, '${escJsAttr(nextSt)}')">→ ${nextSt}</button>` : `<button class="act-btn green" disabled>✓ Delivered</button>`}
+        ${nextSt ? `<button class="act-btn primary" onclick="setWashingStatus(${Number(w._row)}, '${escJsAttr(nextSt)}')">→ ${esc(nextSt)}</button>` : `<button class="act-btn green" disabled>✓ Delivered</button>`}
         <a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${waMsg}">${WA_SVG} WhatsApp</a>
       </div>
     </div>`;
@@ -5933,7 +5966,7 @@ function renderReceivableCard(r) {
   const pct = tot > 0 ? Math.min(100, Math.round((paid / tot) * 100)) : (isOpen ? 0 : 100);
   const waMsg = encodeURIComponent(`Dear ${r.Client}, kindly note the remaining balance for ${r.Ref_ID} is EGP ${fmtMoney(rem)}. Best regards, KAHHAL LOOMS.`);
   const menuItems = [
-    ...(isOpen ? [{ act: 'settleDiff', row: r._row, label: '✓ Mark Paid (Settle Diff)' }] : []),
+    ...(isSmallDiff ? [{ act: 'settleDiff', row: Number(r._row), label: '✓ Mark Paid (Settle Diff)' }] : []),
     { act: 'editReceivable', row: r._row, label: '✏️ Edit' },
     { act: 'clientProfile', name: r.Client || '', label: '👤 Client 360' },
     { act: 'archiveRow', sheet: 'Cash_Receivables', row: r._row, id: r.Ref_ID || '', title: r.Client || r.Ref_ID || 'Receivable', label: '🗑️ Archive', danger: true }
@@ -6706,8 +6739,9 @@ function openPaymentModal(row) {
   `);
 }
 function submitPayment(row) {
+  if (!requireAdmin_()) return;
   const amount = Number(document.getElementById('p_amt').value || 0);
-  if (amount <= 0) return toast('Enter valid amount');
+  if (!Number.isFinite(amount) || amount <= 0) return toast('Enter valid amount');
   const r = STATE.receivables.find(x => x._row === row);
   const rem = r ? Number(r.Remaining_EGP || 0) : 0;
   const isOverpayment = amount > Math.max(0, rem);
@@ -6717,7 +6751,7 @@ function submitPayment(row) {
   const method = document.getElementById('p_method').value;
   const note = document.getElementById('p_note').value.trim();
   const postToSafe = method === 'Cash' && !!(document.getElementById('p_post_safe') && document.getElementById('p_post_safe').checked);
-  const requestId = 'PAY-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const requestId = 'PAY-' + Date.now() + '-' + secureRandToken_(8).toUpperCase();
   const prevRecSnap = r ? JSON.parse(JSON.stringify(r)) : null;
   const matchedOrd = (r && r.Ref_ID) ? STATE.orders.find(o => String(o.ID || '').trim() === String(r.Ref_ID).trim()) : null;
   const prevOrdRem = matchedOrd ? matchedOrd.Remaining_EGP : null;
@@ -6868,8 +6902,9 @@ function submitReceivable(row) {
     Client: document.getElementById('r_client').value.trim(), Total_EGP: tot, Paid_EGP: paid,
     Remaining_EGP: Math.max(0, tot - paid), Notes: document.getElementById('r_notes').value.trim()
   };
+  if (!requireAdmin_()) return;
   if (!data.Client) return toast('Enter client name');
-  if (tot < 0 || paid < 0) return toast('Amounts cannot be negative');
+  if (!Number.isFinite(tot) || !Number.isFinite(paid) || tot < 0 || paid < 0) return toast('Amounts must be valid non-negative numbers');
   if (prev) {
     pushUndo('Edit Receivable: ' + (prev.Client || prev.Ref_ID), async () => {
       const cur = STATE.receivables.find(x => (prev.Ref_ID && x.Ref_ID === prev.Ref_ID) || x._row === prev._row);
@@ -7224,7 +7259,6 @@ function submitWashing(row) {
 /* INIT */
 window.addEventListener('DOMContentLoaded', () => {
   localStorage.removeItem(LEGACY_STORAGE_PASS); // Clean up legacy plain-text passcode if present
-  if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad();
   const savedUrl = localStorage.getItem(STORAGE_URL);
   const savedToken = localStorage.getItem(STORAGE_TOKEN);
   if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
@@ -7238,16 +7272,14 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     _lastActivityTs = lastPersistedTs;
     touchUserActivity(true);
-    if (loadDashCache()) {
+    // Verify session with server before revealing UI when online; allow offline cache only when offline
+    if (navigator.onLine) {
+      loadData(false);
+    } else if (loadDashCache()) {
+      if (typeof restoreFormDraftsOnLoad === 'function') restoreFormDraftsOnLoad(STATE.role);
       document.getElementById('lockScreen').style.display = 'none';
       document.getElementById('appShell').style.display = 'block';
       updateOfflineQueueBanner_();
-      if (navigator.onLine) {
-        if (getOfflineQueue_().length > 0) flushOfflineQueue(false);
-        else loadData(false, true);
-      }
-    } else {
-      loadData(false);
     }
   }
 });
@@ -7415,7 +7447,7 @@ function buildStockTotalsHtml(q) {
   const remaining = Math.max(0, +(grand - paid).toFixed(2));
 
   return `
-    <div class="card-title" style="margin-bottom:6px;">Estimated Totals (${curr})</div>
+    <div class="card-title" style="margin-bottom:6px;">Estimated Totals (${esc(curr)})</div>
     <div class="qt-summary-row"><span>Rugs Subtotal</span><strong class="money-blur">${fmtMoney(rugsSub)} ${curr}</strong></div>
     ${discPct > 0 ? `<div class="qt-summary-row"><span>Discount (${discPct}%)</span><strong class="money-blur">-${fmtMoney(discVal)} ${curr}</strong></div>` : ''}
     ${ship > 0 ? `<div class="qt-summary-row"><span>${esc(shipLabel)}</span><strong class="money-blur">+${fmtMoney(ship)} ${curr}</strong></div>` : ''}
@@ -7427,7 +7459,7 @@ function buildStockTotalsHtml(q) {
 
 function renderQuoteStock() {
   const q = STATE.quoteStock;
-  const curr = q.currency || 'EGP';
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
   const rows = q.items.map((it, i) => `
     <div class="qt-item-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -9159,7 +9191,7 @@ function openChangePasswordModal() {
       <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">1. Admin Master Password</div>
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Full access to Today, Sales &amp; Showroom, Finance, Safe, Cash Flow, VAT &amp; Analytics.</div>
       <div class="field-group"><label>Current Admin Password</label><input id="inAppOldPass" type="password" autocomplete="current-password" /></div>
-      <div class="field-group"><label>New Admin Password (10+ chars, letters + numbers)</label><input id="inAppNewPass" type="password" autocomplete="new-password" placeholder="e.g. Kahhal2027" /></div>
+      <div class="field-group"><label>New Admin Password (10+ chars, letters + numbers)</label><input id="inAppNewPass" type="password" autocomplete="new-password" placeholder="Strong password (10+ chars)" /></div>
       <div class="err-msg" id="inAppChangeErr"></div>
       <button class="btn-primary btn-gold" style="width:100%;margin-top:6px;" onclick="submitInAppChangePass()">Update Admin Password</button>
     </div>
@@ -9170,7 +9202,7 @@ function openChangePasswordModal() {
       </div>
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Gives showroom staff access to Stock Checker, Quotes, Client PDF, Trials, Cleaning &amp; Orders while <strong>completely hiding all Finance, Safe balances, Expenses, Salaries &amp; VAT</strong> (enforced server-side).</div>
       <div class="field-group"><label>Confirm Your Admin Password *</label><input id="srAdminPass" type="password" autocomplete="current-password" placeholder="Admin password" /></div>
-      <div class="field-group"><label>Showroom Password (8+ chars, letters + numbers)</label><input id="srNewPass" type="password" autocomplete="new-password" placeholder="e.g. Showroom2027" /></div>
+      <div class="field-group"><label>Showroom Password (8+ chars, letters + numbers)</label><input id="srNewPass" type="password" autocomplete="new-password" placeholder="Strong password (10+ chars)" /></div>
       <div class="err-msg" id="srChangeErr"></div>
       <div class="btn-grid" style="margin-top:6px;">
         <button class="act-btn primary" onclick="submitShowroomPass(false)">Save Showroom Password</button>
@@ -9837,7 +9869,7 @@ function renderOutflowsTableHtml(list) {
 function _xmlEsc(s) {
   let str = String(s === null || s === undefined ? '' : s)
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '');
-  if (/^[=+\-@]/.test(str)) str = "'" + str;
+  if (/^[\s\t\r\n]*[=+\-@]/.test(str)) str = "'" + str;
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function _colLetter(idx) {
@@ -12079,10 +12111,23 @@ async function submitGeminiKey(clearKey) {
   } catch (e) {}
 }
 
+async function checkFileMagicBytes_(file) {
+  const buf = await file.slice(0, 12).arrayBuffer();
+  const b = new Uint8Array(buf);
+  if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (b.length >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  if (b.length >= 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return 'application/pdf';
+  return null;
+}
+
 async function handleVatFileUpload(inputEl) {
-  const files = Array.from(inputEl.files || []);
+  if (!requireAdmin_()) { inputEl.value = ''; return; }
+  const allFiles = Array.from(inputEl.files || []);
   inputEl.value = '';
-  if (!files.length) return;
+  if (!allFiles.length) return;
+  const files = allFiles.slice(0, 10);
+  if (allFiles.length > 10) toast('Maximum 10 invoices per batch — processing first 10.');
 
   STATE.vat.uploading = true;
   STATE.vat.lastError = '';
@@ -12098,14 +12143,15 @@ async function handleVatFileUpload(inputEl) {
       continue;
     }
     try {
-      let b64 = '';
-      let mime = (file.type || '').toLowerCase();
-      if (!mime) {
-        if (/\.pdf$/i.test(file.name)) mime = 'application/pdf';
-        else if (/\.png$/i.test(file.name)) mime = 'image/png';
-        else if (/\.webp$/i.test(file.name)) mime = 'image/webp';
-        else mime = 'image/jpeg';
+      const detectedMime = await checkFileMagicBytes_(file);
+      if (!detectedMime) {
+        const msg = 'Skipped ' + file.name + ' (only valid JPG, PNG, WEBP, or PDF allowed)';
+        vatErrs.push(msg);
+        toast(msg);
+        continue;
       }
+      let b64 = '';
+      let mime = detectedMime;
       if (mime.startsWith('image/')) {
         const dataUrl = await compressImageToDataUrl(file, 1600, 0.85);
         b64 = dataUrl.split(',')[1] || '';
@@ -12207,6 +12253,12 @@ function openManualVatModal() {
 }
 
 async function submitManualVat() {
+  if (!requireAdmin_()) return;
+  const preVatVal = Number(document.getElementById('mVatPre').value || 0);
+  const invStr = document.getElementById('mVatInv').value.trim();
+  const partyStr = document.getElementById('mVatParty').value.trim();
+  if (!invStr || !partyStr) return toast('Enter invoice number and client/supplier name');
+  if (!Number.isFinite(preVatVal) || preVatVal <= 0) return toast('Enter a valid positive Pre-VAT amount');
   const payload = {
     action: 'saveVatEntry',
     direction: document.getElementById('mVatDir').value,
@@ -12294,7 +12346,7 @@ function renderVatTab() {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="badge ${it.direction==='Submitted'?'red':'green'}">${esc(it.direction)}</span>
-            <span class="badge ${it.is14Pct?'green':'red'}">${it.is14Pct ? '✓ 14% VAT' : '✕ ' + it.vatRatePct + '% (Excluded by 14% Rule)'}</span>
+            <span class="badge ${it.is14Pct?'green':'red'}">${it.is14Pct ? '✓ 14% VAT' : '✕ ' + esc(Number(it.vatRatePct) || 0) + '% (Excluded by 14% Rule)'}</span>
             <span style="font-size:11.5px;color:var(--muted);">${esc(it.fileName)}</span>
           </div>
           <button class="btn-sm" onclick="vatRemoveQueueItem(${idx})">✕ Dismiss</button>
@@ -12313,7 +12365,7 @@ function renderVatTab() {
           </div>
         </div>
         <div class="form-row">
-          <div class="field-group" style="margin-bottom:6px;"><label>Before VAT (EGP)</label><input type="number" class="money-input" step="0.01" value="${it.preVat}" oninput="vatOnPreVatEdit(${idx}, this.value)" /></div>
+          <div class="field-group" style="margin-bottom:6px;"><label>Before VAT (EGP)</label><input type="number" class="money-input" step="0.01" value="${esc(Number(it.preVat) || 0)}" oninput="vatOnPreVatEdit(${idx}, this.value)" /></div>
           <div class="field-group" style="margin-bottom:6px;"><label>VAT 14% / Total</label><input id="vatCalcDisplay_${idx}" class="money-input" readonly value="${fmtMoney(it.vatAmount)} / ${fmtMoney(it.totalIncVat)} EGP" /></div>
         </div>
         ${it.is14Pct
@@ -12675,7 +12727,8 @@ function saveFormDraftsNow_() {
         client: cp.client || '',
         skusText: cp.skusText || '',
         preserveOrder: !!cp.preserveOrder
-      }
+      },
+      role: STATE.role || 'showroom'
     };
     localStorage.setItem(FORM_DRAFTS_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -12689,31 +12742,35 @@ function scheduleSaveFormDrafts() {
   }, 350);
 }
 
-function restoreFormDraftsOnLoad() {
+function restoreFormDraftsOnLoad(expectedRole) {
   try {
     const raw = localStorage.getItem(FORM_DRAFTS_KEY);
     if (!raw) return;
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return;
-    // Expire stale drafts older than 14 days
-    if (d.ts && (Date.now() - Number(d.ts)) > 14 * 24 * 3600 * 1000) {
+    // Expire stale drafts older than 48 hours or belonging to a different role
+    if ((d.ts && (Date.now() - Number(d.ts)) > 48 * 3600 * 1000) || (expectedRole && d.role && d.role !== expectedRole)) {
       localStorage.removeItem(FORM_DRAFTS_KEY);
       return;
     }
+    const safeCopyKeys_ = (target, src, keys) => {
+      keys.forEach(k => { if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== undefined) target[k] = src[k]; });
+    };
     if (d.quoteStock && (d.quoteStock.client || (Array.isArray(d.quoteStock.items) && d.quoteStock.items.some(x => x && (x.sku || x.description))))) {
-      Object.assign(STATE.quoteStock, d.quoteStock);
+      safeCopyKeys_(STATE.quoteStock, d.quoteStock, ['client','tel','address','email','date','discountPct','vatPct','amountPaid','vatInclusive','exchangeRate','includeShipping','shippingCost','shippingCountry','items']);
+      STATE.quoteStock.currency = ['EGP','USD','EUR'].includes(d.quoteStock.currency) ? d.quoteStock.currency : 'EGP';
       if (!Array.isArray(STATE.quoteStock.items) || !STATE.quoteStock.items.length) {
         STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }];
       }
     }
     if (d.quoteTufted && (d.quoteTufted.client || d.quoteTufted.poNum || (Array.isArray(d.quoteTufted.items) && d.quoteTufted.items.some(x => x && (x.location || x.design || x.colors))))) {
-      Object.assign(STATE.quoteTufted, d.quoteTufted);
+      safeCopyKeys_(STATE.quoteTufted, d.quoteTufted, ['client','tel','address','email','poNum','date','discountPct','vatPct','amountPaid','syncToCommandCenter','items']);
       if (!Array.isArray(STATE.quoteTufted.items) || !STATE.quoteTufted.items.length) {
         STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }];
       }
     }
     if (d.designApproval && (d.designApproval.client || d.designApproval.poNum || (Array.isArray(d.designApproval.items) && d.designApproval.items.some(x => x && (x.location || x.design || x.bgColor))))) {
-      Object.assign(STATE.designApproval, d.designApproval);
+      safeCopyKeys_(STATE.designApproval, d.designApproval, ['client','tel','address','email','poNum','date','items']);
       if (!Array.isArray(STATE.designApproval.items) || !STATE.designApproval.items.length) {
         STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }];
       }

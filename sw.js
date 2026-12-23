@@ -1,7 +1,7 @@
 /* ============================================================================
- * KAHHAL LOOMS Command Center — Service Worker (v4.9.0)
+ * KAHHAL LOOMS Command Center — Service Worker (v4.9.1)
  * Strategy:
- *  - Cache name: kl-command-center-v4.9.0 (auto-purges all older caches on activate)
+ *  - Cache name: kl-command-center-v4.9.1 (auto-purges all older caches on activate)
  *  - Immediate activation & control via skipWaiting() + clients.claim()
  *  - Strict cache & interception bypass (never cached, handled natively by browser):
  *      * Non-GET requests (all POST mutations, logins & offline queue flushes)
@@ -11,11 +11,11 @@
  *      * Live Google Drive / Docs / Usercontent endpoints & sw.js itself
  *  - Network-First (with HTTP cache revalidation + offline cache fallback) for index.html & navigations
  *  - Network-First (with JSON-only cache fallback) for manifest.json
- *  - Stale-While-Revalidate for local brand assets (logos/icons) & static CDNs (Google Fonts, SheetJS)
+ *  - Stale-While-Revalidate for local brand assets (logos/icons) & static CDNs (Google Fonts)
  * ============================================================================ */
 
-const APP_VERSION = 'v4.9.0';
-const CACHE_NAME = 'kl-command-center-v4.9.0';
+const APP_VERSION = 'v4.9.1';
+const CACHE_NAME = 'kl-command-center-v4.9.1';
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
 const INDEX_HTML_URL = new URL('./index.html', self.location.href).href;
@@ -136,7 +136,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    // Fetch a fresh copy of v4.9.0 index.html bypassing browser HTTP cache
+    // Fetch a fresh copy of v4.9.1 index.html bypassing browser HTTP cache
     let shellRes = null;
     try {
       const res = await fetch(INDEX_HTML_URL, {
@@ -199,7 +199,8 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  const data = event && event.data;
+  if (!event || !event.source) return;
+  const data = event.data;
   if (data === 'SKIP_WAITING' || (data && data.type === 'SKIP_WAITING')) {
     self.skipWaiting();
   }
@@ -302,14 +303,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Stale-While-Revalidate for local static assets (logos/icons) & static CDNs (Google Fonts, SheetJS)
+  // 3. Stale-While-Revalidate for local static assets (logos/icons) & static CDNs (Google Fonts)
   const isGoogleFonts =
     url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com';
   const isAllowedStaticAsset =
     url.origin === self.location.origin ||
-    isGoogleFonts ||
-    url.hostname === 'cdn.sheetjs.com';
+    isGoogleFonts;
 
   if (!isAllowedStaticAsset) {
     return;
