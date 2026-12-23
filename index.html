@@ -4394,7 +4394,7 @@ async function unlockApp() {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'login', passcode: pass, clientId: getClientId() })
-    });
+    }, 65000);
     const data = await res.json();
     setLoading(false);
     if (!data.ok) {
@@ -4424,7 +4424,10 @@ async function unlockApp() {
     }
   } catch (err) {
     setLoading(false);
-    document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
+    const errMsg = (err && /timed out/i.test(String(err.message || '')))
+      ? err.message
+      : 'Connection failed. Check Web App URL & Access = Anyone.';
+    document.getElementById('lockErr').textContent = errMsg;
   }
 }
 
