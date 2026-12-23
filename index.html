@@ -2402,9 +2402,498 @@ body.role-showroom #floatingDock {
   .stock-mobile-cards { display: flex; flex-direction: column; gap: 10px; }
 }
 
+
+/* ============================================================================
+ * v4.9.2 DEEP LIQUID GLASS (APPLE iOS 26-STYLE) + ACCOUNTING REPORT GLASS
+ * Neutral Dark Charcoal Base (#0E1014-#14171D) + Kahhal Gold (#D4AF37/#E5C158)
+ * ============================================================================ */
+:root {
+  --bg: #0E1014 !important;
+  --surface: rgba(255, 255, 255, 0.08) !important;
+  --surface-soft: rgba(255, 255, 255, 0.05) !important;
+  --ink: #F3F5F8 !important;
+  --muted: #A3ACB9 !important;
+  --border: rgba(255, 255, 255, 0.14) !important;
+  --gold: #D4AF37 !important;
+  --gold-light: #E5C158 !important;
+  --gold-dark: #E5C158 !important;
+  --gold-soft: rgba(212, 175, 55, 0.16) !important;
+  --red: #F87171 !important;
+  --red-soft: rgba(239, 68, 68, 0.16) !important;
+  --amber: #FBBF24 !important;
+  --amber-soft: rgba(245, 158, 11, 0.16) !important;
+  --green: #34D399 !important;
+  --green-soft: rgba(16, 185, 129, 0.16) !important;
+  --blue: #60A5FA !important;
+  --blue-soft: rgba(59, 130, 246, 0.16) !important;
+  --hdr-bg: rgba(18, 21, 27, 0.68) !important;
+  --hdr-ink: #F5F7FA !important;
+  --dock-bg: rgba(20, 23, 30, 0.62) !important;
+  --dock-ink: rgba(240, 244, 248, 0.80) !important;
+  --dock-active-bg: rgba(212, 175, 55, 0.22) !important;
+  --dock-active-ink: #F3D578 !important;
+}
+
+body {
+  background: linear-gradient(160deg, #0E1014 0%, #14171D 52%, #0C0E12 100%) !important;
+  background-attachment: fixed !important;
+  color: #F3F5F8 !important;
+}
+
+/* Fixed Drifting Ambient Light Layer (GPU-Accelerated, Non-Interactive) */
+.kl-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(148, 163, 184, 0.08), transparent 62%);
+}
+.kl-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.55;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.kl-orb-1 {
+  width: 420px; height: 420px;
+  top: -110px; left: -90px;
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.34) 0%, rgba(100, 116, 139, 0.08) 55%, transparent 75%);
+  animation: klOrbFloat1 22s ease-in-out infinite alternate;
+}
+.kl-orb-2 {
+  width: 460px; height: 460px;
+  bottom: -140px; right: -110px;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.24) 0%, rgba(229, 193, 88, 0.06) 55%, transparent 75%);
+  animation: klOrbFloat2 26s ease-in-out infinite alternate;
+}
+.kl-orb-3 {
+  width: 340px; height: 340px;
+  top: 42%; left: 54%;
+  background: radial-gradient(circle, rgba(203, 213, 225, 0.20) 0%, rgba(148, 163, 184, 0.05) 58%, transparent 76%);
+  animation: klOrbFloat3 30s ease-in-out infinite alternate;
+}
+@keyframes klOrbFloat1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(55px, 40px, 0) scale(1.12); }
+}
+@keyframes klOrbFloat2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-60px, -45px, 0) scale(1.08); }
+}
+@keyframes klOrbFloat3 {
+  0% { transform: translate3d(-30px, 20px, 0) scale(0.95); }
+  100% { transform: translate3d(35px, -40px, 0) scale(1.10); }
+}
+
+#appShell { position: relative; z-index: 1; }
+
+/* Lock Screen */
+#lockScreen {
+  background: radial-gradient(circle at 20% 20%, rgba(148, 163, 184, 0.16), transparent 45%),
+              radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.14), transparent 50%),
+              linear-gradient(160deg, #0B0D11 0%, #14171D 60%, #0A0C10 100%) !important;
+}
+.lock-card {
+  background: linear-gradient(135deg, rgba(28, 32, 42, 0.78) 0%, rgba(16, 19, 25, 0.86) 100%) !important;
+  backdrop-filter: blur(40px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(220%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.34) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.35), inset 0 -1px 3px rgba(0, 0, 0, 0.45), 0 24px 60px rgba(0, 0, 0, 0.6) !important;
+  color: #F3F5F8 !important;
+}
+.lock-title { color: #F5F7FA !important; }
+.lock-sub { color: #A3ACB9 !important; }
+
+/* Topbar & Desktop Sidebar */
+.topbar {
+  background: linear-gradient(135deg, rgba(24, 28, 36, 0.72) 0%, rgba(14, 16, 20, 0.78) 100%) !important;
+  backdrop-filter: blur(36px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(210%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.26) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+}
+@media (min-width: 1024px) {
+  .desktop-sidebar {
+    background: linear-gradient(180deg, rgba(20, 23, 30, 0.74) 0%, rgba(14, 16, 20, 0.84) 100%) !important;
+    backdrop-filter: blur(36px) saturate(210%) !important;
+    -webkit-backdrop-filter: blur(36px) saturate(210%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
+  .side-nav-btn { color: rgba(230, 235, 242, 0.78) !important; }
+  .side-nav-btn:hover { background: rgba(255, 255, 255, 0.08) !important; color: #FFFFFF !important; }
+  .side-nav-btn.active {
+    background: rgba(212, 175, 55, 0.18) !important;
+    color: #F3D578 !important;
+    box-shadow: inset 3px 0 0 #D4AF37, inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  }
+  .side-act-btn {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #F3F5F8 !important;
+  }
+  .side-act-btn:hover { background: rgba(212, 175, 55, 0.16) !important; border-color: rgba(212, 175, 55, 0.45) !important; }
+}
+
+/* Deep Liquid Glass Surfaces (Cards, KPIs, Steppers, Inputs, Calculator Bar) */
+.card, .kpi-card, .empty, .quick-btn, .qt-item-box, .pdf-row, .kl-open-balance-card, .kl-qs-tile, .vat-queue-item, .cf-month-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.07) 100%) !important;
+  backdrop-filter: blur(32px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.34) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.26) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.40), inset 0 -1px 3px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+  color: #F3F5F8 !important;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.card:hover, .kpi-card.clickable:hover, .kl-open-balance-card:hover {
+  border-top-color: rgba(255, 255, 255, 0.46) !important;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.48), inset 0 -1px 3px rgba(0, 0, 0, 0.35), 0 20px 46px rgba(0, 0, 0, 0.52) !important;
+}
+.card:active, .kpi-card.clickable:active, .act-btn:active, .btn-sm:active, .quick-btn:active {
+  transform: scale(0.975) !important;
+}
+
+/* Hero & Gold-Rimmed Elevated Glass Cards */
+.kpi-card.dark-hero, .card.dark-hero, .kl-fin-hero, .kl-briefing-pill, .kl-quick-pills-3 .quick-btn.gold-accent, .kl-qs-tile.primary {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.16) 0%, rgba(28, 32, 42, 0.68) 48%, rgba(16, 19, 25, 0.80) 100%) !important;
+  backdrop-filter: blur(36px) saturate(215%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(215%) !important;
+  border-top: 1px solid rgba(229, 193, 88, 0.48) !important;
+  border-left: 1px solid rgba(229, 193, 88, 0.36) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 240, 190, 0.36), inset 0 -1px 3px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.52) !important;
+  color: #F5F7FA !important;
+}
+
+/* Tinted Glass Status Accents (Cash In / Cash Out / Grand Totals) */
+.card.border-green {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.06) 100%) !important;
+}
+.card.border-red {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.06) 100%) !important;
+}
+.card.border-amber {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.11) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.06) 100%) !important;
+}
+.card.border-gold {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.07) 100%) !important;
+}
+
+/* High-Contrast Typography & Tabular Numbers */
+.card-title, .kpi-val, .kl-ob-val, .cf-month-title, .cf-row-desc, .meta-row strong, .modal-title, .kl-qs-tile strong {
+  color: #F5F7FA !important;
+}
+.card-sub, .kpi-label, .kl-ob-label, .meta-row, .sec-title, .cf-row-meta, .kl-qs-tile span {
+  color: #A6B0BE !important;
+}
+.kpi-val, .kl-ob-val, .kl-fin-hero-val, .kl-fin-sub-val, .num-col, .cf-row-amt, .badge, .qt-summary-row strong {
+  font-variant-numeric: tabular-nums !important;
+}
+.kpi-val.gold { color: #E5C158 !important; }
+.kpi-val.green { color: #34D399 !important; }
+.kpi-val.red { color: #F87171 !important; }
+.kl-ob-arrow { background: rgba(212, 175, 55, 0.16) !important; color: #E5C158 !important; border: 1px solid rgba(212, 175, 55, 0.35) !important; }
+.kl-view-all-btn { color: #E5C158 !important; }
+.sec-count { background: rgba(255, 255, 255, 0.12) !important; color: #F5F7FA !important; border: 1px solid rgba(255, 255, 255, 0.20) !important; }
+
+/* Steppers, ETA Boxes & Progress Tracks */
+.stepper, .wash-stepper {
+  background: rgba(14, 16, 20, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.step-dot, .ws-dot { background: rgba(255, 255, 255, 0.14) !important; color: #CBD5E1 !important; }
+.step-item.done .step-dot, .ws-step.done .ws-dot { background: #10B981 !important; color: #0B0D11 !important; }
+.step-item.current .step-dot, .ws-step.active .ws-dot { background: #D4AF37 !important; color: #0E1014 !important; }
+.step-item.done .step-lbl, .step-item.current .step-lbl, .ws-step.active { color: #F5F7FA !important; }
+.ws-step.done { color: #34D399 !important; }
+.step-date { color: #E5C158 !important; }
+.eta-box {
+  background: rgba(212, 175, 55, 0.14) !important;
+  border: 1px solid rgba(212, 175, 55, 0.30) !important;
+  color: #F5F7FA !important;
+}
+.eta-box.overdue { background: rgba(239, 68, 68, 0.16) !important; border-color: rgba(239, 68, 68, 0.38) !important; color: #FCA5A5 !important; }
+.eta-box.done { background: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.36) !important; color: #6EE7B7 !important; }
+.prog-track, .kl-bar-track { background: rgba(255, 255, 255, 0.10) !important; }
+
+/* Buttons, Pills & Filter Chips */
+.pill, .f-chip, .btn-sm, .act-btn, .card-menu-btn, .close-x {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #E8ECF2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.26) !important;
+}
+.pill.active, .f-chip.active, .btn-sm.dark {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.14)) !important;
+  border-color: rgba(229, 193, 88, 0.58) !important;
+  color: #F7E19C !important;
+  box-shadow: inset 0 1px 1px rgba(255, 245, 205, 0.38), 0 6px 18px rgba(0, 0, 0, 0.35) !important;
+}
+.act-btn.primary, .btn-sm.gold, .btn-primary.btn-gold {
+  background: linear-gradient(135deg, #E5C158 0%, #D4AF37 55%, #B8912E 100%) !important;
+  color: #0E1014 !important;
+  border: 1px solid rgba(255, 245, 200, 0.55) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 8px 22px rgba(212, 175, 55, 0.28) !important;
+}
+.act-btn.green {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border: 1px solid rgba(52, 211, 153, 0.42) !important;
+  color: #6EE7B7 !important;
+}
+.act-btn.wa {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border: 1px solid rgba(74, 222, 128, 0.40) !important;
+  color: #86EFAC !important;
+}
+.act-btn.danger {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border: 1px solid rgba(248, 113, 113, 0.40) !important;
+  color: #FCA5A5 !important;
+}
+.badge { border: 1px solid rgba(255, 255, 255, 0.16) !important; }
+.badge.gold { background: rgba(212, 175, 55, 0.20) !important; color: #F3D578 !important; border-color: rgba(212, 175, 55, 0.42) !important; }
+.badge.amber { background: rgba(245, 158, 11, 0.20) !important; color: #FCD34D !important; border-color: rgba(245, 158, 11, 0.42) !important; }
+.badge.green { background: rgba(16, 185, 129, 0.20) !important; color: #6EE7B7 !important; border-color: rgba(16, 185, 129, 0.42) !important; }
+.badge.red { background: rgba(239, 68, 68, 0.20) !important; color: #FCA5A5 !important; border-color: rgba(239, 68, 68, 0.42) !important; }
+.badge.blue { background: rgba(59, 130, 246, 0.20) !important; color: #93C5FD !important; border-color: rgba(59, 130, 246, 0.42) !important; }
+.badge.gray { background: rgba(148, 163, 184, 0.16) !important; color: #CBD5E1 !important; border-color: rgba(148, 163, 184, 0.30) !important; }
+
+/* Inputs, Selects & Textareas */
+.field-group input, .field-group select, .field-group textarea,
+#scSkuInput, #knottedSearchInput {
+  background: rgba(14, 16, 20, 0.58) !important;
+  color: #F5F7FA !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+.field-group input:focus, .field-group select:focus, .field-group textarea:focus,
+#scSkuInput:focus, #knottedSearchInput:focus {
+  background: rgba(18, 21, 28, 0.78) !important;
+  border-color: #D4AF37 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22) !important;
+}
+select option { background: #14171D; color: #F5F7FA; }
+.field-group label { color: #B4BDCB !important; }
+.voice-btn, .photo-pick-btn {
+  background: rgba(212, 175, 55, 0.12) !important;
+  color: #F3D578 !important;
+  border-color: rgba(212, 175, 55, 0.45) !important;
+}
+
+/* Modals, Bottom Sheets & Menus (Stronger Blur + Darker Tint for Crisp Readability) */
+.modal-backdrop {
+  background: rgba(8, 10, 14, 0.62) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+.modal-box {
+  background: linear-gradient(145deg, rgba(26, 30, 39, 0.84) 0%, rgba(14, 16, 20, 0.90) 100%) !important;
+  backdrop-filter: blur(40px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(220%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.32) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.20) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.34), 0 24px 64px rgba(0, 0, 0, 0.65) !important;
+  color: #F3F5F8 !important;
+}
+.crm-dropdown, .kl-hdr-menu-pop, .card-menu-pop {
+  background: rgba(18, 21, 28, 0.88) !important;
+  backdrop-filter: blur(36px) saturate(215%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(215%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 20px 50px rgba(0, 0, 0, 0.60) !important;
+  color: #F3F5F8 !important;
+}
+.crm-dd-item:hover, .kl-hdr-menu-item:hover, .card-menu-item:hover { background: rgba(212, 175, 55, 0.16) !important; }
+.kl-hdr-menu-item, .card-menu-item { color: #F3F5F8 !important; }
+.kl-hdr-menu-item.danger, .card-menu-item.danger { color: #FCA5A5 !important; }
+#toast {
+  background: rgba(20, 24, 32, 0.88) !important;
+  backdrop-filter: blur(28px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+  border: 1px solid rgba(212, 175, 55, 0.42) !important;
+  color: #F5F7FA !important;
+}
+
+/* Floating Deep Liquid Bottom Navigation Bar */
+#floatingDock, .floating-dock {
+  background: linear-gradient(180deg, rgba(32, 37, 48, 0.62) 0%, rgba(16, 19, 25, 0.78) 100%) !important;
+  backdrop-filter: blur(40px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(220%) !important;
+  border-radius: 999px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.36) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.48), inset 0 -1px 2px rgba(0, 0, 0, 0.40), 0 20px 44px rgba(0, 0, 0, 0.58) !important;
+}
+.floating-dock .nav-tab {
+  color: rgba(235, 240, 248, 0.78) !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.24s ease, color 0.2s ease !important;
+}
+.floating-dock .nav-tab.active {
+  background: rgba(212, 175, 55, 0.22) !important;
+  color: #F3D578 !important;
+  border: 1px solid rgba(229, 193, 88, 0.48) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 245, 200, 0.42), 0 4px 16px rgba(212, 175, 55, 0.22) !important;
+}
+.dock-fab-center {
+  background: linear-gradient(145deg, #E5C158 0%, #D4AF37 58%, #B28A28 100%) !important;
+  color: #0E1014 !important;
+  border: 1.5px solid rgba(255, 250, 225, 0.55) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.48), 0 4px 16px rgba(212, 175, 55, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.62) !important;
+}
+
+/* Finance, Accounting & Report Views (Cash Flow, MK/HK, CIB, VAT, Monthly Closing, Pending Payments) */
+.v44-table-wrap {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.20) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 14px 34px rgba(0, 0, 0, 0.42) !important;
+}
+.v44-table { color: #F3F5F8 !important; font-variant-numeric: tabular-nums !important; }
+.v44-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: rgba(14, 16, 20, 0.84) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  color: #E5C158 !important;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.38) !important;
+}
+.v44-table td {
+  color: #EDF0F5 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+.v44-table tr:nth-child(even) td { background: rgba(255, 255, 255, 0.025) !important; }
+.v44-table tr:hover td { background: rgba(212, 175, 55, 0.09) !important; }
+.v44-table tr.row-month-hdr td {
+  background: rgba(212, 175, 55, 0.12) !important;
+  color: #F3D578 !important;
+  border-top: 1px solid rgba(212, 175, 55, 0.28) !important;
+}
+.v44-table tr.row-total td {
+  background: rgba(212, 175, 55, 0.16) !important;
+  color: #FFF7DC !important;
+  border-top: 1.5px solid rgba(212, 175, 55, 0.55) !important;
+  border-bottom: 1.5px solid rgba(212, 175, 55, 0.55) !important;
+}
+.v44-table tr.row-grand td {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.24), rgba(20, 24, 32, 0.88)) !important;
+  color: #FFFFFF !important;
+  border-top: 1.5px solid #D4AF37 !important;
+}
+.cf-month-head {
+  background: rgba(14, 16, 20, 0.55) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+.cf-sub-band.in-band { background: rgba(16, 185, 129, 0.14) !important; color: #6EE7B7 !important; border-color: rgba(16, 185, 129, 0.28) !important; }
+.cf-sub-band.out-band { background: rgba(239, 68, 68, 0.14) !important; color: #FCA5A5 !important; border-color: rgba(239, 68, 68, 0.28) !important; }
+.cf-row-item { border-bottom-color: rgba(255, 255, 255, 0.07) !important; }
+.cf-row-amt.in { color: #34D399 !important; }
+.cf-row-amt.out { color: #F87171 !important; }
+.vat-dropzone {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(255, 255, 255, 0.04)) !important;
+  border-color: rgba(212, 175, 55, 0.48) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+}
+
+/* Stock Checker Multi-Select & Live Discount Calculator Bar */
+.sc-card-selected {
+  border-top: 1.5px solid rgba(229, 193, 88, 0.78) !important;
+  border-left: 1.5px solid rgba(229, 193, 88, 0.68) !important;
+  border-right: 1.5px solid rgba(229, 193, 88, 0.45) !important;
+  border-bottom: 1.5px solid rgba(229, 193, 88, 0.45) !important;
+  box-shadow: inset 0 1.5px 2px rgba(255, 244, 200, 0.42), 0 0 0 2px rgba(212, 175, 55, 0.26), 0 18px 42px rgba(0, 0, 0, 0.50) !important;
+}
+.sc-select-check {
+  width: 20px; height: 20px; accent-color: #D4AF37; cursor: pointer; flex-shrink: 0; margin: 0;
+}
+.sc-calc-bar {
+  position: sticky; top: 72px; z-index: 35;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.18) 0%, rgba(22, 26, 35, 0.86) 52%, rgba(14, 16, 20, 0.92) 100%) !important;
+  backdrop-filter: blur(36px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
+  border: 1px solid rgba(229, 193, 88, 0.46) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 244, 205, 0.36), 0 18px 44px rgba(0, 0, 0, 0.54) !important;
+}
+.sc-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+
+/* Mobile 60fps Glass Optimization (Preserves Deep Liquid Glass while staying locked at 60fps on Android) */
+@media (max-width: 768px) {
+  .card, .kpi-card, .empty, .quick-btn, .qt-item-box, .pdf-row, .kl-open-balance-card, .cf-month-card, .v44-table-wrap {
+    backdrop-filter: blur(18px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.06) 100%) !important;
+  }
+  .topbar, #floatingDock, .floating-dock, .modal-box, .sc-calc-bar {
+    backdrop-filter: blur(32px) saturate(210%) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  }
+  .sc-calc-bar { top: 8px; }
+}
+
+/* Print & Export Safety — Clean Ink-Friendly Light Backgrounds for @media print */
+@media print {
+  .kl-ambient-bg, .topbar, .floating-dock-wrap, .desktop-sidebar, .toolbar, .filter-chips, .btn-grid, .quick-bar, .kl-briefing-pill, #toast, .loading-bar {
+    display: none !important;
+  }
+  body, html, .main, #appShell {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .card, .kpi-card, .v44-table-wrap, .cf-month-card, .kl-fin-hero, .dark-hero {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #CCCCCC !important;
+  }
+  .card-title, .kpi-val, .v44-table td, .v44-table th, .meta-row, .card-sub {
+    color: #111111 !important;
+  }
+  .v44-table thead th, .v44-table tr.row-grand td {
+    background: #EFEFEF !important;
+    color: #111111 !important;
+  }
+}
+
 </style>
 </head>
 <body>
+
+<div class="kl-ambient-bg" aria-hidden="true"><div class="kl-orb kl-orb-1"></div><div class="kl-orb kl-orb-2"></div><div class="kl-orb kl-orb-3"></div></div>
 
 <div class="loading-bar" id="loadingBar"></div>
 <div id="toast"></div>
@@ -2499,7 +2988,7 @@ body.role-showroom #floatingDock {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.1</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.2</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -2607,7 +3096,7 @@ let STATE = {
   monthEnd: null,
   catalogPdfs: null,
   salesHistory2026: [],
-  stockChecker: { query: '', loading: false, items: [], error: '' },
+  stockChecker: { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 },
   activeTab: 'today',
   showCompleted: false,
   pipelineFilter: 'all',
@@ -3485,9 +3974,9 @@ function applyData(data, skipCacheSave) {
     });
   }
   invalidateCrmCache_();
-  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.1' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.2' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.1) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.2) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -3647,7 +4136,7 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     STATE.washing = []; STATE.outflows = []; STATE.salesHistory2026 = [];
     STATE.clientVisits = []; STATE.closing = []; STATE.accountability = [];
     STATE.monthEnd = null; STATE.catalogPdfs = null;
-    STATE.stockChecker = { query: '', loading: false, items: [], error: '' };
+    STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
     if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
@@ -4522,7 +5011,7 @@ function renderToday() {
   });
 
   const activeTrialRecords = sortChronoTodayFirst(
-    (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase())),
+    (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released', 'done', 'cancelled', 'canceled'].includes(String(r.Status || '').toLowerCase())),
     r => r.Date
   ).filter(r => {
     const dt = String(r.Date || '').slice(0, 10);
@@ -4961,7 +5450,7 @@ function renderSales() {
 
   const isTaskActive = t => t.Status !== 'Done';
   const isWashActive = w => String(w.Factory_Status || '').toLowerCase() !== 'delivered';
-  const isResActive = r => !['sold', 'released'].includes(String(r.Status || '').toLowerCase());
+  const isResActive = r => !['sold', 'released', 'done', 'cancelled', 'canceled'].includes(String(r.Status || '').toLowerCase());
 
   const filt = (arr, fn) => STATE.showCompleted ? arr : arr.filter(fn);
   const legacyTrials = filt(allLegacyTrials, isTaskActive);
@@ -5505,29 +5994,30 @@ function scCheckLiveStatus(item) {
   const norm = scNormSku(item.sku);
   if (!norm || norm.length < 4) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
 
-  // 1. Check active Reserved / Home Trials in Command Center using strict SKU token matching (never empty/branch false-positives)
-  const activeTrial = (STATE.trials || []).find(t => {
+  // 1. Check active Reserved Rugs in Command Center (Home Trials are appointments and do NOT reserve rugs)
+  const activeReserved = (STATE.trials || []).find(t => {
     const st = String(t.Status || '').trim().toLowerCase();
     if (st === 'released' || st === 'returned' || st === 'done' || st === 'cancelled' || st === 'canceled') return false;
+    const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+    if (st !== 'sold' && (isHomeTrial || st !== 'reserved')) return false;
     const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
     return tokens.some(tok => tok.norm === norm);
   });
-  if (activeTrial) {
-    const st = String(activeTrial.Status || '').toLowerCase();
+  if (activeReserved) {
+    const st = String(activeReserved.Status || '').toLowerCase();
     if (st === 'sold') {
       return {
         status: 'sold',
         label: 'SOLD',
         badge: 'red',
-        detail: `Sold to ${activeTrial.Client || 'Client'}${activeTrial.Date ? ' · ' + shortDate(activeTrial.Date) : ''}`
+        detail: `Sold to ${activeReserved.Client || 'Client'}${activeReserved.Date ? ' · ' + shortDate(activeReserved.Date) : ''}`
       };
     }
-    const isTrial = /client|trial/i.test(String(activeTrial.Category || ''));
     return {
       status: 'reserved',
-      label: isTrial ? 'In Home Trial' : 'Reserved',
+      label: 'Reserved',
       badge: 'amber',
-      detail: `${activeTrial.Client || 'Client'}${activeTrial.Date ? ' · Since ' + shortDate(activeTrial.Date) : ''}`
+      detail: `${activeReserved.Client || 'Client'}${activeReserved.Date ? ' · Since ' + shortDate(activeReserved.Date) : ''}`
     };
   }
 
@@ -5596,7 +6086,104 @@ function scClearResults() {
   STATE.stockChecker.items = [];
   STATE.stockChecker.query = '';
   STATE.stockChecker.error = '';
+  STATE.stockChecker.selectedSkus = [];
+  STATE.stockChecker.discountPct = 0;
   render();
+}
+
+function scToggleSelectSku(normSku) {
+  const sc = STATE.stockChecker;
+  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
+  const idx = sc.selectedSkus.indexOf(normSku);
+  if (idx >= 0) sc.selectedSkus.splice(idx, 1);
+  else sc.selectedSkus.push(normSku);
+  render();
+}
+
+function scToggleSelectAll() {
+  const sc = STATE.stockChecker;
+  const items = sc.items || [];
+  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
+  const allNorms = items.map(it => scNormSku(it.sku)).filter(Boolean);
+  const allSelected = allNorms.length > 0 && allNorms.every(n => sc.selectedSkus.includes(n));
+  sc.selectedSkus = allSelected ? [] : allNorms;
+  render();
+}
+
+function scGetSelectedItems_() {
+  const sc = STATE.stockChecker || {};
+  const sel = Array.isArray(sc.selectedSkus) ? sc.selectedSkus : [];
+  return (sc.items || []).filter(it => sel.includes(scNormSku(it.sku)));
+}
+
+function scOnDiscountInput(val) {
+  const sc = STATE.stockChecker;
+  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
+  let pct = Number(val);
+  if (!isFinite(pct) || pct < 0) pct = 0;
+  let capped = false;
+  if (pct > maxDisc) {
+    pct = maxDisc;
+    capped = true;
+    const inp = document.getElementById('scCalcDiscInput');
+    if (inp) inp.value = String(pct);
+  }
+  sc.discountPct = pct;
+  const selItems = scGetSelectedItems_();
+  const totalVatIncl = +selItems.reduce((s, it) => s + Number(it.catalogVatInclPrice || 0), 0).toFixed(2);
+  const discAmt = +(totalVatIncl * (pct / 100)).toFixed(2);
+  const finalAmt = Math.max(0, +(totalVatIncl - discAmt).toFixed(2));
+  const discEl = document.getElementById('scCalcDiscAmt');
+  const finEl = document.getElementById('scCalcFinalPrice');
+  const warnEl = document.getElementById('scCalcCapWarn');
+  if (discEl) discEl.textContent = (pct > 0 ? '-' : '') + fmtMoney(discAmt) + ' EGP';
+  if (finEl) finEl.textContent = fmtMoney(finalAmt) + ' EGP';
+  if (warnEl) warnEl.style.display = (capped && STATE.role === 'showroom') ? 'block' : 'none';
+}
+
+function scConvertSelectedToQuote() {
+  const selItems = scGetSelectedItems_();
+  if (!selItems.length) return toast('Select at least 1 rug first');
+  if (selItems.length > 7) {
+    toast('Stock Quotation supports max 7 SKUs per file — loading first 7 selected rugs');
+  }
+  const chosen = selItems.slice(0, 7);
+  const qs = STATE.quoteStock;
+  const rate = qs.currency === 'EGP' ? 1 : Math.max(0.01, Number(qs.exchangeRate || 1));
+  const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
+  const vatMult = 1 + (vatPct / 100);
+  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
+  const discPct = Math.max(0, Math.min(maxDisc, Number(STATE.stockChecker.discountPct || 0)));
+
+  qs.items = chosen.map(item => {
+    const preVatEgp = Number(item.unitPrice || 0);
+    const vatInclEgp = Number(item.catalogVatInclPrice || 0) || (preVatEgp > 0 ? +(preVatEgp * vatMult).toFixed(2) : 0);
+    const chosenEgp = qs.vatInclusive ? vatInclEgp : preVatEgp;
+    const priceInCur = chosenEgp > 0 ? (qs.currency === 'EGP' ? chosenEgp : +(chosenEgp / rate).toFixed(2)) : '';
+    return {
+      sku: item.sku || '',
+      qty: 1,
+      unitPrice: priceInCur,
+      unitPriceEgp: chosenEgp || '',
+      unitPricePreVatEgp: preVatEgp || '',
+      unitPriceVatInclEgp: vatInclEgp || '',
+      description: item.description || '',
+      photoUrl: item.photoUrl || '',
+      photoThumbUrl: item.photoThumbUrl || '',
+      photoFileId: item.photoFileId || '',
+      photoFileName: item.photoFileName || '',
+      photoDriveUrl: item.photoDriveUrl || '',
+      catalogSource: item.catalogSource || '',
+      soldWarning: !!item.soldWarning
+    };
+  });
+  qs.discountPct = discPct;
+  qs.result = null;
+  qs.statusMsg = `Pre-filled ${chosen.length} selected rug(s)${discPct > 0 ? ' with ' + discPct + '% discount' : ''} from Stock Checker.`;
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  STATE.subTab.quotes = 'stock';
+  switchTab('quotes');
+  toast(`Loaded ${chosen.length} rug(s) into Stock Quotation${discPct > 0 ? ' (' + discPct + '% discount)' : ''}`);
 }
 
 function scAddToQuote(idx) {
@@ -5751,16 +6338,60 @@ function scWhatsAppMsg(item) {
 }
 
 function renderStockChecker() {
-  const sc = STATE.stockChecker || { query: '', loading: false, items: [], error: '' };
+  const sc = STATE.stockChecker || { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
+  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
+  const selSet = new Set(sc.selectedSkus);
+  const allNorms = (sc.items || []).map(it => scNormSku(it.sku)).filter(Boolean);
+  const allSelected = allNorms.length > 0 && allNorms.every(n => selSet.has(n));
+  const selItems = scGetSelectedItems_();
+  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
+  const curDisc = Math.max(0, Math.min(maxDisc, Number(sc.discountPct || 0)));
+  const totalVatIncl = +selItems.reduce((s, it) => s + Number(it.catalogVatInclPrice || 0), 0).toFixed(2);
+  const discAmt = +(totalVatIncl * (curDisc / 100)).toFixed(2);
+  const finalAmt = Math.max(0, +(totalVatIncl - discAmt).toFixed(2));
+
+  const calcBarHtml = selItems.length ? `
+    <div class="sc-calc-bar">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge gold">${selItems.length} Rug${selItems.length > 1 ? 's' : ''} Selected</span>
+          <span style="font-size:11.5px;color:var(--muted);">Live Price &amp; Discount Calculator</span>
+        </div>
+        <button type="button" class="btn-sm" style="padding:4px 10px !important;font-size:11px;" onclick="STATE.stockChecker.selectedSkus=[];render()">Clear Selection</button>
+      </div>
+      <div class="sc-calc-grid">
+        <div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Total Price (Inc. VAT)</div>
+          <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);margin-top:2px;">${fmtMoney(totalVatIncl)} EGP</div>
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label style="font-size:10.5px;">Discount % ${STATE.role === 'showroom' ? '(Max 15%)' : ''}</label>
+          <input id="scCalcDiscInput" type="number" min="0" max="${maxDisc}" step="0.5" value="${esc(curDisc)}" oninput="scOnDiscountInput(this.value)" style="padding:7px 10px !important;font-size:13.5px !important;" />
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Discount Amount</div>
+          <div id="scCalcDiscAmt" class="money-blur" style="font-size:14px;font-weight:700;color:var(--amber);margin-top:2px;">${curDisc > 0 ? '-' : ''}${fmtMoney(discAmt)} EGP</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;">Final After Discount (Inc. VAT)</div>
+          <div id="scCalcFinalPrice" class="money-blur" style="font-size:17px;font-weight:800;color:var(--gold);margin-top:2px;">${fmtMoney(finalAmt)} EGP</div>
+        </div>
+      </div>
+      <div id="scCalcCapWarn" style="display:none;font-size:11px;color:var(--amber);margin-top:6px;">Showroom role discount is capped at 15%.</div>
+      <button type="button" class="btn-primary btn-gold" style="margin-top:12px;" onclick="scConvertSelectedToQuote()">→ Convert to Quotation (${selItems.length} Rug${selItems.length > 1 ? 's' : ''})</button>
+    </div>` : '';
+
   const cards = (sc.items || []).map((item, idx) => {
     const st = scCheckLiveStatus(item);
+    const normSku = scNormSku(item.sku);
+    const isSel = selSet.has(normSku);
     const borderCls = st.status === 'available' ? 'border-green' : (st.status === 'reserved' ? 'border-amber' : (st.status === 'sold' ? 'border-red' : ''));
     const vatPrice = Number(item.catalogVatInclPrice || 0);
     const preVat = Number(item.unitPrice || 0);
     const thumb = item.photoUrl || item.photoThumbUrl || '';
     const waText = encodeURIComponent(scWhatsAppMsg(item));
     return `
-      <div class="card ${borderCls}">
+      <div class="card ${borderCls} ${isSel ? 'sc-card-selected' : ''}">
         <div style="display:flex;gap:12px;align-items:flex-start;">
           <div onclick="scOpenPhoto(${idx})" style="width:84px;height:104px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;">
             ${thumb
@@ -5769,7 +6400,10 @@ function renderStockChecker() {
           </div>
           <div style="flex:1;min-width:0;">
             <div class="card-top" style="margin-bottom:4px;">
-              <div class="card-title" style="font-size:15px;">${esc(item.sku)}</div>
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-width:0;">
+                <input type="checkbox" class="sc-select-check" ${isSel ? 'checked' : ''} onchange="scToggleSelectSku('${escJsAttr(normSku)}')" aria-label="Select ${esc(item.sku)}" />
+                <span class="card-title" style="font-size:15px;">${esc(item.sku)}</span>
+              </label>
               <span class="badge ${st.badge}">${esc(st.label)}</span>
             </div>
             <div class="card-sub" style="margin-bottom:6px;line-height:1.45;">${esc(item.description || 'No description found in Product Variant Master')}</div>
@@ -5777,17 +6411,17 @@ function renderStockChecker() {
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;background:var(--surface-soft);padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
               <div>
                 <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Client Price (Inc. VAT)</div>
-                <div style="font-size:16px;font-weight:800;color:var(--ink);">${vatPrice > 0 ? fmtMoney(vatPrice) + ' EGP' : '—'}</div>
+                <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);">${vatPrice > 0 ? fmtMoney(vatPrice) + ' EGP' : '—'}</div>
               </div>
               ${preVat > 0 ? `<div style="margin-left:auto;text-align:right;">
                 <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Before VAT</div>
-                <div style="font-size:12.5px;font-weight:700;color:var(--muted);">${fmtMoney(preVat)} EGP</div>
+                <div class="money-blur" style="font-size:12.5px;font-weight:700;color:var(--muted);">${fmtMoney(preVat)} EGP</div>
               </div>` : ''}
             </div>
           </div>
         </div>
         <div class="btn-grid" style="margin-top:10px;">
-          <button class="act-btn primary" onclick="openShowroomPoster(${idx})" style="grid-column:span 2;background:linear-gradient(135deg,#1c1917,#292524);color:#f5d08a;border-color:rgba(212,175,55,0.5);">🖼️ Showroom Poster (Client Card)</button>
+          <button class="act-btn primary" onclick="openShowroomPoster(${idx})" style="grid-column:span 2;">🖼️ Showroom Poster (Client Card)</button>
           <button class="act-btn" data-dd-action="trial" data-dd-sku="${esc(item.sku)}" data-dd-desc="${esc(item.description || '')}" onclick="handleCrmDropdownClick(this)">Reserve / Trial</button>
           <button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button>
           <button class="act-btn" onclick="scAddToClientPdf(${idx})">+ Client PDF</button>
@@ -5818,7 +6452,7 @@ function renderStockChecker() {
       ${sc.error ? `<div style="color:var(--red);font-size:12.5px;margin-top:8px;">${esc(sc.error)}</div>` : ''}
     </div>
     ${sc.items.length
-      ? `<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div></div><div class="card-grid two-col">${cards}</div>`
+      ? `${calcBarHtml}<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div><button type="button" class="btn-sm" onclick="scToggleSelectAll()">${allSelected ? 'Clear Selection' : 'Select All'}</button></div><div class="card-grid two-col">${cards}</div>`
       : `<div class="empty">Type any rug SKU above to see its live stock status, photo, size, and VAT-inclusive price in seconds.</div>`}
   `;
 }
@@ -5852,14 +6486,27 @@ function renderTaskCard(t) {
 }
 
 function renderTrialCard(t) {
-  const st = String(t.Status || 'Reserved');
-  const isDone = st === 'Sold' || st === 'Released';
-  const cls = st === 'Sold' ? 'green' : (st === 'Released' ? 'gray' : 'amber');
   const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+  const st = String(t.Status || (isHomeTrial ? 'Scheduled' : 'Reserved'));
+  const stLow = st.toLowerCase();
+  const isDone = isHomeTrial
+    ? (stLow === 'done' || stLow === 'cancelled' || stLow === 'canceled' || stLow === 'sold' || stLow === 'released')
+    : (stLow === 'sold' || stLow === 'released');
+
+  let cls = 'amber';
+  if (isHomeTrial) {
+    if (stLow === 'done') cls = 'green';
+    else if (stLow === 'rescheduled') cls = 'amber';
+    else if (stLow === 'cancelled' || stLow === 'canceled') cls = 'gray';
+    else cls = 'blue';
+  } else {
+    cls = stLow === 'sold' ? 'green' : (stLow === 'released' ? 'gray' : 'amber');
+  }
+
   let daysOut = null;
   if (t.Date && STATE.today) {
     const d = daysBetween(String(t.Date).slice(0, 10), STATE.today);
-    if (d !== null && !isNaN(d)) daysOut = Math.max(0, d);
+    if (d !== null && !isNaN(d)) daysOut = d;
   } else if (t.Days_Active) {
     const n = Number(t.Days_Active);
     if (!isNaN(n) && n >= 0) daysOut = Math.round(n);
@@ -5867,21 +6514,38 @@ function renderTrialCard(t) {
   let radarBadge = '';
   if (!isDone && daysOut !== null) {
     if (isHomeTrial) {
-      if (daysOut >= 7) radarBadge = `<span class="badge red">⚠️ ${daysOut}d Out · Return Due</span>`;
-      else if (daysOut >= 2) radarBadge = `<span class="badge amber">⏰ ${daysOut}d Out · Follow Up</span>`;
-      else if (daysOut === 1) radarBadge = `<span class="badge blue">1d Out</span>`;
-      else radarBadge = `<span class="badge blue">Out Today</span>`;
+      if (daysOut > 0) radarBadge = `<span class="badge red">⚠️ ${daysOut}d Overdue</span>`;
+      else if (daysOut === 0) radarBadge = `<span class="badge gold">Today</span>`;
+      else if (daysOut === -1) radarBadge = `<span class="badge amber">Tomorrow</span>`;
+      else radarBadge = `<span class="badge blue">In ${Math.abs(daysOut)}d</span>`;
     } else {
-      if (daysOut >= 14) radarBadge = `<span class="badge red">⚠️ ${daysOut}d Held</span>`;
-      else if (daysOut >= 7) radarBadge = `<span class="badge amber">⏰ ${daysOut}d Held</span>`;
-      else if (daysOut >= 1) radarBadge = `<span class="badge blue">${daysOut}d Held</span>`;
+      const held = Math.max(0, daysOut);
+      if (held >= 14) radarBadge = `<span class="badge red">⚠️ ${held}d Held</span>`;
+      else if (held >= 7) radarBadge = `<span class="badge amber">⏰ ${held}d Held</span>`;
+      else if (held >= 1) radarBadge = `<span class="badge blue">${held}d Held</span>`;
       else radarBadge = `<span class="badge blue">Reserved Today</span>`;
     }
   }
-  const borderCls = st === 'Sold' ? 'border-green' : (!isDone && isHomeTrial && daysOut !== null && daysOut >= 2 ? 'border-amber' : 'border-gold');
+  const borderCls = (stLow === 'sold' || stLow === 'done')
+    ? 'border-green'
+    : (isHomeTrial && !isDone && stLow === 'rescheduled'
+        ? 'border-amber'
+        : (!isDone && isHomeTrial && daysOut !== null && daysOut > 0 ? 'border-red' : 'border-gold'));
   const waFollowText = isHomeTrial
-    ? `Hello ${t.Client || ''}, hope you are enjoying the KAHHAL LOOMS home trial (${t.SKU_or_Branch || 'rug selection'})! Please let us know your feedback or if we can assist with confirmation or pickup.`
+    ? `Hello ${t.Client || ''}, following up from KAHHAL LOOMS regarding your Home Trial appointment (${t.SKU_or_Branch || 'rug selection'}) scheduled for ${shortDate(t.Date) || 'soon'}. Please let us know if the time works or if you would like to reschedule.`
     : `Hello ${t.Client || ''}, following up from KAHHAL LOOMS regarding your reserved rug (${t.SKU_or_Branch || 'selection'}). Kindly let us know how you would like to proceed.`;
+
+  const primaryActions = isHomeTrial
+    ? `
+      <div class="btn-grid">
+        <button class="act-btn ${stLow === 'done' ? '' : 'green'}" onclick="setTrialStatus(${t._row}, '${stLow === 'done' ? 'Scheduled' : 'Done'}')">${stLow === 'done' ? '↺ Reopen' : '✓ Mark Done'}</button>
+        <button class="act-btn primary" onclick="openRescheduleTrialModal(${t._row})">📅 Reschedule</button>
+      </div>`
+    : `
+      <div class="btn-grid">
+        <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')">✓ Mark Sold</button>
+        <button class="act-btn" onclick="setTrialStatus(${t._row}, '${stLow === 'released' ? 'Reserved' : 'Released'}')">${stLow === 'released' ? 'Reserve' : 'Release'}</button>
+      </div>`;
 
   return `
     <div class="card ${borderCls}">
@@ -5895,25 +6559,88 @@ function renderTrialCard(t) {
             { act: 'trialToQuote', row: t._row, label: '→ Convert to Stock Quote' },
             { act: 'editTrial', row: t._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: t.Client || '', label: '👤 Client 360' },
-            { act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || 'Reserved Rug', label: '🗑️ Archive', danger: true }
+            { act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || (isHomeTrial ? 'Home Trial' : 'Reserved Rug'), label: '🗑️ Archive', danger: true }
           ])}
         </div>
       </div>
       <div class="meta-row">
-        <span>Date: <strong>${shortDate(t.Date) || '—'}</strong></span>
-        ${daysOut !== null ? `<span>Duration: <strong>${daysOut}d</strong></span>` : (t.Days_Active ? `<span>Active: <strong>${esc(t.Days_Active)}d</strong></span>` : '')}
+        <span>${isHomeTrial ? 'Appointment' : 'Date'}: <strong>${shortDate(t.Date) || '—'}</strong></span>
+        ${!isHomeTrial && daysOut !== null ? `<span>Duration: <strong>${Math.max(0, daysOut)}d</strong></span>` : (!isHomeTrial && t.Days_Active ? `<span>Active: <strong>${esc(t.Days_Active)}d</strong></span>` : '')}
       </div>
       ${t.Details ? `<div class="card-sub">${esc(t.Details)}</div>` : ''}
-      <div class="btn-grid">
-        <button class="act-btn green" onclick="setTrialStatus(${t._row}, 'Sold')">✓ Mark Sold</button>
-        <button class="act-btn" onclick="setTrialStatus(${t._row}, '${st==='Released'?'Reserved':'Released'}')">${st==='Released'?'Reserve':'Release'}</button>
-      </div>
+      ${primaryActions}
       <div class="btn-grid" style="margin-top:6px;">
-        <button class="act-btn primary" onclick="openTrialDeliveryPassModal(${t._row})">📄 Trial Pass</button>
+        <button class="act-btn" onclick="openTrialDeliveryPassModal(${t._row})">📄 Trial Pass</button>
         <button class="act-btn" onclick="convertTrialToStockQuote(${t._row})">→ Quote</button>
         ${!isDone ? `<a class="act-btn wa" style="grid-column:span 2;" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waFollowText)}">${WA_SVG} Follow Up on WhatsApp</a>` : ''}
       </div>
     </div>`;
+}
+
+function openRescheduleTrialModal(row) {
+  const t = STATE.trials.find(x => x._row === row);
+  if (!t) return toast('Home Trial record not found');
+  const curDate = String(t.Date || STATE.today || '').slice(0, 10);
+  openModal('📅 Reschedule Home Trial', `
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+      <strong>${esc(t.Client || 'Client')}</strong>${t.SKU_or_Branch ? ' · ' + esc(t.SKU_or_Branch) : ''}
+    </div>
+    <div class="form-grid">
+      <div class="field-group full">
+        <label>New Appointment Date *</label>
+        <input id="rs_date" type="date" value="${esc(curDate)}" />
+      </div>
+      <div class="field-group full">
+        <label>Reschedule Note (Optional)</label>
+        <input id="rs_note" type="text" placeholder="e.g. Client requested next Tuesday 2 PM" />
+      </div>
+    </div>
+    <button class="btn-primary btn-gold" onclick="submitRescheduleTrial(${row})">Save Rescheduled Date</button>
+  `);
+}
+
+function submitRescheduleTrial(row) {
+  const existing = STATE.trials.find(x => x._row === row);
+  if (!existing) return toast('Home Trial record not found');
+  const newDate = (document.getElementById('rs_date') || {}).value || '';
+  if (!newDate) return toast('Please choose a new appointment date');
+  const note = String((document.getElementById('rs_note') || {}).value || '').trim();
+  const prev = JSON.parse(JSON.stringify(existing));
+  const mergedDetails = note
+    ? [String(existing.Details || '').trim(), `Rescheduled (${shortDate(newDate)}): ${note}`].filter(Boolean).join(' · ')
+    : String(existing.Details || '').trim();
+  const data = {
+    Record_ID: existing.Record_ID || '',
+    Days_Active: Number(existing.Days_Active || 0),
+    Category: existing.Category || 'Home Trial (With Client)',
+    Status: 'Rescheduled',
+    Client: existing.Client || '',
+    SKU_or_Branch: existing.SKU_or_Branch || '',
+    Date: newDate,
+    Details: mergedDetails
+  };
+  pushUndo('Reschedule: ' + (prev.Client || 'Home Trial'), async () => {
+    const cur = STATE.trials.find(x => (prev.Record_ID && x.Record_ID === prev.Record_ID) || x._row === prev._row);
+    const targetRow = cur ? cur._row : prev._row;
+    const restoreData = {
+      Record_ID: prev.Record_ID || '',
+      Days_Active: Number(prev.Days_Active || 0),
+      Category: prev.Category || 'Home Trial (With Client)',
+      Status: prev.Status || 'Scheduled',
+      Client: prev.Client || '',
+      SKU_or_Branch: prev.SKU_or_Branch || '',
+      Date: prev.Date || '',
+      Details: prev.Details || ''
+    };
+    if (cur) Object.assign(cur, restoreData);
+    render();
+    saveDashCache();
+    await apiPost({ action: 'saveTrial', row: targetRow, id: prev.Record_ID || '', data: restoreData });
+  });
+  closeModal();
+  apiPostFast({ action: 'saveTrial', row, id: existing.Record_ID || '', data }, 'trials', () => {
+    Object.assign(existing, data);
+  }, 'Rescheduled to ' + shortDate(newDate));
 }
 
 function renderWashingCard(w) {
@@ -6130,8 +6857,7 @@ function _ensurePrivacyObserver() {
   if (_privacyObserver || typeof MutationObserver === 'undefined') return;
   const targets = [
     document.getElementById('mainContent'),
-    document.getElementById('modalBody'),
-    document.getElementById('searchOverlay')
+    document.getElementById('modalBody')
   ].filter(Boolean);
   if (!targets.length) return;
   _privacyObserver = new MutationObserver(() => {
@@ -6191,8 +6917,7 @@ function _isMoneyText(t, tagName) {
 function tagMoneyNodes() {
   const roots = [
     document.getElementById('mainContent'),
-    document.getElementById('modalBody'),
-    document.getElementById('searchOverlay')
+    document.getElementById('modalBody')
   ].filter(Boolean);
   const inlineTags = new Set(['SPAN', 'SMALL', 'B', 'STRONG', 'EM', 'SUB', 'SUP']);
   roots.forEach(root => {
@@ -6284,7 +7009,7 @@ function openKpiDetail(type) {
     openModal('Cleaning & Maintenance (' + items.length + ')', `<div class="card-grid">${body}</div>`);
   } else if (type === 'trials') {
     const activeTrialRecords = sortChronoTodayFirst(
-      (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase())),
+      (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released', 'done', 'cancelled', 'canceled'].includes(String(r.Status || '').toLowerCase())),
       r => r.Date
     ).filter(r => {
       const dt = String(r.Date || '').slice(0, 10);
@@ -7150,23 +7875,43 @@ async function deleteMasterOutflow(row, monthTab, label) {
   }
 }
 
+function syncTrialModalByCategory_(preferredStatus, preserveLegacyOpen) {
+  const catEl = document.getElementById('tr_cat');
+  const stEl = document.getElementById('tr_st');
+  const dtLbl = document.getElementById('tr_date_lbl');
+  if (!catEl || !stEl) return;
+  const isHomeTrial = /trial|client/i.test(String(catEl.value || ''));
+  const curVal = preferredStatus !== undefined ? String(preferredStatus || '') : String(stEl.value || '');
+  let opts = isHomeTrial ? ['Scheduled', 'Rescheduled', 'Done', 'Cancelled'] : ['Reserved', 'Sold', 'Released'];
+  if (isHomeTrial && preserveLegacyOpen && curVal === 'Open' && !opts.includes('Open')) {
+    opts = ['Open', ...opts];
+  }
+  const selected = opts.includes(curVal) ? curVal : opts[0];
+  stEl.innerHTML = opts.map(s => `<option value="${esc(s)}" ${s === selected ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  if (dtLbl) dtLbl.textContent = isHomeTrial ? 'Appointment Date' : 'Date';
+}
+
 function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
+  const initCat = defaultCat || 'Home Trial (With Client)';
+  const isInitHome = /trial|client/i.test(String(initCat));
   const t = row
     ? STATE.trials.find(x => x._row === row)
-    : { Date: STATE.today, Category: defaultCat || 'Home Trial (With Client)', Status: (defaultCat === 'Reserved Rug' ? 'Reserved' : 'Open'), SKU_or_Branch: prefillSku || '', Details: prefillDet || '' };
+    : { Date: STATE.today, Category: initCat, Status: (isInitHome ? 'Scheduled' : 'Reserved'), SKU_or_Branch: prefillSku || '', Details: prefillDet || '' };
   const baseCats = ['Home Trial (With Client)', 'Reserved Rug', 'Scheduled Trial', 'With Client'];
   const cats = baseCats.includes(t.Category) ? baseCats : [t.Category, ...baseCats];
+  const preserveLegacy = !!row && String(t.Status || '') === 'Open';
   openModal(row ? 'Edit Trial / Reserved Rug' : 'New Home Trial / Reserve Rug', `
     <div class="form-grid">
-      <div class="field-group"><label>Type</label><select id="tr_cat">${cats.map(c=>`<option ${t.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-      <div class="field-group"><label>Status</label><select id="tr_st">${['Reserved','Open','Sold','Released'].map(s=>`<option ${t.Status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Type</label><select id="tr_cat" onchange="syncTrialModalByCategory_(undefined, ${preserveLegacy})">${cats.map(c=>`<option ${t.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Status</label><select id="tr_st"></select></div>
       <div class="field-group full"><label>Client Name</label><input id="tr_client" value="${esc(t.Client||'')}" /></div>
       <div class="field-group"><label>SKU / Branch</label><input id="tr_sku" value="${esc(t.SKU_or_Branch||'')}" /></div>
-      <div class="field-group"><label>Date</label><input id="tr_date" type="date" value="${esc(t.Date||STATE.today)}" /></div>
+      <div class="field-group"><label id="tr_date_lbl">${/trial|client/i.test(String(t.Category||'')) ? 'Appointment Date' : 'Date'}</label><input id="tr_date" type="date" value="${esc(t.Date||STATE.today)}" /></div>
       <div class="field-group full"><label>Details</label><input id="tr_det" value="${esc(t.Details||'')}" /></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitTrial(${row||'null'})">Save</button>
   `);
+  syncTrialModalByCategory_(t.Status || '', preserveLegacy);
 }
 function submitTrial(row) {
   const existing = row ? STATE.trials.find(x => x._row === row) : null;
@@ -8101,7 +8846,7 @@ function updateDockBadges() {
 
   // Sales & Showroom combined badge: overdue reservations/trials + overdue Sameh items
   const overdueTrials = (STATE.trials || []).filter(r => {
-    if (['sold', 'released'].includes(String(r.Status || '').toLowerCase())) return false;
+    if (['sold', 'released', 'done', 'cancelled', 'canceled'].includes(String(r.Status || '').toLowerCase())) return false;
     const d = r.Date ? daysBetween(String(r.Date).slice(0,10), today) : Number(r.Days_Active || 0);
     return d !== null && d >= 7;
   }).length;
@@ -9872,6 +10617,11 @@ function _xmlEsc(s) {
   if (/^[\s\t\r\n]*[=+\-@]/.test(str)) str = "'" + str;
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+function _xmlEscFormula(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 function _colLetter(idx) {
   let s = '', n = idx + 1;
   while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
@@ -10037,7 +10787,7 @@ function buildA4PrintXlsxBlob(sheets) {
         else sId = isNum ? 4 : 0;
         if (isFormula) {
           const cachedV = (typeof val.v === 'number' && !isNaN(val.v)) ? `<v>${val.v}</v>` : '';
-          return `<c r="${ref}" s="${sId}"><f>${_xmlEsc(val.f)}</f>${cachedV}</c>`;
+          return `<c r="${ref}" s="${sId}"><f>${_xmlEscFormula(val.f)}</f>${cachedV}</c>`;
         }
         if (isNum) return `<c r="${ref}" s="${sId}"><v>${val}</v></c>`;
         return `<c r="${ref}" t="inlineStr" s="${sId}"><is><t>${_xmlEsc(val)}</t></is></c>`;
@@ -10586,7 +11336,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (v4.9.1)</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (v4.9.2)</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -12503,7 +13253,7 @@ function exportVatQuarterExcel() {
   toast(`VAT ${qKey} A4 Excel exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.1 · kl-command-center-v4.9.1) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.2 · kl-command-center-v4.9.2) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -12513,7 +13263,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (!_hadSwController || _swReloading) return;
     _swReloading = true;
     try { if (typeof saveFormDraftsNow_ === 'function') saveFormDraftsNow_(); } catch (e) {}
-    try { toast('App updated to v4.9.1 — refreshing...'); } catch (e) {}
+    try { toast('App updated to v4.9.2 — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
@@ -13587,7 +14337,7 @@ function buildLocalMorningBriefing_() {
     const d = daysBetween(today, exp);
     return d !== null && d <= 7;
   });
-  const activeTrials = (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released'].includes(String(r.Status || '').toLowerCase()));
+  const activeTrials = (STATE.trials || []).filter(r => /trial|client/i.test(String(r.Category || '')) && !['sold', 'released', 'done', 'cancelled', 'canceled'].includes(String(r.Status || '').toLowerCase()));
   const followUpTrials = activeTrials.filter(r => {
     if (!r.Date) return false;
     const d = daysBetween(String(r.Date).slice(0, 10), today);
