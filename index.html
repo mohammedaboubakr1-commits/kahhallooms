@@ -3219,6 +3219,476 @@ body.theme-light .sc-card-selected {
   }
 }
 
+
+
+/* ============================================================================
+ * KAHHAL LOOMS — MERGED HYBRID (STITCH LUXURY + iOS 26 LIQUID GLASS)
+ * Zero-CDN Pure CSS Override Layer (Preserves all existing IDs & JS logic)
+ * ============================================================================ */
+:root {
+  --kl-canvas: #F6F4EF;
+  --kl-obsidian: #1B1C1F;
+  --kl-obsidian-surface: #27292E;
+  --kl-muted-on-dark: #B4B7BF;
+  --kl-champagne: #C5A059;
+  --kl-bronze-gold: #775A19;
+  --kl-hairline: #E5E0D5;
+  --kl-crimson: #C83E3B;
+  --kl-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --kl-spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Main scroll container — ensure bottom cards never clip under floating dock */
+.main {
+  padding-bottom: calc(128px + var(--safe-bottom)) !important;
+}
+
+/* Dark Obsidian Header + High-Contrast Search Bar (Light & Dark Modes) */
+.topbar,
+body.theme-light .topbar {
+  background: var(--kl-obsidian) !important;
+  color: #FFFFFF !important;
+  border-bottom: 1px solid rgba(197, 160, 89, 0.22) !important;
+  box-shadow: 0 6px 22px rgba(27, 28, 31, 0.20) !important;
+}
+.topbar .brand-ver,
+body.theme-light .topbar .brand-ver {
+  color: var(--kl-champagne) !important;
+}
+.topbar .icon-btn,
+body.theme-light .topbar .icon-btn {
+  background: var(--kl-obsidian-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #F6F4EF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transition: transform 0.28s var(--kl-spring-bounce), border-color 0.18s ease, color 0.18s ease !important;
+}
+.topbar .icon-btn:hover,
+body.theme-light .topbar .icon-btn:hover {
+  border-color: rgba(197, 160, 89, 0.62) !important;
+  color: var(--kl-champagne) !important;
+}
+.topbar .icon-btn:active,
+body.theme-light .topbar .icon-btn:active {
+  transform: scale(0.88) !important;
+}
+
+/* High-Contrast Search Bar inside Obsidian Header */
+.crm-search-input,
+body.theme-light .crm-search-input {
+  background: var(--kl-obsidian-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #FFFFFF !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  transition: border-color 0.2s ease, box-shadow 0.24s var(--kl-spring-smooth), transform 0.24s var(--kl-spring-bounce) !important;
+}
+.crm-search-input::placeholder,
+body.theme-light .crm-search-input::placeholder {
+  color: var(--kl-muted-on-dark) !important;
+}
+.crm-search-input:focus,
+body.theme-light .crm-search-input:focus {
+  background: #2D3036 !important;
+  border-color: var(--kl-champagne) !important;
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.28) !important;
+}
+.crm-search-icon,
+body.theme-light .crm-search-icon {
+  color: var(--kl-muted-on-dark) !important;
+  transition: color 0.18s ease !important;
+}
+.crm-search-wrap:focus-within .crm-search-icon,
+body.theme-light .crm-search-wrap:focus-within .crm-search-icon {
+  color: var(--kl-champagne) !important;
+}
+.kl-search-ver,
+body.theme-light .kl-search-ver {
+  background: rgba(197, 160, 89, 0.16) !important;
+  border-color: rgba(197, 160, 89, 0.36) !important;
+  color: var(--kl-champagne) !important;
+}
+
+/* Light Mode Canvas & Stitch Palette Tokens */
+body.theme-light {
+  --bg: var(--kl-canvas) !important;
+  --ink: var(--kl-obsidian) !important;
+  --border: var(--kl-hairline) !important;
+  --gold: var(--kl-champagne) !important;
+  --gold-dark: var(--kl-bronze-gold) !important;
+  --red: var(--kl-crimson) !important;
+  background: var(--kl-canvas) !important;
+}
+body.theme-light .kl-ambient-bg {
+  background: var(--kl-canvas) !important;
+}
+body.theme-light .kl-orb-1 {
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.30) 0%, rgba(197, 160, 89, 0) 70%) !important;
+}
+body.theme-light .kl-orb-2 {
+  background: radial-gradient(circle, rgba(197, 160, 89, 0.18) 0%, rgba(197, 160, 89, 0) 72%) !important;
+}
+body.theme-light .kl-orb-3 {
+  background: radial-gradient(circle, rgba(27, 28, 31, 0.09) 0%, rgba(27, 28, 31, 0) 72%) !important;
+}
+
+/* Hero OPEN BALANCE Card — Champagne Top Border, Warm Shadow, Tabular Nums, Liquid Glass */
+.kl-open-balance-card {
+  position: relative !important;
+  overflow: hidden !important;
+  border-top: 2px solid rgba(197, 160, 89, 0.7) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22),
+    0 8px 28px -6px rgba(197, 160, 89, 0.2) !important;
+  transition: transform 0.36s var(--kl-spring-bounce), box-shadow 0.26s var(--kl-spring-smooth), border-color 0.22s ease !important;
+}
+body.theme-light .kl-open-balance-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 55%, rgba(250, 248, 244, 0.84) 100%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid var(--kl-hairline) !important;
+  border-top: 2px solid rgba(197, 160, 89, 0.7) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(229, 224, 213, 0.45),
+    0 8px 28px -6px rgba(197, 160, 89, 0.2),
+    0 4px 16px -2px rgba(27, 28, 31, 0.05) !important;
+}
+.kl-ob-val,
+.kpi-val,
+.kl-fin-hero-val,
+.kl-fin-sub-val {
+  font-variant-numeric: tabular-nums !important;
+}
+body.theme-light .kl-ob-label {
+  color: var(--kl-bronze-gold) !important;
+  letter-spacing: 1.1px !important;
+}
+body.theme-light .kl-ob-val {
+  color: var(--kl-obsidian) !important;
+}
+body.theme-light .kl-ob-arrow {
+  background: rgba(197, 160, 89, 0.14) !important;
+  border: 1px solid rgba(197, 160, 89, 0.28) !important;
+  color: var(--kl-bronze-gold) !important;
+  transition: transform 0.3s var(--kl-spring-bounce) !important;
+}
+.kl-open-balance-card:hover .kl-ob-arrow {
+  transform: translateX(3px) !important;
+}
+
+/* 2x2 KPI Cards & Task / Order Cards — Crisp #E5E0D5 Hairline + Warm Ambient Shadow + Liquid Glass */
+.card,
+.kpi-card {
+  position: relative !important;
+  overflow: hidden !important;
+  transition: transform 0.36s var(--kl-spring-bounce), box-shadow 0.26s var(--kl-spring-smooth), border-color 0.22s ease !important;
+}
+body.theme-light .card,
+body.theme-light .kpi-card,
+body.theme-light .kl-bento-2x2 .kpi-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 55%, rgba(250, 248, 244, 0.84) 100%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid var(--kl-hairline) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(229, 224, 213, 0.42),
+    0 4px 16px -2px rgba(27, 28, 31, 0.05) !important;
+}
+body.theme-light .kpi-val.gold,
+body.theme-light .kl-view-all-btn,
+body.theme-light .badge.gold {
+  color: var(--kl-bronze-gold) !important;
+}
+body.theme-light .kpi-val.red,
+body.theme-light .badge.red {
+  color: var(--kl-crimson) !important;
+}
+body.theme-light .kl-quick-pills-3 .quick-btn {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  border: 1px solid var(--kl-hairline) !important;
+  color: var(--kl-obsidian) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px -2px rgba(27, 28, 31, 0.05) !important;
+  transition: transform 0.34s var(--kl-spring-bounce), border-color 0.2s ease !important;
+}
+body.theme-light .kl-quick-pills-3 .quick-btn .ico-svg {
+  color: var(--kl-bronze-gold) !important;
+}
+body.theme-light .kl-quick-pills-3 .quick-btn.gold-accent {
+  background: linear-gradient(145deg, #25272C, var(--kl-obsidian)) !important;
+  color: #F6F4EF !important;
+  border-color: rgba(197, 160, 89, 0.45) !important;
+}
+body.theme-light .kl-quick-pills-3 .quick-btn.gold-accent .ico-svg {
+  color: var(--kl-champagne) !important;
+}
+.kl-quick-pills-3 .quick-btn:active,
+.kl-briefing-pill:active {
+  transform: scale(0.95) !important;
+}
+
+/* Tactile Pointer Specular Glare & Spring Press on Glass Cards */
+.card::before,
+.kpi-card::before,
+.kl-open-balance-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    180px circle at var(--kl-gx, 50%) var(--kl-gy, 20%),
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(197, 160, 89, 0.15) 36%,
+    transparent 72%
+  );
+  opacity: var(--kl-glare, 0);
+  transition: opacity 0.26s ease;
+  z-index: 1;
+}
+body:not(.theme-light) .card::before,
+body:not(.theme-light) .kpi-card::before,
+body:not(.theme-light) .kl-open-balance-card::before {
+  background: radial-gradient(
+    180px circle at var(--kl-gx, 50%) var(--kl-gy, 20%),
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(197, 160, 89, 0.16) 38%,
+    transparent 72%
+  );
+}
+.kpi-card.clickable:hover,
+.kl-open-balance-card:hover {
+  transform: translateY(-2px) scale(1.007) !important;
+  border-color: rgba(197, 160, 89, 0.58) !important;
+}
+.kpi-card.clickable:active,
+.kl-open-balance-card:active,
+.card.kl-lg-pressed,
+.kpi-card.kl-lg-pressed,
+.kl-open-balance-card.kl-lg-pressed {
+  transform: scale(0.962) !important;
+  transition-duration: 0.12s !important;
+}
+
+/* Liquid Tap Ripple */
+.kl-lg-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, rgba(197, 160, 89, 0.25) 45%, transparent 72%);
+  animation: klLiquidRipple 0.56s var(--kl-spring-smooth) forwards;
+  z-index: 2;
+}
+@keyframes klLiquidRipple {
+  0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(2.7); opacity: 0; }
+}
+
+/* Frosted Dark Glass Bottom Navigation Dock — Option D: iOS 26 Split Glass + Spotlight */
+.floating-dock-wrap {
+  box-sizing: border-box !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+#floatingDock,
+.floating-dock {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: calc(100% - 66px) !important;
+  max-width: 394px !important;
+  margin-right: 66px !important;
+  min-height: 60px !important;
+  padding: 4px 8px !important;
+  border-radius: 30px !important;
+  overflow: visible !important;
+  background: linear-gradient(
+    180deg,
+    rgba(34, 38, 46, 0.62) 0%,
+    rgba(16, 18, 23, 0.84) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(210%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+body.theme-light #floatingDock,
+body.theme-light .floating-dock {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: calc(100% - 66px) !important;
+  max-width: 394px !important;
+  margin-right: 66px !important;
+  min-height: 60px !important;
+  padding: 4px 8px !important;
+  border-radius: 30px !important;
+  overflow: visible !important;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 30, 36, 0.84) 0%,
+    rgba(16, 18, 23, 0.93) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  border: 1px solid rgba(197, 160, 89, 0.30) !important;
+  box-shadow:
+    0 14px 28px rgba(27, 28, 31, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+.kl-dock-liquid-pill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 64px;
+  border-radius: 20px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width;
+  transition:
+    transform 0.40s cubic-bezier(0.32, 1.28, 0.52, 1),
+    width 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+.kl-dock-liquid-pill::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 18px;
+  background: radial-gradient(
+    ellipse at 50% 95%,
+    rgba(229, 202, 144, 0.44) 0%,
+    rgba(197, 160, 89, 0.14) 55%,
+    transparent 85%
+  );
+}
+.kl-dock-liquid-pill::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #E5CA90, #FFF3D1, #E5CA90);
+  box-shadow: 0 0 12px 2px rgba(247, 231, 196, 0.95);
+}
+.kl-dock-liquid-pill.is-ready {
+  opacity: 1;
+}
+#floatingDock .nav-tab,
+.floating-dock .nav-tab,
+body.theme-light #floatingDock .nav-tab,
+body.theme-light .floating-dock .nav-tab {
+  position: relative !important;
+  z-index: 1 !important;
+  height: 100% !important;
+  min-height: 50px !important;
+  padding: 6px 2px 8px !important;
+  border-radius: 20px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: rgba(235, 238, 244, 0.62) !important;
+  transition: color 0.22s ease, transform 0.26s var(--kl-spring-bounce) !important;
+}
+#floatingDock .nav-tab.active,
+.floating-dock .nav-tab.active,
+body.theme-light #floatingDock .nav-tab.active,
+body.theme-light .floating-dock .nav-tab.active {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #FFF1CF !important;
+}
+#floatingDock .nav-tab:active,
+.floating-dock .nav-tab:active {
+  transform: scale(0.92) !important;
+}
+#floatingDock .dock-badge,
+.floating-dock .dock-badge {
+  top: 4px !important;
+  right: 8px !important;
+  z-index: 2 !important;
+}
+#floatingDock .dock-fab-center,
+.dock-fab-center {
+  position: absolute !important;
+  right: -66px !important;
+  top: 50% !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  transform: translateY(-50%) !important;
+  order: 99 !important;
+  z-index: 3 !important;
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(255, 250, 236, 0.72) !important;
+  background: linear-gradient(145deg, #F2DBAA 0%, var(--kl-champagne) 55%, #8F6C28 100%) !important;
+  color: #18191D !important;
+  box-shadow:
+    0 10px 24px rgba(197, 160, 89, 0.48),
+    0 4px 10px rgba(0, 0, 0, 0.32),
+    inset 0 2px 1px rgba(255, 255, 255, 0.75) !important;
+  transition: transform 0.34s var(--kl-spring-bounce), box-shadow 0.26s ease !important;
+}
+#floatingDock .dock-fab-center:hover,
+.dock-fab-center:hover {
+  transform: translateY(-52%) scale(1.06) !important;
+  box-shadow:
+    0 14px 30px rgba(197, 160, 89, 0.62),
+    0 6px 14px rgba(0, 0, 0, 0.38),
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.80) !important;
+}
+#floatingDock .dock-fab-center:active,
+.dock-fab-center:active {
+  transform: translateY(-50%) scale(0.88) rotate(45deg) !important;
+}
+
+/* Liquid Glass Modal Enhancement */
+body.theme-light .modal-box {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(246, 244, 239, 0.88) 100%) !important;
+  backdrop-filter: blur(28px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.86) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .kpi-card, .kl-open-balance-card, .dock-fab-center, .kl-dock-liquid-pill, .nav-tab {
+    transition: none !important;
+    animation: none !important;
+  }
+  .kl-lg-ripple { display: none !important; }
+}
+@media print {
+  .card::before, .kpi-card::before, .kl-open-balance-card::before, .kl-dock-liquid-pill, .kl-lg-ripple {
+    display: none !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -15790,6 +16260,117 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
     toast(e.message || 'Failed to update schedule');
   }
 }
+
+
+
+/* ==================== MERGED HYBRID TACTILE LIQUID GLASS ENGINE (ZERO LOGIC IMPACT) ==================== */
+(function initKahhalLiquidGlassTactile_() {
+  if (window.__klLiquidGlassInit) return;
+  window.__klLiquidGlassInit = true;
+
+  const GLASS_SEL = '.kl-open-balance-card, .kpi-card.clickable, .card';
+
+  function updateCardGlare(el, clientX, clientY, glareVal) {
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--kl-gx', (clientX - rect.left) + 'px');
+    el.style.setProperty('--kl-gy', (clientY - rect.top) + 'px');
+    el.style.setProperty('--kl-glare', glareVal);
+  }
+
+  let activeHoverCard = null;
+  document.addEventListener('pointermove', function (e) {
+    const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
+    if (activeHoverCard && activeHoverCard !== card) {
+      activeHoverCard.style.setProperty('--kl-glare', '0');
+      activeHoverCard.classList.remove('kl-lg-pressed');
+    }
+    activeHoverCard = card;
+    if (card) updateCardGlare(card, e.clientX, e.clientY, '1');
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', function (e) {
+    const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
+    if (!card) return;
+    if (e.target.closest('button, a, input, select, textarea')) return;
+    updateCardGlare(card, e.clientX, e.clientY, '1');
+    card.classList.add('kl-lg-pressed');
+    const rect = card.getBoundingClientRect();
+    const rip = document.createElement('span');
+    rip.className = 'kl-lg-ripple';
+    const sz = Math.max(rect.width, rect.height) * 0.55;
+    rip.style.width = sz + 'px';
+    rip.style.height = sz + 'px';
+    rip.style.left = (e.clientX - rect.left) + 'px';
+    rip.style.top = (e.clientY - rect.top) + 'px';
+    card.appendChild(rip);
+    setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 580);
+  }, { passive: true });
+
+  function clearPressed() {
+    document.querySelectorAll('.kl-lg-pressed').forEach(function (el) {
+      el.classList.remove('kl-lg-pressed');
+      setTimeout(function () { el.style.setProperty('--kl-glare', '0'); }, 220);
+    });
+  }
+  document.addEventListener('pointerup', clearPressed, { passive: true });
+  document.addEventListener('pointercancel', clearPressed, { passive: true });
+
+  /* Gliding iOS 26 Liquid Glass Pill inside #floatingDock */
+  function syncDockLiquidPill() {
+    const dock = document.getElementById('floatingDock');
+    if (!dock) return;
+    let pill = dock.querySelector('.kl-dock-liquid-pill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'kl-dock-liquid-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      dock.insertBefore(pill, dock.firstChild);
+    }
+    const activeTab = dock.querySelector('.nav-tab.active');
+    if (!activeTab) return;
+    const targetW = activeTab.offsetWidth;
+    if (!targetW) return;
+    const targetX = activeTab.offsetLeft;
+    const hasPrev = pill.dataset.klX !== undefined;
+    const prevX = hasPrev ? Number(pill.dataset.klX) : targetX;
+    pill.dataset.klX = String(targetX);
+    pill.style.width = targetW + 'px';
+    if (!hasPrev) {
+      pill.style.transition = 'none';
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+      void pill.offsetWidth;
+      pill.style.transition = '';
+      pill.classList.add('is-ready');
+      return;
+    }
+    pill.classList.add('is-ready');
+    if (Math.abs(targetX - prevX) > 4) {
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scaleX(1.06) scaleY(0.95)';
+      clearTimeout(pill._klGlideTimer);
+      pill._klGlideTimer = setTimeout(function () {
+        pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+      }, 145);
+    } else {
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+    }
+  }
+
+  function setupDockObserver() {
+    const dock = document.getElementById('floatingDock');
+    if (!dock) return;
+    syncDockLiquidPill();
+    const mo = new MutationObserver(function () { requestAnimationFrame(syncDockLiquidPill); });
+    mo.observe(dock, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', syncDockLiquidPill, { passive: true });
+    dock.addEventListener('click', function () { requestAnimationFrame(syncDockLiquidPill); }, { passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupDockObserver);
+  } else {
+    setupDockObserver();
+  }
+})();
 
 </script>
 </body>
