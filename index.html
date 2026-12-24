@@ -12860,6 +12860,7 @@ function getFilteredKnottedItems_() {
     if (sf === 'sold' && it.status !== 'Sold') return false;
     if (sf === 'missing' && it.status !== 'Missing') return false;
     if (sf === 'audited' && !it.isAudited) return false;
+    if (sf === 'pendingOdoo' && !it.pendingOdoo) return false;
     if (sf === 'aging12') {
       const age = getKnottedAgeMonths_(it);
       if (age === null || age < 12) return false;
@@ -12975,6 +12976,109 @@ async function submitStockAudit_(code) {
   } catch (e) {
     toast(e.message || 'Network error saving audit');
     if (btn) { btn.disabled = false; btn.textContent = '💾 Save Audit'; }
+  }
+}
+
+function openAddStockAuditModal() {
+  const defaultCat = (STATE.knottedStock.categoryFilter && STATE.knottedStock.categoryFilter !== 'All')
+    ? STATE.knottedStock.categoryFilter
+    : 'Hand Knotted';
+  const defaultLoc = (STATE.knottedStock.locationFilter && STATE.knottedStock.locationFilter !== 'All' && STATE.knottedStock.locationFilter !== 'Unassigned')
+    ? STATE.knottedStock.locationFilter
+    : '';
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:12px;color:var(--muted);line-height:1.4;">
+        Add a rug not yet on Odoo. Your branch, category &amp; notes will auto-merge with its full specs &amp; price as soon as you upload the next Odoo export.
+      </div>
+      <div class="field-group">
+        <label class="field-lbl">SKU / Item Code *</label>
+        <input id="addStockSkuInp" type="text" class="field-inp" placeholder="e.g. 2512-411-015" autocomplete="off" />
+      </div>
+      <div class="field-group">
+        <label class="field-lbl">Category</label>
+        <select id="addStockCatSel" class="field-inp">
+          ${STOCK_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${defaultCat === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-lbl">Branch / Location</label>
+        <select id="addStockLocSel" class="field-inp">
+          <option value="" ${!defaultLoc ? 'selected' : ''}>— Not Set —</option>
+          ${STOCK_LOCATIONS.map(loc => `<option value="${esc(loc)}" ${defaultLoc === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-lbl">Status</label>
+        <select id="addStockStatusSel" class="field-inp">
+          ${STOCK_STATUSES.map(st => `<option value="${esc(st)}" ${st === 'Available' ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-lbl">Notes (optional — size, color, etc.)</label>
+        <textarea id="addStockNotesInp" class="field-inp" rows="2" placeholder="Optional note (e.g. Needs Odoo entry, 300x200)..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+        <button type="button" id="addStockSaveBtn" class="btn-sm gold" onclick="submitAddStockAudit_()">+ Save Stock</button>
+      </div>
+    </div>
+  `;
+  openModal('Add Stock (Pending Odoo)', html);
+  setTimeout(() => { const el = document.getElementById('addStockSkuInp'); if (el) el.focus(); }, 60);
+}
+
+async function submitAddStockAudit_() {
+  const rawSku = String((document.getElementById('addStockSkuInp') || {}).value || '').trim().toUpperCase();
+  if (!rawSku) { toast('Please enter a SKU / Item Code'); return; }
+  const cat = (document.getElementById('addStockCatSel') || {}).value || 'Hand Knotted';
+  const loc = (document.getElementById('addStockLocSel') || {}).value || '';
+  const st = (document.getElementById('addStockStatusSel') || {}).value || 'Available';
+  const notes = (document.getElementById('addStockNotesInp') || {}).value || '';
+  const btn = document.getElementById('addStockSaveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+  try {
+    const res = await apiPost({ action: 'saveStockAudit', sku: rawSku, category: cat, status: st, location: loc, notes: notes });
+    if (!res || !res.ok) {
+      toast((res && res.error) ? res.error : 'Could not add stock item');
+      if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
+      return;
+    }
+    const items = STATE.knottedStock.items || [];
+    const normNew = rawSku.replace(/[\s/_-]+/g, '');
+    const existing = items.find(x => String(x.code || '').toUpperCase().replace(/[\s/_-]+/g, '') === normNew);
+    const audDate = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
+    if (existing) {
+      existing.category = cat;
+      existing.status = st;
+      existing.location = loc;
+      existing.notes = notes;
+      existing.lastAudited = audDate;
+      existing.isAudited = true;
+    } else {
+      items.unshift({
+        code: rawSku,
+        category: cat,
+        description: 'Pending Odoo Entry (auto-completes on next Odoo export)',
+        size: '—',
+        sqm: 0,
+        preVatPrice: 0,
+        vatInclPrice: 0,
+        status: st,
+        location: loc,
+        notes: notes,
+        lastAudited: audDate,
+        isAudited: true,
+        pendingOdoo: true,
+        catalog: 'Pending Odoo'
+      });
+    }
+    closeModal();
+    render();
+    toast(`Added ${rawSku} (${cat}${loc ? ' · ' + loc : ''})`);
+  } catch (e) {
+    toast(e.message || 'Network error adding stock item');
+    if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
   }
 }
 
@@ -13155,7 +13259,7 @@ function buildKnottedTableHtml_() {
             const cat = it.category || 'Hand Knotted';
             return `
             <tr>
-              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}</td>
+              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
               <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(cat)}</td>
               <td>
                 <div>${esc(it.description)}</div>
@@ -13193,7 +13297,7 @@ function buildKnottedTableHtml_() {
         <div class="card" style="padding:12px 14px;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>
+              <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
               ${_stockCategoryBadgeHtml_(cat)}
               ${it.location ? `<span class="badge blue" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
             </div>
@@ -13268,13 +13372,14 @@ function renderKnottedStock() {
     : allItems.filter(it => (it.category || 'Hand Knotted') === activeCat);
 
   let kpiTotal = catScopedItems.length;
-  let kpiAvail = 0, kpiRes = 0, kpiSold = 0, kpiMiss = 0, kpiAudited = 0, kpiSqm = 0, aging12Count = 0, aging24Count = 0;
+  let kpiAvail = 0, kpiRes = 0, kpiSold = 0, kpiMiss = 0, kpiAudited = 0, kpiPendingOdoo = 0, kpiSqm = 0, aging12Count = 0, aging24Count = 0;
   catScopedItems.forEach(it => {
     if (it.status === 'Reserved') kpiRes++;
     else if (it.status === 'Sold') kpiSold++;
     else if (it.status === 'Missing') kpiMiss++;
     else kpiAvail++;
     if (it.isAudited) kpiAudited++;
+    if (it.pendingOdoo) kpiPendingOdoo++;
     kpiSqm += (Number(it.sqm) || 0);
     const age = getKnottedAgeMonths_(it);
     if (age !== null && age >= 12) aging12Count++;
@@ -13291,9 +13396,10 @@ function renderKnottedStock() {
           <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Source: ${esc(sm.odooFileName || 'Odoo Export')} ${sm.odooUpdatedAt ? '(' + esc(sm.odooUpdatedAt) + ')' : ''} · ${kpiAudited} audited</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn-sm gold" onclick="openAddStockAuditModal()">+ Add Stock</button>
           <button class="btn-sm" onclick="loadKnottedStock(true)">↻ Refresh</button>
           <button class="btn-sm" onclick="openStockReconcileModal('${escJsAttr(activeCat === 'All' ? 'Hand Knotted' : activeCat)}', false)">⚖️ Reconcile vs Slides</button>
-          <button class="btn-sm gold" onclick="exportKnottedStockExcel()">📥 Export Excel (.xlsx)</button>
+          <button class="btn-sm" onclick="exportKnottedStockExcel()">📥 Export Excel (.xlsx)</button>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;">
@@ -13319,6 +13425,7 @@ function renderKnottedStock() {
         <button class="f-chip ${ks.statusFilter==='sold'?'active':''}" onclick="setKnottedStatusFilter('sold')">Sold (${kpiSold})</button>
         <button class="f-chip ${ks.statusFilter==='missing'?'active':''}" onclick="setKnottedStatusFilter('missing')">Missing (${kpiMiss})</button>
         <button class="f-chip ${ks.statusFilter==='audited'?'active':''}" onclick="setKnottedStatusFilter('audited')">✓ Audited (${kpiAudited})</button>
+        ${kpiPendingOdoo > 0 ? `<button class="f-chip ${ks.statusFilter==='pendingOdoo'?'active':''}" onclick="setKnottedStatusFilter('pendingOdoo')">🕒 Pending Odoo (${kpiPendingOdoo})</button>` : ''}
         <button class="f-chip ${ks.statusFilter==='aging12'?'active':''}" onclick="setKnottedStatusFilter('aging12')">⏳ 12m+ (${aging12Count})</button>
         <button class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">🔥 24m+ (${aging24Count})</button>
       </div>
