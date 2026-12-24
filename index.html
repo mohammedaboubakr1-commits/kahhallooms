@@ -3487,47 +3487,82 @@ body:not(.theme-light) .kl-open-balance-card::before {
   100% { transform: translate(-50%, -50%) scale(2.7); opacity: 0; }
 }
 
-/* Frosted Dark Glass Bottom Navigation Dock + Gliding Liquid Pill + Gold Gradient FAB */
+/* Frosted Dark Glass Bottom Navigation Dock + Gliding Liquid Pill + Gold Gradient FAB (Option 3: Minimal Clean) */
 #floatingDock,
-.floating-dock,
+.floating-dock {
+  position: relative !important;
+  min-height: 58px !important;
+  padding: 4px 8px !important;
+  border-radius: 28px !important;
+  overflow: visible !important;
+  background: linear-gradient(
+    180deg,
+    rgba(34, 38, 46, 0.54) 0%,
+    rgba(18, 20, 25, 0.72) 100%
+  ) !important;
+  backdrop-filter: blur(30px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(220%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
 body.theme-light #floatingDock,
 body.theme-light .floating-dock {
   position: relative !important;
-  background: rgba(27, 28, 31, 0.95) !important;
-  backdrop-filter: blur(20px) saturate(185%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+  min-height: 58px !important;
+  padding: 4px 8px !important;
+  border-radius: 28px !important;
+  overflow: visible !important;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 30, 36, 0.78) 0%,
+    rgba(18, 20, 25, 0.88) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
   border: 1px solid rgba(197, 160, 89, 0.28) !important;
   box-shadow:
-    0 20px 44px rgba(27, 28, 31, 0.36),
-    0 4px 14px rgba(27, 28, 31, 0.22),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.20),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.06) !important;
+    0 16px 36px rgba(27, 28, 31, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 .kl-dock-liquid-pill {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 4px;
+  bottom: 4px;
   left: 0;
-  width: 68px;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.08) 55%,
-    rgba(197, 160, 89, 0.18) 100%
+  width: 64px;
+  border-radius: 20px;
+  background: radial-gradient(
+    circle at 50% 85%,
+    rgba(197, 160, 89, 0.34) 0%,
+    rgba(255, 255, 255, 0.06) 65%,
+    transparent 100%
   );
-  backdrop-filter: blur(18px) saturate(210%);
-  -webkit-backdrop-filter: blur(18px) saturate(210%);
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
-    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
-    0 6px 20px rgba(0, 0, 0, 0.26),
-    0 2px 12px rgba(197, 160, 89, 0.22);
+  border: none;
+  box-shadow: none;
   pointer-events: none;
   z-index: 0;
+  opacity: 0;
   will-change: transform, width;
-  transition: transform 0.48s var(--kl-spring-bounce), width 0.36s var(--kl-spring-smooth), opacity 0.2s ease;
+  transition:
+    transform 0.40s cubic-bezier(0.32, 1.28, 0.52, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+.kl-dock-liquid-pill::after {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #E5CA90, #F7E7C4, #C5A059);
+  box-shadow: 0 0 10px rgba(229, 202, 144, 0.85);
+}
+.kl-dock-liquid-pill.is-ready {
+  opacity: 1;
 }
 #floatingDock .nav-tab,
 .floating-dock .nav-tab,
@@ -3535,12 +3570,16 @@ body.theme-light #floatingDock .nav-tab,
 body.theme-light .floating-dock .nav-tab {
   position: relative !important;
   z-index: 1 !important;
+  height: 100% !important;
+  min-height: 46px !important;
+  padding: 6px 2px 8px !important;
+  border-radius: 20px !important;
   background: transparent !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  color: var(--kl-muted-on-dark) !important;
-  transition: color 0.2s ease, transform 0.32s var(--kl-spring-bounce) !important;
+  color: rgba(235, 238, 244, 0.72) !important;
+  transition: color 0.2s ease, transform 0.26s var(--kl-spring-bounce) !important;
 }
 #floatingDock .nav-tab.active,
 .floating-dock .nav-tab.active,
@@ -3550,33 +3589,43 @@ body.theme-light .floating-dock .nav-tab.active {
   border: 1px solid transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  color: #F6E6C2 !important;
+  color: #F7E7C4 !important;
 }
 #floatingDock .nav-tab:active,
 .floating-dock .nav-tab:active {
-  transform: scale(0.86) !important;
+  transform: scale(0.92) !important;
+}
+#floatingDock .dock-badge,
+.floating-dock .dock-badge {
+  top: 3px !important;
+  right: 8px !important;
+  z-index: 2 !important;
 }
 .dock-fab-center {
   position: relative !important;
-  z-index: 2 !important;
-  border: 1.5px solid rgba(255, 250, 238, 0.70) !important;
-  background: linear-gradient(145deg, #E5CA90 0%, var(--kl-champagne) 52%, #9A7732 100%) !important;
-  color: var(--kl-obsidian) !important;
+  z-index: 3 !important;
+  width: 52px !important;
+  height: 52px !important;
+  margin: -14px auto 0 !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(255, 250, 236, 0.72) !important;
+  background: linear-gradient(145deg, #EED59E 0%, var(--kl-champagne) 55%, #96722D 100%) !important;
+  color: #18191D !important;
   box-shadow:
-    0 12px 28px rgba(197, 160, 89, 0.50),
-    0 4px 12px rgba(27, 28, 31, 0.34),
-    inset 0 2px 1.5px rgba(255, 255, 255, 0.65) !important;
-  transition: transform 0.38s var(--kl-spring-bounce), box-shadow 0.26s ease !important;
+    0 10px 24px rgba(197, 160, 89, 0.52),
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 2px 1px rgba(255, 255, 255, 0.72) !important;
+  transition: transform 0.34s var(--kl-spring-bounce), box-shadow 0.26s ease !important;
 }
 .dock-fab-center:hover {
-  transform: translateY(-3px) scale(1.06) !important;
+  transform: translateY(-2px) scale(1.06) !important;
   box-shadow:
-    0 16px 34px rgba(197, 160, 89, 0.62),
-    0 6px 16px rgba(27, 28, 31, 0.38),
-    inset 0 2px 1.5px rgba(255, 255, 255, 0.78) !important;
+    0 14px 30px rgba(197, 160, 89, 0.64),
+    0 6px 14px rgba(0, 0, 0, 0.38),
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.80) !important;
 }
 .dock-fab-center:active {
-  transform: scale(0.86) rotate(45deg) !important;
+  transform: scale(0.88) rotate(45deg) !important;
 }
 
 /* Liquid Glass Modal Enhancement */
@@ -15311,19 +15360,28 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
     }
     const activeTab = dock.querySelector('.nav-tab.active');
     if (!activeTab) return;
-    const dRect = dock.getBoundingClientRect();
-    const bRect = activeTab.getBoundingClientRect();
-    if (!bRect.width) return;
-    const targetX = Math.round(bRect.left - dRect.left);
-    const prevX = pill.dataset.klX ? Number(pill.dataset.klX) : targetX;
+    const targetW = activeTab.offsetWidth;
+    if (!targetW) return;
+    const targetX = activeTab.offsetLeft;
+    const hasPrev = pill.dataset.klX !== undefined;
+    const prevX = hasPrev ? Number(pill.dataset.klX) : targetX;
     pill.dataset.klX = String(targetX);
-    pill.style.width = Math.round(bRect.width) + 'px';
+    pill.style.width = targetW + 'px';
+    if (!hasPrev) {
+      pill.style.transition = 'none';
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+      void pill.offsetWidth;
+      pill.style.transition = '';
+      pill.classList.add('is-ready');
+      return;
+    }
+    pill.classList.add('is-ready');
     if (Math.abs(targetX - prevX) > 4) {
-      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scaleX(1.08) scaleY(0.93)';
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scaleX(1.06) scaleY(0.95)';
       clearTimeout(pill._klGlideTimer);
       pill._klGlideTimer = setTimeout(function () {
         pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
-      }, 160);
+      }, 145);
     } else {
       pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
     }
