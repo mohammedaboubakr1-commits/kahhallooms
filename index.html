@@ -2404,7 +2404,7 @@ body.role-showroom #floatingDock {
 
 
 /* ============================================================================
- * v4.9.3 DEEP LIQUID GLASS (APPLE iOS 26-STYLE) + ACCOUNTING REPORT GLASS
+ * v4.9.4 DEEP LIQUID GLASS (APPLE iOS 26-STYLE) + ACCOUNTING REPORT GLASS
  * Neutral Dark Charcoal Base (#0E1014-#14171D) + Kahhal Gold (#D4AF37/#E5C158)
  * ============================================================================ */
 :root {
@@ -3789,7 +3789,7 @@ body.theme-light .modal-box {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.3</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.4</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -4775,9 +4775,9 @@ function applyData(data, skipCacheSave) {
     });
   }
   invalidateCrmCache_();
-  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.3' && !window._klVerWarned) {
+  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.4' && !window._klVerWarned) {
     window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.3) — please deploy latest Code.gs'), 1200);
+    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.4) — please deploy latest Code.gs'), 1200);
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -12173,7 +12173,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (v4.9.3)</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (v4.9.4)</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -13235,7 +13235,63 @@ function exportCashFlowExcel(scope) {
 
 const STOCK_CATEGORIES = ['Hand Knotted', 'Hand Knotted - Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Vintage', 'Tapestry'];
 const STOCK_STATUSES = ['Available', 'Reserved', 'Sold', 'Missing'];
-const STOCK_LOCATIONS = ['Downtown', 'GEM', 'Basatin'];
+const STOCK_BRANCH_LOCATIONS = ['Downtown', 'GEM', 'Basatin'];
+const STOCK_PARTNER_LOCATIONS = ['Shosha - Mivida', 'Shosha - Arkan', 'Shewekar', 'Eklego', 'C Reality'];
+const STOCK_LOCATIONS = [...STOCK_BRANCH_LOCATIONS, ...STOCK_PARTNER_LOCATIONS];
+
+function isExternalStockLocation_(loc) {
+  const s = String(loc || '').trim();
+  return !!s && STOCK_BRANCH_LOCATIONS.indexOf(s) === -1;
+}
+
+function getAllPartnerLocations_() {
+  const seen = new Set(STOCK_PARTNER_LOCATIONS);
+  const list = [...STOCK_PARTNER_LOCATIONS];
+  ((STATE.knottedStock && STATE.knottedStock.items) || []).forEach(it => {
+    const loc = String(it.location || '').trim();
+    if (isExternalStockLocation_(loc) && !seen.has(loc)) {
+      seen.add(loc);
+      list.push(loc);
+    }
+  });
+  return list;
+}
+
+function buildLocationOptionsHtml_(selectedLoc) {
+  const sel = String(selectedLoc || '').trim();
+  const isCustom = !!sel && STOCK_LOCATIONS.indexOf(sel) === -1;
+  return `
+    <option value="" ${!sel ? 'selected' : ''}>— Not Set —</option>
+    <optgroup label="Kahhal Branches">
+      ${STOCK_BRANCH_LOCATIONS.map(loc => `<option value="${esc(loc)}" ${sel === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+    </optgroup>
+    <optgroup label="Partners &amp; Design Studios">
+      ${STOCK_PARTNER_LOCATIONS.map(loc => `<option value="${esc(loc)}" ${sel === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+      ${isCustom ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : ''}
+      <option value="__OTHER__">Other Studio / Partner…</option>
+    </optgroup>
+  `;
+}
+
+function toggleCustomStockLoc_(selId, wrapId, inpId) {
+  const sel = document.getElementById(selId);
+  const wrap = document.getElementById(wrapId);
+  const inp = document.getElementById(inpId);
+  if (!sel || !wrap) return;
+  const isOther = sel.value === '__OTHER__';
+  wrap.style.display = isOther ? 'block' : 'none';
+  if (isOther && inp) setTimeout(() => inp.focus(), 40);
+}
+
+function readStockLocValue_(selId, inpId) {
+  const sel = document.getElementById(selId);
+  const raw = sel ? sel.value : '';
+  if (raw === '__OTHER__') {
+    const inp = document.getElementById(inpId);
+    return inp ? String(inp.value || '').trim().slice(0, 80) : '';
+  }
+  return String(raw || '').trim();
+}
 
 async function loadKnottedStock(forceRefresh) {
   STATE.knottedStock.loading = true;
@@ -13341,6 +13397,8 @@ function getFilteredKnottedItems_() {
     }
     if (lf === 'Unassigned') {
       if (it.location && it.location.trim()) return false;
+    } else if (lf === 'Partners') {
+      if (!isExternalStockLocation_(it.location)) return false;
     } else if (lf !== 'All') {
       if ((it.location || '') !== lf) return false;
     }
@@ -13384,11 +13442,13 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
-        <label class="field-lbl">Branch / Location</label>
-        <select id="auditLocationSel" class="field-inp">
-          <option value="" ${!it.location ? 'selected' : ''}>— Not Set —</option>
-          ${STOCK_LOCATIONS.map(loc => `<option value="${esc(loc)}" ${it.location === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+        <label class="field-lbl">Branch / Partner Location</label>
+        <select id="auditLocationSel" class="field-inp" onchange="toggleCustomStockLoc_('auditLocationSel','auditLocationCustomWrap','auditLocationCustomInp')">
+          ${buildLocationOptionsHtml_(it.location)}
         </select>
+        <div id="auditLocationCustomWrap" style="display:none;margin-top:6px;">
+          <input id="auditLocationCustomInp" type="text" class="field-inp" maxlength="80" placeholder="Type studio or partner name..." autocomplete="off" />
+        </div>
       </div>
 
       <div class="field-group">
@@ -13420,7 +13480,7 @@ function setAuditQuickNote_(noteText, statusVal) {
 async function submitStockAudit_(code) {
   const cat = (document.getElementById('auditCategorySel') || {}).value || '';
   const st = (document.getElementById('auditStatusSel') || {}).value || 'Available';
-  const loc = (document.getElementById('auditLocationSel') || {}).value || '';
+  const loc = readStockLocValue_('auditLocationSel', 'auditLocationCustomInp');
   const notes = (document.getElementById('auditNotesInp') || {}).value || '';
   const btn = document.getElementById('saveAuditBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
@@ -13453,7 +13513,7 @@ function openAddStockAuditModal() {
   const defaultCat = (STATE.knottedStock.categoryFilter && STATE.knottedStock.categoryFilter !== 'All')
     ? STATE.knottedStock.categoryFilter
     : 'Hand Knotted';
-  const defaultLoc = (STATE.knottedStock.locationFilter && STATE.knottedStock.locationFilter !== 'All' && STATE.knottedStock.locationFilter !== 'Unassigned')
+  const defaultLoc = (STATE.knottedStock.locationFilter && STATE.knottedStock.locationFilter !== 'All' && STATE.knottedStock.locationFilter !== 'Unassigned' && STATE.knottedStock.locationFilter !== 'Partners')
     ? STATE.knottedStock.locationFilter
     : '';
   const html = `
@@ -13472,11 +13532,13 @@ function openAddStockAuditModal() {
         </select>
       </div>
       <div class="field-group">
-        <label class="field-lbl">Branch / Location</label>
-        <select id="addStockLocSel" class="field-inp">
-          <option value="" ${!defaultLoc ? 'selected' : ''}>— Not Set —</option>
-          ${STOCK_LOCATIONS.map(loc => `<option value="${esc(loc)}" ${defaultLoc === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
+        <label class="field-lbl">Branch / Partner Location</label>
+        <select id="addStockLocSel" class="field-inp" onchange="toggleCustomStockLoc_('addStockLocSel','addStockLocCustomWrap','addStockLocCustomInp')">
+          ${buildLocationOptionsHtml_(defaultLoc)}
         </select>
+        <div id="addStockLocCustomWrap" style="display:none;margin-top:6px;">
+          <input id="addStockLocCustomInp" type="text" class="field-inp" maxlength="80" placeholder="Type studio or partner name..." autocomplete="off" />
+        </div>
       </div>
       <div class="field-group">
         <label class="field-lbl">Status</label>
@@ -13502,7 +13564,7 @@ async function submitAddStockAudit_() {
   const rawSku = String((document.getElementById('addStockSkuInp') || {}).value || '').trim().toUpperCase();
   if (!rawSku) { toast('Please enter a SKU / Item Code'); return; }
   const cat = (document.getElementById('addStockCatSel') || {}).value || 'Hand Knotted';
-  const loc = (document.getElementById('addStockLocSel') || {}).value || '';
+  const loc = readStockLocValue_('addStockLocSel', 'addStockLocCustomInp');
   const st = (document.getElementById('addStockStatusSel') || {}).value || 'Available';
   const notes = (document.getElementById('addStockNotesInp') || {}).value || '';
   const btn = document.getElementById('addStockSaveBtn');
@@ -13784,7 +13846,7 @@ function buildKnottedTableHtml_() {
               <td style="white-space:nowrap;">${esc(it.size)}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.sqm ? Number(it.sqm).toFixed(2) : '—'}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;" title="Pre-VAT: ${it.preVatPrice ? fmtMoney(it.preVatPrice) : '—'}">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) : '—'}</td>
-              <td style="white-space:nowrap;">${it.location ? `<span class="badge blue">${esc(it.location)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
+              <td style="white-space:nowrap;">${it.location ? `<span class="badge ${isExternalStockLocation_(it.location)?'gold':'blue'}">${esc(it.location)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
               <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status)}</td>
               <td style="white-space:nowrap;">
                 <div style="display:inline-flex;gap:4px;">
@@ -13818,7 +13880,7 @@ function buildKnottedTableHtml_() {
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
                   ${_stockCategoryBadgeHtml_(cat)}
-                  ${it.location ? `<span class="badge blue" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
+                  ${it.location ? `<span class="badge ${isExternalStockLocation_(it.location)?'gold':'blue'}" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
                 </div>
                 ${_stockStatusBadgeHtml_(it.status)}
               </div>
@@ -13955,12 +14017,19 @@ function renderKnottedStock() {
              style="padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;min-width:240px;" />
     </div>
 
-    <div class="filter-chips" style="margin-bottom:10px;">
+    <div class="filter-chips" style="margin-bottom:${(activeLoc==='Partners'||isExternalStockLocation_(activeLoc))?'6px':'10px'};">
       <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:4px;">Branch:</span>
       <button class="f-chip ${activeLoc==='All'?'active':''}" onclick="setStockLocationFilter('All')">All</button>
-      ${STOCK_LOCATIONS.map(l => `<button class="f-chip ${activeLoc===l?'active':''}" onclick="setStockLocationFilter('${escJsAttr(l)}')">${esc(l)}</button>`).join('')}
+      ${STOCK_BRANCH_LOCATIONS.map(l => `<button class="f-chip ${activeLoc===l?'active':''}" onclick="setStockLocationFilter('${escJsAttr(l)}')">${esc(l)}</button>`).join('')}
+      <button class="f-chip ${(activeLoc==='Partners'||isExternalStockLocation_(activeLoc))?'active':''}" onclick="setStockLocationFilter('Partners')">Partners (External)</button>
       <button class="f-chip ${activeLoc==='Unassigned'?'active':''}" onclick="setStockLocationFilter('Unassigned')">Unassigned</button>
     </div>
+    ${(activeLoc==='Partners'||isExternalStockLocation_(activeLoc)) ? `
+    <div class="filter-chips" style="margin-bottom:10px;padding-left:8px;border-left:2px solid var(--gold);">
+      <span style="font-size:10px;color:var(--gold-dark);align-self:center;margin-right:2px;font-weight:600;">Studios:</span>
+      <button class="f-chip ${activeLoc==='Partners'?'active':''}" style="font-size:11px;padding:3px 9px;" onclick="setStockLocationFilter('Partners')">All Partners</button>
+      ${getAllPartnerLocations_().map(l => `<button class="f-chip ${activeLoc===l?'active':''}" style="font-size:11px;padding:3px 9px;" onclick="setStockLocationFilter('${escJsAttr(l)}')">${esc(l)}</button>`).join('')}
+    </div>` : ''}
 
     <div id="knottedTableHost">${buildKnottedTableHtml_()}</div>
   `;
@@ -14501,7 +14570,7 @@ function exportVatQuarterExcel() {
   toast(`VAT ${qKey} A4 Excel exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.3 · kl-command-center-v4.9.3) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.4 · kl-command-center-v4.9.4) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -14511,7 +14580,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     if (!_hadSwController || _swReloading) return;
     _swReloading = true;
     try { if (typeof saveFormDraftsNow_ === 'function') saveFormDraftsNow_(); } catch (e) {}
-    try { toast('App updated to v4.9.3 — refreshing...'); } catch (e) {}
+    try { toast('App updated to v4.9.4 — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
