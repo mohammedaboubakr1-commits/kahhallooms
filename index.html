@@ -12763,7 +12763,7 @@ function exportCashFlowExcel(scope) {
 
 /* ==================== 2. UNIFIED STOCK INVENTORY AGGREGATOR (Hand Knotted / Vintage / Olympus / Kilim) ==================== */
 
-const STOCK_CATEGORIES = ['Hand Knotted', 'Kilim', 'Hand Tufted', 'Machine Made', 'Vintage', 'Tapestry'];
+const STOCK_CATEGORIES = ['Hand Knotted', 'Hand Knotted - Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Vintage', 'Tapestry'];
 const STOCK_STATUSES = ['Available', 'Reserved', 'Sold', 'Missing'];
 const STOCK_LOCATIONS = ['Downtown', 'GEM', 'Basatin'];
 
@@ -12828,12 +12828,14 @@ function getKnottedAgeMonths_(it) {
 function _stockCategoryBadgeHtml_(cat) {
   const c = String(cat || 'Hand Knotted');
   let cls = 'gold';
-  if (c === 'Vintage') cls = 'amber';
+  let extraStyle = '';
+  if (c === 'Hand Knotted - Pure Silk') { cls = 'gold'; extraStyle = 'border:1px solid #eab308;background:rgba(234,179,8,0.22);color:#fef08a;'; }
+  else if (c === 'Vintage') cls = 'amber';
   else if (c === 'Machine Made' || c === 'Olympus') cls = 'blue';
   else if (c === 'Kilim') cls = 'gray';
   else if (c === 'Hand Tufted') cls = 'green';
   else if (c === 'Tapestry') cls = 'amber';
-  return `<span class="badge ${cls}" style="font-size:10.5px;padding:2px 8px;">${esc(c)}</span>`;
+  return `<span class="badge ${cls}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(c)}</span>`;
 }
 
 function _stockStatusBadgeHtml_(st) {
@@ -12897,6 +12899,13 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
+        <label class="field-lbl">Category (Hand Knotted vs Pure Silk / Other)</label>
+        <select id="auditCategorySel" class="field-inp">
+          ${STOCK_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${(it.category || 'Hand Knotted') === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="field-group">
         <label class="field-lbl">Inventory Status</label>
         <select id="auditStatusSel" class="field-inp">
           ${STOCK_STATUSES.map(st => `<option value="${esc(st)}" ${it.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
@@ -12938,13 +12947,14 @@ function setAuditQuickNote_(noteText, statusVal) {
 }
 
 async function submitStockAudit_(code) {
+  const cat = (document.getElementById('auditCategorySel') || {}).value || '';
   const st = (document.getElementById('auditStatusSel') || {}).value || 'Available';
   const loc = (document.getElementById('auditLocationSel') || {}).value || '';
   const notes = (document.getElementById('auditNotesInp') || {}).value || '';
   const btn = document.getElementById('saveAuditBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
   try {
-    const res = await apiPost({ action: 'saveStockAudit', sku: code, status: st, location: loc, notes: notes });
+    const res = await apiPost({ action: 'saveStockAudit', sku: code, category: cat, status: st, location: loc, notes: notes });
     if (!res || !res.ok) {
       toast((res && res.error) ? res.error : 'Could not save audit');
       if (btn) { btn.disabled = false; btn.textContent = '💾 Save Audit'; }
@@ -12952,6 +12962,7 @@ async function submitStockAudit_(code) {
     }
     const target = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
     if (target) {
+      if (cat) target.category = cat;
       target.status = st;
       target.location = loc;
       target.notes = notes;
@@ -13276,7 +13287,7 @@ function renderKnottedStock() {
       <div class="card-top" style="margin-bottom:6px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">ODOO STOCK &amp; INVENTORY AUDIT${activeCat !== 'All' ? ' · ' + esc(activeCat.toUpperCase()) : ''}</div>
-          <div style="font-size:16px;font-weight:800;margin-top:2px;">All 6 Categories · Prices Excl. 14% VAT (+14% Shown)</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px;">All 7 Categories (incl. Pure Silk) · Prices Excl. 14% VAT (+14% Shown)</div>
           <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Source: ${esc(sm.odooFileName || 'Odoo Export')} ${sm.odooUpdatedAt ? '(' + esc(sm.odooUpdatedAt) + ')' : ''} · ${kpiAudited} audited</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -13355,7 +13366,7 @@ function exportKnottedStockExcel() {
   rows.push({
     cells: [
       'TOTAL',
-      activeCat === 'All' ? 'All 6 Categories' : activeCat,
+      activeCat === 'All' ? 'All 7 Categories' : activeCat,
       `${list.length} Stock Rugs`,
       '',
       { f: `SUM(E4:E${endItemRow})`, v: totalSqm },
