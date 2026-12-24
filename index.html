@@ -15156,6 +15156,128 @@ function exportSubGroupAnalyticsExcel_() {
   toast('Sub-Group Analytics Excel exported!');
 }
 
+function _pdfEsc_(s) {
+  return String(s == null ? '' : s)
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function _pdfTextWidth_(str, fontSize, isBold) {
+  const factor = isBold ? 0.56 : 0.52;
+  return String(str || '').length * fontSize * factor;
+}
+
+function buildA4LandscapeTablePdfBlob_(pagesData, docTitle, docSubtitle) {
+  // Pure Zero-CDN PDF 1.4 generator (A4 Landscape: 842 x 595 pt) using built-in Helvetica / Helvetica-Bold
+  const PW = 842, PH = 595, ML = 26, MR = 26;
+  const usableW = PW - ML - MR; // 790 pt
+  // Columns: Sub-Group (182) + 12 months (12 * 40 = 480) + Year (78) + % (50) = 790 pt
+  const colWidths = [182, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 78, 50];
+  const colX = [];
+  let cx = ML;
+  for (let i = 0; i < colWidths.length; i++) { colX.push(cx); cx += colWidths[i]; }
+
+  const drawText = (cmds, txt, x, y, size, isBold, r, g, b, align, maxW) => {
+    const clean = _pdfEsc_(txt);
+    let tx = x;
+    if (align === 'right') {
+      const tw = _pdfTextWidth_(txt, size, isBold);
+      tx = x + maxW - tw - 4;
+    } else {
+      tx = x + 4;
+    }
+    cmds.push(`${r} ${g} ${b} rg BT /${isBold ? 'F2' : 'F1'} ${size} Tf ${tx.toFixed(2)} ${y.toFixed(2)} Td (${clean}) Tj ET`);
+  };
+
+  const pageStreams = pagesData.map((pg, pIdx) => {
+    const cmds = [];
+    // Title Header
+    drawText(cmds, docTitle, ML, PH - 34, 14, true, 0.07, 0.09, 0.15, 'left', usableW);
+    drawText(cmds, `${docSubtitle}   |   Page ${pIdx + 1} of ${pagesData.length}`, ML, PH - 34, 8.5, false, 0.35, 0.38, 0.44, 'right', usableW);
+    // Gold Accent Line
+    cmds.push(`0.71 0.58 0.23 RG 1.8 w ${ML} ${PH - 42} m ${PW - MR} ${PH - 42} l S`);
+    // Section Title
+    drawText(cmds, pg.title, ML, PH - 62, 11, true, 0.55, 0.43, 0.12, 'left', usableW);
+
+    // Table Header
+    let yTop = PH - 72;
+    const hdrH = 22;
+    cmds.push(`0.12 0.16 0.22 rg ${ML} ${yTop - hdrH} ${usableW} ${hdrH} re f`);
+    for (let ci = 0; ci < pg.headers.length; ci++) {
+      drawText(cmds, pg.headers[ci], colX[ci], yTop - 14.5, 8, true, 1, 1, 1, ci === 0 ? 'left' : 'right', colWidths[ci]);
+    }
+    yTop -= hdrH;
+
+    // Table Rows
+    const rowH = 21;
+    pg.rows.forEach((row, rIdx) => {
+      const yBot = yTop - rowH;
+      if (row.kind === 'grand') {
+        cmds.push(`0.07 0.09 0.15 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
+      } else if (row.kind === 'sub') {
+        cmds.push(`0.95 0.92 0.82 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
+      } else if (rIdx % 2 === 1) {
+        cmds.push(`0.97 0.98 0.99 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
+      }
+      // Row border
+      cmds.push(`0.86 0.88 0.91 RG 0.4 w ${ML} ${yBot} m ${PW - MR} ${yBot} l S`);
+
+      const isBold = (row.kind === 'sub' || row.kind === 'grand');
+      const [tr, tg, tb] = row.kind === 'grand' ? [1, 1, 1] : (row.kind === 'sub' ? [0.42, 0.31, 0.04] : [0.1, 0.12, 0.16]);
+
+      for (let ci = 0; ci < row.cells.length; ci++) {
+        let cellStr = String(row.cells[ci] == null ? '-' : row.cells[ci]);
+        if (ci === 0 && cellStr.length > 34) cellStr = cellStr.slice(0, 33) + '.';
+        const boldCell = isBold || ci === 13;
+        drawText(cmds, cellStr, colX[ci], yBot + 7, 7.6, boldCell, tr, tg, tb, ci === 0 ? 'left' : 'right', colWidths[ci]);
+      }
+      yTop = yBot;
+    });
+
+    // Outer table border
+    cmds.push(`0.75 0.78 0.82 RG 0.6 w ${ML} ${yTop} ${usableW} ${(PH - 72) - yTop} re S`);
+    return cmds.join('\n');
+  });
+
+  // Assemble PDF objects
+  // Obj 1: Catalog, Obj 2: Pages, Obj 3: Font F1 (Helvetica), Obj 4: Font F2 (Helvetica-Bold)
+  // Pages start at Obj 5 (each page = 2 objects: Page + Content Stream)
+  const objects = [];
+  const pageObjNums = [];
+  for (let i = 0; i < pageStreams.length; i++) pageObjNums.push(5 + i * 2);
+
+  objects.push(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
+  objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map(n => n + ' 0 R').join(' ')}] /Count ${pageObjNums.length} >>\nendobj\n`);
+  objects.push(`3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`);
+  objects.push(`4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`);
+
+  pageStreams.forEach((stream, idx) => {
+    const pNum = 5 + idx * 2;
+    const cNum = pNum + 1;
+    objects.push(`${pNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cNum} 0 R >>\nendobj\n`);
+    objects.push(`${cNum} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+  });
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach(obj => {
+    offsets.push(pdf.length);
+    pdf += obj;
+  });
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xFF;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
 function exportSubGroupAnalyticsPdf_() {
   const hist = STATE.salesHistory2026 || [];
   const yr = STATE.activeYear || new Date().getFullYear();
@@ -15163,97 +15285,45 @@ function exportSubGroupAnalyticsPdf_() {
   if (!hasData) { toast('No sales history data to export'); return; }
   const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-  const buildTable = (title, metricKey, unitLbl, fmtFn) => {
+  const buildPage = (title, metricKey, unitLbl, fmtFn) => {
     const grandVal = metricKey === 'rev' ? grand.totalRev : (metricKey === 'rugs' ? grand.totalRugs : grand.totalSqm);
-    const bodyRows = ordered.map(entry => {
+    const rows = ordered.map(entry => {
       const r = entry.data;
-      const isSub = entry.type === 'subtotal';
       const rowTot = metricKey === 'rev' ? r.totalRev : (metricKey === 'rugs' ? r.totalRugs : r.totalSqm);
-      const pct = grandVal > 0 ? Math.round((rowTot / grandVal) * 1000) / 10 : 0;
-      return `<tr class="${isSub ? 'sub-row' : ''}">
-        <td class="lbl">${esc(r.group)}</td>
-        ${r.months.map(mo => `<td class="num">${mo[metricKey] ? fmtFn(mo[metricKey]) : '—'}</td>`).join('')}
-        <td class="num tot-col">${rowTot ? fmtFn(rowTot) : '—'}</td>
-        <td class="num">${rowTot ? pct + '%' : '—'}</td>
-      </tr>`;
-    }).join('');
-
-    return `
-      <div class="sec-block">
-        <h2>${esc(title)} (${yr})</h2>
-        <table>
-          <thead>
-            <tr>
-              <th style="text-align:left;width:210px;">Sub-Group</th>
-              ${MONTHS_SHORT.map(m => `<th>${m}</th>`).join('')}
-              <th>Year (${esc(unitLbl)})</th>
-              <th>%</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${bodyRows}
-            <tr class="grand-row">
-              <td class="lbl">GRAND TOTAL (${yr})</td>
-              ${grand.months.map(mo => `<td class="num">${mo[metricKey] ? fmtFn(mo[metricKey]) : '—'}</td>`).join('')}
-              <td class="num">${fmtFn(grandVal)}</td>
-              <td class="num">100%</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>`;
+      const pct = grandVal > 0 ? (Math.round((rowTot / grandVal) * 1000) / 10) + '%' : '-';
+      return {
+        kind: entry.type === 'subtotal' ? 'sub' : 'item',
+        cells: [r.group]
+          .concat(r.months.map(mo => mo[metricKey] ? fmtFn(mo[metricKey]) : '-'))
+          .concat([rowTot ? fmtFn(rowTot) : '-', rowTot ? pct : '-'])
+      };
+    });
+    rows.push({
+      kind: 'grand',
+      cells: [`GRAND TOTAL (${yr})`]
+        .concat(grand.months.map(mo => mo[metricKey] ? fmtFn(mo[metricKey]) : '-'))
+        .concat([fmtFn(grandVal), '100%'])
+    });
+    return {
+      title: `${title} (${yr})`,
+      headers: ['Sub-Group'].concat(MONTHS_SHORT).concat([`Year (${unitLbl})`, '%']),
+      rows: rows
+    };
   };
 
-  const docHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<title>KAHHAL LOOMS — Sub-Group Analytics ${yr}</title>
-<style>
-  @page { size: A4 landscape; margin: 10mm; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #111827; margin: 0; padding: 14px; background: #fff; }
-  .hdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #b5943b; padding-bottom: 8px; margin-bottom: 14px; }
-  .hdr h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: #111827; }
-  .hdr .meta { font-size: 11px; color: #4b5563; }
-  .sec-block { margin-bottom: 18px; page-break-inside: avoid; }
-  .sec-block + .sec-block { page-break-before: always; }
-  h2 { font-size: 13.5px; margin: 0 0 6px 0; color: #8c6d1f; text-transform: uppercase; letter-spacing: 0.4px; }
-  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  th { background: #1f2937; color: #f9fafb; padding: 6px 5px; text-align: right; border: 1px solid #374151; font-weight: 700; }
-  td { padding: 5px 5px; border: 1px solid #e5e7eb; }
-  td.lbl { text-align: left; font-weight: 600; white-space: nowrap; }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  td.tot-col { font-weight: 700; background: #faf7ee; }
-  tr.sub-row td { background: #f3ead0; font-weight: 800; color: #6b4f0b; border-top: 1.5px solid #c9a646; border-bottom: 1.5px solid #c9a646; }
-  tr.grand-row td { background: #111827; color: #fff; font-weight: 800; border: 1px solid #111827; }
-  .no-print { text-align: right; margin-bottom: 10px; }
-  .no-print button { background: #b5943b; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12px; }
-  @media print { .no-print { display: none; } body { padding: 0; } }
-</style>
-</head>
-<body>
-  <div class="no-print"><button onclick="window.print()">🖨️ Save / Print PDF</button></div>
-  <div class="hdr">
-    <h1>KAHHAL LOOMS — Sub-Group Sales &amp; SQM Analytics (${yr})</h1>
-    <div class="meta">Generated: ${esc(STATE.today || '')} · Source: 1_Input_Sales</div>
-  </div>
-  ${buildTable('1. Monthly & Annual SQM (m²) by Sub-Group', 'sqm', 'm²', v => Number(v).toFixed(1))}
-  ${buildTable('2. Monthly & Annual Sales (EGP) by Sub-Group', 'rev', 'EGP', v => fmtMoney(Math.round(v)))}
-  ${buildTable('3. Monthly & Annual Rug Count by Sub-Group', 'rugs', 'Rugs', v => String(Math.round(v)))}
-</body>
-</html>`;
+  const pages = [
+    buildPage('1. Monthly & Annual SQM (m2) by Sub-Group', 'sqm', 'm2', v => Number(v).toFixed(1)),
+    buildPage('2. Monthly & Annual Sales (EGP) by Sub-Group', 'rev', 'EGP', v => fmtMoney(Math.round(v))),
+    buildPage('3. Monthly & Annual Rug Count by Sub-Group', 'rugs', 'Rugs', v => String(Math.round(v)))
+  ];
 
-  const win = window.open('', '_blank');
-  if (!win) {
-    // Fallback download HTML if popups blocked
-    const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-    shareOrDownloadBlob(blob, `KAHHAL_LOOMS_SubGroup_Analytics_${yr}_${STATE.today}.html`, 'Sub-Group Analytics PDF Report');
-    toast('Popup blocked — downloaded printable PDF report (open & Print → Save as PDF)');
-    return;
-  }
-  win.document.open();
-  win.document.write(docHtml);
-  win.document.close();
-  setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 350);
+  const blob = buildA4LandscapeTablePdfBlob_(
+    pages,
+    `KAHHAL LOOMS - Sub-Group Sales & SQM Analytics (${yr})`,
+    `Date: ${STATE.today || ''}  |  Source: 1_Input_Sales`
+  );
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_SubGroup_Analytics_${yr}_${STATE.today}.pdf`, 'Sub-Group Analytics PDF');
+  toast('PDF downloaded!');
 }
 
 function renderExecutiveAnalyticsTab() {
