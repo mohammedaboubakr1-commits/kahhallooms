@@ -13222,6 +13222,50 @@ function exportReconcileExcel_() {
   toast('Reconciliation Excel exported!');
 }
 
+function _stockThumbHtml_(it, sizeW, sizeH) {
+  const fid = String((it && it.photoFileId) || '').trim();
+  const w = sizeW || 52;
+  const h = sizeH || 68;
+  if (!fid) {
+    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:8px;background:rgba(148,163,184,0.12);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);cursor:pointer;flex-shrink:0;">🖼️</div>`;
+  }
+  const thumb1 = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w240';
+  const thumb2 = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fid) + '=w240';
+  return `<img src="${thumb1}" loading="lazy" alt="${esc(it.code)}"
+    title="Click to view HD photo"
+    onclick="openStockRugPhotoLightbox('${escJsAttr(it.code)}', '${escJsAttr(fid)}')"
+    onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${thumb2}';}else{this.style.display='none';}"
+    style="width:${w}px;height:${h}px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;background:rgba(15,23,42,0.08);" />`;
+}
+
+async function openStockRugPhotoLightbox(code, fileId) {
+  const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
+  const fid = String(fileId || (it && it.photoFileId) || '').trim();
+  if (!fid) { quickCheckSkuFromSearch(code); return; }
+  const previewUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1000';
+  openModal('Rug Photo — ' + code, `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <img id="stockLightboxImg" src="${previewUrl}" alt="${esc(code)}" style="max-width:100%;max-height:66vh;border-radius:12px;object-fit:contain;border:1px solid var(--border);" />
+      ${it ? `<div style="font-size:12px;color:var(--muted);text-align:center;">${esc(it.description || '')} · <strong>${esc(it.size || '')}</strong></div>` : ''}
+      <div id="stockLightboxStatus" style="font-size:11px;color:var(--muted);">Loading HD photo...</div>
+    </div>
+  `);
+  try {
+    const r = await apiPost({ action: 'getFullRugPhoto', fileId: fid });
+    const imgEl = document.getElementById('stockLightboxImg');
+    const stEl = document.getElementById('stockLightboxStatus');
+    if (r && r.ok && r.dataUrl && imgEl) {
+      imgEl.src = r.dataUrl;
+      if (stEl) stEl.textContent = 'HD Photo Ready';
+    } else if (stEl) {
+      stEl.textContent = '';
+    }
+  } catch (e) {
+    const stEl = document.getElementById('stockLightboxStatus');
+    if (stEl) stEl.textContent = '';
+  }
+}
+
 function buildKnottedTableHtml_() {
   const list = getFilteredKnottedItems_();
   const filtSqm = Math.round(list.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
@@ -13243,6 +13287,7 @@ function buildKnottedTableHtml_() {
       <table class="v44-table">
         <thead>
           <tr>
+            <th style="width:62px;">Photo</th>
             <th>Code</th>
             <th>Category</th>
             <th>Description</th>
@@ -13259,6 +13304,7 @@ function buildKnottedTableHtml_() {
             const cat = it.category || 'Hand Knotted';
             return `
             <tr>
+              <td style="padding:6px 8px;width:62px;">${_stockThumbHtml_(it, 52, 68)}</td>
               <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
               <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(cat)}</td>
               <td>
@@ -13281,7 +13327,7 @@ function buildKnottedTableHtml_() {
             </tr>`;
           }).join('')}
           <tr class="row-total">
-            <td colspan="4">Total Shown (${list.length} rugs)</td>
+            <td colspan="5">Total Shown (${list.length} rugs)</td>
             <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${filtSqm.toFixed(2)} m²</td>
             <td colspan="4"></td>
           </tr>
@@ -13295,15 +13341,20 @@ function buildKnottedTableHtml_() {
         const cat = it.category || 'Hand Knotted';
         return `
         <div class="card" style="padding:12px 14px;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
-              ${_stockCategoryBadgeHtml_(cat)}
-              ${it.location ? `<span class="badge blue" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            ${_stockThumbHtml_(it, 54, 72)}
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
+                  ${_stockCategoryBadgeHtml_(cat)}
+                  ${it.location ? `<span class="badge blue" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
+                </div>
+                ${_stockStatusBadgeHtml_(it.status)}
+              </div>
+              <div style="font-size:12.5px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
             </div>
-            ${_stockStatusBadgeHtml_(it.status)}
           </div>
-          <div style="font-size:12.5px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
           ${it.notes ? `<div style="font-size:11.5px;color:var(--gold);">📝 ${esc(it.notes)}</div>` : ''}
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
             <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
