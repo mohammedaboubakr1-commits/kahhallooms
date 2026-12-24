@@ -3505,29 +3505,51 @@ body.theme-light .floating-dock {
 }
 .kl-dock-liquid-pill {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 8px;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
   width: 68px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(197, 160, 89, 0.22) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.36), 0 4px 14px rgba(197, 160, 89, 0.22);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(197, 160, 89, 0.18) 100%
+  );
+  backdrop-filter: blur(18px) saturate(210%);
+  -webkit-backdrop-filter: blur(18px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
+    0 6px 20px rgba(0, 0, 0, 0.26),
+    0 2px 12px rgba(197, 160, 89, 0.22);
   pointer-events: none;
   z-index: 0;
-  transition: transform 0.46s var(--kl-spring-bounce), width 0.34s var(--kl-spring-smooth);
+  will-change: transform, width;
+  transition: transform 0.48s var(--kl-spring-bounce), width 0.36s var(--kl-spring-smooth), opacity 0.2s ease;
 }
 #floatingDock .nav-tab,
-.floating-dock .nav-tab {
+.floating-dock .nav-tab,
+body.theme-light #floatingDock .nav-tab,
+body.theme-light .floating-dock .nav-tab {
   position: relative !important;
   z-index: 1 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
   color: var(--kl-muted-on-dark) !important;
   transition: color 0.2s ease, transform 0.32s var(--kl-spring-bounce) !important;
 }
 #floatingDock .nav-tab.active,
-.floating-dock .nav-tab.active {
+.floating-dock .nav-tab.active,
+body.theme-light #floatingDock .nav-tab.active,
+body.theme-light .floating-dock .nav-tab.active {
   background: transparent !important;
+  border: 1px solid transparent !important;
   box-shadow: none !important;
+  outline: none !important;
   color: #F6E6C2 !important;
 }
 #floatingDock .nav-tab:active,
@@ -15292,8 +15314,19 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
     const dRect = dock.getBoundingClientRect();
     const bRect = activeTab.getBoundingClientRect();
     if (!bRect.width) return;
-    pill.style.width = bRect.width + 'px';
-    pill.style.transform = 'translate3d(' + ((bRect.left - dRect.left) - 8) + 'px, 0, 0)';
+    const targetX = Math.round(bRect.left - dRect.left);
+    const prevX = pill.dataset.klX ? Number(pill.dataset.klX) : targetX;
+    pill.dataset.klX = String(targetX);
+    pill.style.width = Math.round(bRect.width) + 'px';
+    if (Math.abs(targetX - prevX) > 4) {
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scaleX(1.08) scaleY(0.93)';
+      clearTimeout(pill._klGlideTimer);
+      pill._klGlideTimer = setTimeout(function () {
+        pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+      }, 160);
+    } else {
+      pill.style.transform = 'translate3d(' + targetX + 'px, 0, 0) scale(1)';
+    }
   }
 
   function setupDockObserver() {
