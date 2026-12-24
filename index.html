@@ -14812,6 +14812,254 @@ function jumpToAgingKnottedStock(filterVal) {
   }
 }
 
+function normalizeSalesSubGroup_(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s) return 'Other';
+  const low = s.toLowerCase();
+  if (low === 'kilim stock') return 'Kilim Stock';
+  if (low === 'kilim order') return 'Kilim Order';
+  if (low === 'hand tufted order') return 'Hand Tufted Order';
+  if (low === 'hand tufted stock') return 'Hand Tufted Stock';
+  if (low === 'cut loop order') return 'Cut Loop Order';
+  if (low === 'cut loop stock') return 'Cut Loop Stock';
+  if (low === 'hand knotted order') return 'Hand Knotted Order';
+  if (low.includes('heritage collection')) return 'Hand Knotted - Heritage';
+  if (low.includes('tribal color weave') && low.includes('order')) return 'Hand Knotted - Tribal Order';
+  if (low.includes('tribal color weave')) return 'Hand Knotted - Tribal Color Weave';
+  if (low.includes('vintage over-dye') || low.includes('vintage over dye')) return 'Hand Knotted - Vintage Over-Dye';
+  if (low.includes('vintage')) return 'Hand Knotted - Vintage';
+  if (low === 'olympus') return 'Olympus';
+  if (low === 'tapestry') return 'Tapestry';
+  if (low === 'seat cushion') return 'Seat Cushion';
+  return s.replace(/\s*-\s*/g, ' - ');
+}
+
+function setAnalyticsSubGroupMetric_(metric) {
+  STATE.analyticsSubGroupMetric = metric || 'sqm';
+  render();
+}
+
+function setAnalyticsSubGroupMonth_(monthIdx) {
+  STATE.analyticsSubGroupMonth = Number(monthIdx) || 0;
+  render();
+}
+
+function buildSubGroupSalesData_(hist) {
+  const map = {};
+  (hist || []).forEach(s => {
+    const grp = normalizeSalesSubGroup_(s.Group);
+    const sqm = Number(s.SQM || 0) || 0;
+    const rev = Number(s.Amount_EGP || 0) || 0;
+    let mNum = Number(s.Month || 0);
+    if (!(mNum >= 1 && mNum <= 12) && s.Sale_Date) {
+      const dm = String(s.Sale_Date).match(/^\d{4}-(\d{2})/);
+      if (dm) mNum = parseInt(dm[1], 10);
+    }
+    if (!map[grp]) {
+      map[grp] = {
+        group: grp,
+        months: Array.from({ length: 12 }, () => ({ sqm: 0, rev: 0, rugs: 0 })),
+        totalSqm: 0,
+        totalRev: 0,
+        totalRugs: 0
+      };
+    }
+    const rec = map[grp];
+    rec.totalSqm += sqm;
+    rec.totalRev += rev;
+    rec.totalRugs += 1;
+    if (mNum >= 1 && mNum <= 12) {
+      rec.months[mNum - 1].sqm += sqm;
+      rec.months[mNum - 1].rev += rev;
+      rec.months[mNum - 1].rugs += 1;
+    }
+  });
+  return Object.values(map);
+}
+
+function renderSubGroupBreakdownCard_(hist, yr) {
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const metric = STATE.analyticsSubGroupMetric || 'sqm';
+  const selMonth = Number(STATE.analyticsSubGroupMonth || 0); // 0 = All Year, 1..12 = specific month
+  const rows = buildSubGroupSalesData_(hist);
+
+  if (!rows.length) {
+    return `<div class="card" style="margin-bottom:14px;"><div class="card-title">Sub-Group Sales &amp; SQM Breakdown (${yr})</div><div class="empty" style="padding:14px;">No sales history data available for ${yr} yet.</div></div>`;
+  }
+
+  const getMetricVal = (obj) => metric === 'rev' ? obj.rev : (metric === 'rugs' ? obj.rugs : obj.sqm);
+  const getTotalVal = (rec) => metric === 'rev' ? rec.totalRev : (metric === 'rugs' ? rec.totalRugs : rec.totalSqm);
+  const fmtVal = (v) => {
+    if (!v) return '<span style="color:var(--muted);opacity:0.45;">—</span>';
+    if (metric === 'rev') return fmtMoney(Math.round(v));
+    if (metric === 'rugs') return String(Math.round(v));
+    return Number(v).toFixed(1);
+  };
+
+  let bodyHtml = '';
+  if (selMonth >= 1 && selMonth <= 12) {
+    // Single-month detailed view (Rugs + SQM + EGP + Share %)
+    const mIdx = selMonth - 1;
+    const mRows = rows
+      .map(r => ({ group: r.group, rugs: r.months[mIdx].rugs, sqm: r.months[mIdx].sqm, rev: r.months[mIdx].rev }))
+      .filter(r => r.rugs > 0 || r.sqm > 0 || r.rev > 0)
+      .sort((a, b) => (b.sqm - a.sqm) || (b.rev - a.rev));
+    const totRugs = mRows.reduce((s, x) => s + x.rugs, 0);
+    const totSqm = mRows.reduce((s, x) => s + x.sqm, 0);
+    const totRev = mRows.reduce((s, x) => s + x.rev, 0);
+    bodyHtml = mRows.length ? `
+      <div class="v44-table-wrap">
+        <table class="v44-table">
+          <thead>
+            <tr>
+              <th>Sub-Group (${MONTHS_SHORT[mIdx]} ${yr})</th>
+              <th style="text-align:right;">Rugs</th>
+              <th style="text-align:right;">SQM (m²)</th>
+              <th style="text-align:right;">Sales (EGP)</th>
+              <th style="text-align:right;">SQM %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${mRows.map(r => {
+              const pct = totSqm > 0 ? Math.round((r.sqm / totSqm) * 1000) / 10 : 0;
+              return `<tr>
+                <td style="font-weight:700;">${esc(r.group)}</td>
+                <td style="text-align:right;font-variant-numeric:tabular-nums;">${r.rugs}</td>
+                <td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${r.sqm.toFixed(2)} m²</td>
+                <td style="text-align:right;font-variant-numeric:tabular-nums;">${fmtMoney(Math.round(r.rev))}</td>
+                <td style="text-align:right;color:var(--gold);font-weight:700;">${pct}%</td>
+              </tr>`;
+            }).join('')}
+            <tr class="row-total">
+              <td>TOTAL (${MONTHS_SHORT[mIdx]} ${yr})</td>
+              <td style="text-align:right;">${totRugs}</td>
+              <td style="text-align:right;">${totSqm.toFixed(2)} m²</td>
+              <td style="text-align:right;">${fmtMoney(Math.round(totRev))}</td>
+              <td style="text-align:right;">100%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>` : `<div class="empty" style="padding:14px;">No sales recorded in ${MONTHS_SHORT[mIdx]} ${yr}.</div>`;
+  } else {
+    // Full-Year Jan-Dec Matrix
+    rows.sort((a, b) => getTotalVal(b) - getTotalVal(a));
+    const grandTotal = rows.reduce((s, r) => s + getTotalVal(r), 0);
+    const monthTotals = Array.from({ length: 12 }, (_, mi) => rows.reduce((s, r) => s + getMetricVal(r.months[mi]), 0));
+    const unitLbl = metric === 'rev' ? 'EGP' : (metric === 'rugs' ? 'Rugs' : 'm²');
+
+    bodyHtml = `
+      <div class="v44-table-wrap" style="overflow-x:auto;">
+        <table class="v44-table" style="font-size:11.5px;">
+          <thead>
+            <tr>
+              <th style="position:sticky;left:0;background:var(--surface);z-index:2;min-width:175px;">Sub-Group</th>
+              ${MONTHS_SHORT.map(m => `<th style="text-align:right;white-space:nowrap;">${m}</th>`).join('')}
+              <th style="text-align:right;white-space:nowrap;color:var(--gold);">Year (${unitLbl})</th>
+              <th style="text-align:right;white-space:nowrap;">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const rowTot = getTotalVal(r);
+              const pct = grandTotal > 0 ? Math.round((rowTot / grandTotal) * 1000) / 10 : 0;
+              return `<tr>
+                <td style="position:sticky;left:0;background:var(--surface);font-weight:700;white-space:nowrap;" title="${esc(r.group)} · ${r.totalRugs} rugs · ${r.totalSqm.toFixed(1)} m² · ${fmtMoney(Math.round(r.totalRev))} EGP">${esc(r.group)}</td>
+                ${r.months.map(mo => `<td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(getMetricVal(mo))}</td>`).join('')}
+                <td style="text-align:right;white-space:nowrap;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtVal(rowTot)}</td>
+                <td style="text-align:right;white-space:nowrap;color:var(--muted);">${pct}%</td>
+              </tr>`;
+            }).join('')}
+            <tr class="row-total">
+              <td style="position:sticky;left:0;background:var(--surface);font-weight:800;">TOTAL (${yr})</td>
+              ${monthTotals.map(mt => `<td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(mt)}</td>`).join('')}
+              <td style="text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;">${fmtVal(grandTotal)}</td>
+              <td style="text-align:right;">100%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  return `
+    <div class="card border-gold" style="margin-bottom:14px;">
+      <div class="card-top" style="margin-bottom:8px;">
+        <div>
+          <div class="card-title">📐 Sub-Group Sales &amp; SQM Breakdown (${yr})</div>
+          <div class="card-sub">Monthly &amp; annual performance per collection / order type (from 1_Input_Sales)</div>
+        </div>
+        <button class="btn-sm gold" onclick="exportSubGroupAnalyticsExcel_()">📥 Export Excel</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button class="f-chip ${metric==='sqm'?'active':''}" onclick="setAnalyticsSubGroupMetric_('sqm')">📏 SQM (m²)</button>
+          <button class="f-chip ${metric==='rev'?'active':''}" onclick="setAnalyticsSubGroupMetric_('rev')">💰 Sales (EGP)</button>
+          <button class="f-chip ${metric==='rugs'?'active':''}" onclick="setAnalyticsSubGroupMetric_('rugs')">🧶 Rugs (Count)</button>
+        </div>
+        <select class="field-inp" style="width:auto;min-width:140px;padding:5px 10px;font-size:12px;" onchange="setAnalyticsSubGroupMonth_(this.value)">
+          <option value="0" ${selMonth === 0 ? 'selected' : ''}>All Year Matrix (${yr})</option>
+          ${MONTHS_SHORT.map((m, i) => `<option value="${i + 1}" ${selMonth === (i + 1) ? 'selected' : ''}>${m} ${yr} Detail</option>`).join('')}
+        </select>
+      </div>
+
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+function exportSubGroupAnalyticsExcel_() {
+  const hist = STATE.salesHistory2026 || [];
+  const yr = STATE.activeYear || new Date().getFullYear();
+  const rows = buildSubGroupSalesData_(hist);
+  if (!rows.length) { toast('No sales history data to export'); return; }
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const colLetters = ['B','C','D','E','F','G','H','I','J','K','L','M'];
+
+  const makeMetricSheet = (sheetName, title, metricKey, roundFn) => {
+    const sorted = rows.slice().sort((a, b) => {
+      const av = metricKey === 'rev' ? a.totalRev : (metricKey === 'rugs' ? a.totalRugs : a.totalSqm);
+      const bv = metricKey === 'rev' ? b.totalRev : (metricKey === 'rugs' ? b.totalRugs : b.totalSqm);
+      return bv - av;
+    });
+    const outRows = sorted.map((r, idx) => {
+      const rNum = 4 + idx;
+      const monthVals = r.months.map(mo => roundFn(mo[metricKey]));
+      const rowTot = roundFn(metricKey === 'rev' ? r.totalRev : (metricKey === 'rugs' ? r.totalRugs : r.totalSqm));
+      return {
+        cells: [r.group].concat(monthVals).concat([{ f: `SUM(B${rNum}:M${rNum})`, v: rowTot }])
+      };
+    });
+    const endR = 3 + sorted.length;
+    const totCells = ['TOTAL'].concat(colLetters.map((col, mi) => {
+      const mv = roundFn(sorted.reduce((s, r) => s + r.months[mi][metricKey], 0));
+      return { f: `SUM(${col}4:${col}${endR})`, v: mv };
+    }));
+    const grandV = roundFn(sorted.reduce((s, r) => s + (metricKey === 'rev' ? r.totalRev : (metricKey === 'rugs' ? r.totalRugs : r.totalSqm)), 0));
+    totCells.push({ f: `SUM(N4:N${endR})`, v: grandV });
+    outRows.push({ cells: totCells, style: 'grand' });
+
+    return {
+      name: sheetName,
+      title: `KAHHAL LOOMS — ${title} (${yr})`,
+      subtitle: `Date: ${STATE.today} · Source: 1_Input_Sales`,
+      headers: ['Sub-Group'].concat(MONTHS_SHORT).concat(['Year Total']),
+      colWidths: [30, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 14],
+      rows: outRows,
+      orientation: 'landscape'
+    };
+  };
+
+  const sheets = [
+    makeMetricSheet('SQM by Sub-Group', 'Monthly & Annual SQM (m²) by Sub-Group', 'sqm', v => Math.round((v || 0) * 100) / 100),
+    makeMetricSheet('Sales EGP by Sub-Group', 'Monthly & Annual Sales (EGP) by Sub-Group', 'rev', v => Math.round(v || 0)),
+    makeMetricSheet('Rugs by Sub-Group', 'Monthly & Annual Rug Count by Sub-Group', 'rugs', v => Math.round(v || 0))
+  ];
+
+  const blob = buildA4PrintXlsxBlob(sheets);
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_SubGroup_Analytics_${yr}_${STATE.today}.xlsx`, 'Sub-Group Sales & SQM Analytics');
+  toast('Sub-Group Analytics Excel exported!');
+}
+
 function renderExecutiveAnalyticsTab() {
   if (STATE.role === 'showroom') {
     return `<div class="empty">Executive Analytics &amp; Cash Forecast are restricted to Admin access.</div>`;
@@ -15052,6 +15300,8 @@ function renderExecutiveAnalyticsTab() {
           </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">No material data yet.</div>'}
       </div>
     </div>
+
+    ${renderSubGroupBreakdownCard_(hist, yr)}
 
     <div class="card-grid two-col">
       <div class="card">
