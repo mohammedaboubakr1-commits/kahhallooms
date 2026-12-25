@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests;" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0E1014" />
@@ -2487,6 +2487,14 @@ body {
 @keyframes klOrbFloat3 {
   0% { transform: translate3d(-30px, 20px, 0) scale(0.95); }
   100% { transform: translate3d(35px, -40px, 0) scale(1.10); }
+}
+@media (max-width: 820px) {
+  .kl-orb, .kl-orb-1, .kl-orb-2, .kl-orb-3 {
+    animation: none !important;
+    filter: none !important;
+    will-change: auto !important;
+    opacity: 0.28;
+  }
 }
 
 #appShell { position: relative; z-index: 1; }
@@ -4986,19 +4994,22 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     STATE.clientVisits = []; STATE.closing = []; STATE.accountability = [];
     STATE.monthEnd = null; STATE.catalogPdfs = null;
     STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
-    if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
+    if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.lastResult = null; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
     if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
     if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }]; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
     if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }]; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
     if (STATE.cashFlow) STATE.cashFlow.data = null;
     if (STATE.vat) { STATE.vat.data = null; STATE.vat.uploadQueue = []; }
-    if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; }
+    if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; if (STATE.knottedStock.reconcile) STATE.knottedStock.reconcile.data = null; }
   }
   updateOfflineQueueBanner_();
   _lastSafeSnapBlob = null; _lastSafeSnapPdfContext = null;
   if (window._lastSafeSnapPreviewUrl) { try { URL.revokeObjectURL(window._lastSafeSnapPreviewUrl); } catch (re) {} window._lastSafeSnapPreviewUrl = null; }
   if (typeof _lastPosterBlob !== 'undefined') _lastPosterBlob = null;
+  if (typeof _lastTrialPassBlob !== 'undefined') _lastTrialPassBlob = null;
+  if (typeof _lastTrialPassCanvas !== 'undefined') _lastTrialPassCanvas = null;
+  if (window._lastTrialPassPreviewUrl) { try { URL.revokeObjectURL(window._lastTrialPassPreviewUrl); } catch (re2) {} window._lastTrialPassPreviewUrl = null; }
   const mainEl = document.getElementById('mainContent') || document.querySelector('.main-content');
   if (mainEl) mainEl.innerHTML = '';
   document.getElementById('appShell').style.display = 'none';
@@ -5678,7 +5689,7 @@ function renderOrderCard(o) {
     { act: 'editOrder', row: o._row, label: '✏️ Edit' },
     ...(flow !== 'order' ? [{ act: 'convertToOrder', row: o._row, label: '🔄 Convert to PO' }] : []),
     { act: 'clientProfile', name: o.Client || '', label: '👤 Client 360' },
-    { act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }
+    ...(isAdmin() ? [{ act: 'archiveRow', sheet: 'Orders_Samples', row: o._row, id: o.ID || '', label: '🗑️ Archive', title: o.Client || o.ID || 'Order', danger: true }] : [])
   ];
 
   const primaryActionBtn = next
@@ -6032,7 +6043,12 @@ const SHEET_TO_STATE_KEY = {
   Orders_Samples: 'orders', Tasks: 'tasks', Cash_Receivables: 'receivables',
   Trials_Reserved: 'trials', Washing_Rugs: 'washing', Cash_Outflows: 'outflows', Accountability_Log: 'accountability'
 };
+function isAdmin() {
+  return !!(STATE && STATE.role === 'admin');
+}
+
 async function deleteCardItem(sheet, row, label, idVal) {
+  if (!isAdmin()) { toast('Admin access is required to archive items'); return; }
   const name = String(label || 'this item').trim();
   if (!confirm('Archive "' + name + '"?\n\nYou can tap Undo right away or restore it from Archive_Trash anytime.')) return;
   const key = SHEET_TO_STATE_KEY[sheet];
@@ -7323,7 +7339,7 @@ function renderTaskCard(t) {
           <span class="badge ${isDone?'green':(isOverdue?'red':'gold')}">${isOverdue?'Overdue':esc(t.Status)}</span>
           ${cardMenuHtml([
             { act: 'editTask', row: t._row, label: '✏️ Edit' },
-            { act: 'archiveRow', sheet: 'Tasks', row: t._row, id: t.Task_ID || '', title: t.Title || 'Task', label: '🗑️ Archive', danger: true }
+            ...(isAdmin() ? [{ act: 'archiveRow', sheet: 'Tasks', row: t._row, id: t.Task_ID || '', title: t.Title || 'Task', label: '🗑️ Archive', danger: true }] : [])
           ])}
         </div>
       </div>
@@ -7408,7 +7424,7 @@ function renderTrialCard(t) {
             { act: 'trialToQuote', row: t._row, label: '→ Convert to Stock Quote' },
             { act: 'editTrial', row: t._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: t.Client || '', label: '👤 Client 360' },
-            { act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || (isHomeTrial ? 'Home Trial' : 'Reserved Rug'), label: '🗑️ Archive', danger: true }
+            ...(isAdmin() ? [{ act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || (isHomeTrial ? 'Home Trial' : 'Reserved Rug'), label: '🗑️ Archive', danger: true }] : [])
           ])}
         </div>
       </div>
@@ -7516,7 +7532,7 @@ function renderWashingCard(w) {
           ${cardMenuHtml([
             { act: 'editWashing', row: w._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: w.Client || '', label: '👤 Client 360' },
-            { act: 'archiveRow', sheet: 'Washing_Rugs', row: w._row, id: w.Wash_ID || '', title: w.Client || w.Wash_ID || 'Washing Rug', label: '🗑️ Archive', danger: true }
+            ...(isAdmin() ? [{ act: 'archiveRow', sheet: 'Washing_Rugs', row: w._row, id: w.Wash_ID || '', title: w.Client || w.Wash_ID || 'Washing Rug', label: '🗑️ Archive', danger: true }] : [])
           ])}
         </div>
       </div>
@@ -8012,6 +8028,7 @@ function openModal(title, html) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
   mb.style.display = 'flex';
+  mb.classList.add('open');
   if (document.body.classList.contains('hide-money')) tagMoneyNodes();
   document.documentElement.classList.add('modal-open');
   document.body.classList.add('modal-open');
@@ -8024,6 +8041,7 @@ function closeModal(fromPopState) {
   const mb = document.getElementById('modalBackdrop');
   if (!mb || mb.style.display === 'none') return;
   mb.style.display = 'none';
+  mb.classList.remove('open');
   document.documentElement.classList.remove('modal-open');
   document.body.classList.remove('modal-open');
   if (!fromPopState && _modalHistoryPushed) {
@@ -8156,7 +8174,7 @@ function submitOrder(row) {
       saveDashCache();
       await apiPost({ action: 'saveOrder', row: targetRow, id: prev.ID || '', data: buildOrderPayload_(prev) });
     });
-  } else {
+  } else if (isAdmin()) {
     const newId = data.ID;
     pushUndo('Add ' + (data.Client || newId), async () => {
       const cur = STATE.orders.find(x => x.ID === newId);
@@ -8259,14 +8277,16 @@ function submitConvertToOrder(sampleRow) {
   };
   const prevSample = JSON.parse(JSON.stringify(s));
   const willAdvance = getStageIndex(s.Stage) < 4;
-  pushUndo('Convert → ' + poId, async () => {
-    const curNew = STATE.orders.find(x => x.ID === poId);
-    await apiPost({ action: 'deleteRow', sheet: 'Orders_Samples', row: curNew ? curNew._row : 0, id: poId });
-    if (willAdvance) {
-      const curS = STATE.orders.find(x => (prevSample.ID && x.ID === prevSample.ID) || x._row === prevSample._row);
-      await apiPost({ action: 'saveOrder', row: curS ? curS._row : prevSample._row, id: prevSample.ID || '', data: buildOrderPayload_(prevSample) });
-    }
-  });
+  if (isAdmin()) {
+    pushUndo('Convert → ' + poId, async () => {
+      const curNew = STATE.orders.find(x => x.ID === poId);
+      await apiPost({ action: 'deleteRow', sheet: 'Orders_Samples', row: curNew ? curNew._row : 0, id: poId });
+      if (willAdvance) {
+        const curS = STATE.orders.find(x => (prevSample.ID && x.ID === prevSample.ID) || x._row === prevSample._row);
+        await apiPost({ action: 'saveOrder', row: curS ? curS._row : prevSample._row, id: prevSample.ID || '', data: buildOrderPayload_(prevSample) });
+      }
+    });
+  }
   closeModal();
   if (willAdvance) {
     advanceStage(sampleRow, 'Delivered', true);
@@ -8310,7 +8330,7 @@ function submitTask(row) {
       saveDashCache();
       await apiPost({ action: 'saveTask', row: targetRow, id: prev.Task_ID || '', data: restoreData });
     });
-  } else {
+  } else if (isAdmin()) {
     const newId = data.Task_ID;
     pushUndo('Add Task: ' + data.Title.slice(0, 22), async () => {
       const cur = STATE.tasks.find(x => x.Task_ID === newId);
@@ -8816,7 +8836,7 @@ function submitTrial(row) {
       saveDashCache();
       await apiPost({ action: 'saveTrial', row: targetRow, id: prev.Record_ID || '', data: restoreData });
     });
-  } else {
+  } else if (isAdmin()) {
     const newId = data.Record_ID;
     pushUndo('Add Trial: ' + data.Client, async () => {
       const cur = STATE.trials.find(x => x.Record_ID === newId);
@@ -8869,7 +8889,7 @@ function submitWashing(row) {
       saveDashCache();
       await apiPost({ action: 'saveWashing', row: targetRow, id: prev.Wash_ID || '', data: restoreData });
     });
-  } else {
+  } else if (isAdmin()) {
     const newId = data.Wash_ID;
     pushUndo('Add Cleaning: ' + data.Client, async () => {
       const cur = STATE.washing.find(x => x.Wash_ID === newId);
@@ -9621,8 +9641,8 @@ function renderQuoteTufted() {
         <div class="field-group"><label>Discount %</label><input type="number" min="0" max="100" value="${esc(q.discountPct)}" oninput="STATE.quoteTufted.discountPct=Number(this.value||0);updateTuftedTotalsHint()" /></div>
         <div class="field-group"><label>Amount Paid (EGP)</label><input type="number" class="money-input" min="0" value="${esc(q.amountPaid)}" oninput="STATE.quoteTufted.amountPaid=Number(this.value||0);updateTuftedTotalsHint()" /></div>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px;cursor:pointer;">
-        <input type="checkbox" ${q.syncToCommandCenter ? 'checked' : ''} onchange="STATE.quoteTufted.syncToCommandCenter=this.checked" />
+      <label class="admin-only" style="display:${isAdmin() ? 'flex' : 'none'};align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px;cursor:pointer;">
+        <input id="qtSyncToCommandCenter" type="checkbox" ${isAdmin() && q.syncToCommandCenter ? 'checked' : ''} ${isAdmin() ? '' : 'disabled'} onchange="STATE.quoteTufted.syncToCommandCenter=isAdmin()&&this.checked" />
         Sync confirmed order to Command Center (Orders_Samples & Cash_Receivables)
       </label>
     </div>
@@ -9672,8 +9692,9 @@ function qtTuftedRemove(i) {
 
 async function qtCreateTuftedExcel() {
   const q = STATE.quoteTufted;
+  const syncToCc = isAdmin() && !!q.syncToCommandCenter;
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
-  if (q.syncToCommandCenter && !String(q.poNum || '').trim()) { toast('Enter PO# (e.g. POT26068) to sync to Command Center'); return; }
+  if (syncToCc && !String(q.poNum || '').trim()) { toast('Enter PO# (e.g. POT26068) to sync to Command Center'); return; }
   for (let i = 0; i < (q.items || []).length; i++) {
     const it = q.items[i];
     const isRect = !it.shape || it.shape === 'Rectangular';
@@ -9694,7 +9715,7 @@ async function qtCreateTuftedExcel() {
       requestId: qReqId,
       client: q.client, tel: q.tel, address: q.address, email: q.email,
       poNum: q.poNum, date: q.date, discountPct: q.discountPct, vatPct: q.vatPct,
-      amountPaid: q.amountPaid, syncToCommandCenter: q.syncToCommandCenter,
+      amountPaid: q.amountPaid, syncToCommandCenter: syncToCc,
       items: q.items
     });
     q.result = res;
@@ -11496,7 +11517,9 @@ function renderOutflowsTableHtml(list) {
 function _xmlEsc(s) {
   let str = String(s === null || s === undefined ? '' : s)
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '');
-  if (/^[\s\t\r\n]*[=+\-@]/.test(str)) str = "'" + str;
+  const trimmed = str.replace(/^[\s\t\r\n]+/, '');
+  const isSafePhone = /^\+(?=.*\d)[\d\s\-()]+$/.test(trimmed);
+  if (!isSafePhone && /^[=+\-@]/.test(trimmed)) str = "'" + str;
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function _xmlEscFormula(s) {
@@ -13710,7 +13733,7 @@ function renderReconcileModal_() {
   } else {
     listHtml = priceDiffs.length
       ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Deck</th><th style="text-align:right;">Odoo Incl. VAT</th><th style="text-align:right;">Slide Price</th><th style="text-align:right;">Diff</th></tr></thead><tbody>${priceDiffs.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.deck)}</td><td style="text-align:right;">${fmtMoney(x.odooVatIncl)}</td><td style="text-align:right;">${fmtMoney(x.slidePrice)}</td><td style="text-align:right;font-weight:700;color:${x.diff > 0 ? '#f59e0b' : '#ef4444'};">${x.diff > 0 ? '+' : ''}${fmtMoney(x.diff)}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="empty">✅ Zero price mismatches (> 50 EGP) between Odoo (+14% VAT) and Slides!</div>`;
+      : `<div class="empty">✅ Zero price mismatches (> 500 EGP) between Odoo (+14% VAT) and Slides!</div>`;
   }
 
   const html = `
@@ -13771,7 +13794,7 @@ function exportReconcileExcel_() {
   sheets.push({
     name: 'Price Mismatches',
     title: `Price Differences: Odoo (+14% VAT) vs Slides (${d.category})`,
-    subtitle: `Date: ${STATE.today} · Difference > 50 EGP`,
+    subtitle: `Date: ${STATE.today} · Difference > 500 EGP`,
     headers: ['Code', 'Category', 'Deck', 'Size', 'Odoo Pre-VAT', 'Odoo Incl. VAT', 'Slide Price', 'Diff (Slide - Odoo)'],
     colWidths: [16, 15, 26, 14, 14, 15, 14, 16],
     rows: (d.priceMismatches || []).map(x => ({ cells: [x.code, x.category, x.deck, x.size, Number(x.odooPreVat || 0), Number(x.odooVatIncl || 0), Number(x.slidePrice || 0), Number(x.diff || 0)] })),
@@ -14634,11 +14657,36 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
 
+  const _showSwUpdateBanner_ = () => {
+    try { toast('Update ready — tap to refresh'); } catch (e) {}
+    if (document.getElementById('klSwUpdateBanner')) return;
+    const btn = document.createElement('button');
+    btn.id = 'klSwUpdateBanner';
+    btn.type = 'button';
+    btn.textContent = '↻ Update ready — tap to refresh';
+    btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 60px);left:50%;transform:translateX(-50%);z-index:10050;padding:8px 16px;border-radius:999px;border:1px solid #D4AF37;background:rgba(20,23,29,0.96);color:#F5E6B3;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+    btn.onclick = () => {
+      if (_swReloading) return;
+      _swReloading = true;
+      try { if (typeof saveFormDraftsNow_ === 'function') saveFormDraftsNow_(); } catch (e) {}
+      window.location.reload();
+    };
+    document.body.appendChild(btn);
+  };
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // Only auto-reload when upgrading from an existing Service Worker (skip first-time install claim)
     if (!_hadSwController || _swReloading) return;
-    _swReloading = true;
     try { if (typeof saveFormDraftsNow_ === 'function') saveFormDraftsNow_(); } catch (e) {}
+    const mb = document.getElementById('modalBackdrop');
+    const ae = document.activeElement;
+    const isModalOpen = !!(mb && (mb.classList.contains('open') || mb.style.display === 'flex')) || document.body.classList.contains('modal-open');
+    const isActiveInput = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT'));
+    if (isModalOpen || isActiveInput) {
+      _showSwUpdateBanner_();
+      return;
+    }
+    _swReloading = true;
     try { toast('App updated to v4.9.6 — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
@@ -16407,6 +16455,7 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
 
   let activeHoverCard = null;
   document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
     if (activeHoverCard && activeHoverCard !== card) {
       activeHoverCard.style.setProperty('--kl-glare', '0');
