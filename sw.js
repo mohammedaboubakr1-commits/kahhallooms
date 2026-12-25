@@ -1,7 +1,7 @@
 /* ============================================================================
- * KAHHAL LOOMS Command Center — Service Worker (v4.9.4)
+ * KAHHAL LOOMS Command Center — Service Worker (v4.9.6)
  * Strategy:
- *  - Cache name: kl-command-center-v4.9.4 (auto-purges all older caches on activate)
+ *  - Cache name: kl-command-center-v4.9.6 (auto-purges all older caches on activate)
  *  - Immediate activation & control via skipWaiting() + clients.claim()
  *  - Strict cache & interception bypass (never cached, handled natively by browser):
  *      * Non-GET requests (all POST mutations, logins & offline queue flushes)
@@ -14,8 +14,8 @@
  *  - Stale-While-Revalidate for local brand assets (logos/icons) & static CDNs (Google Fonts)
  * ============================================================================ */
 
-const APP_VERSION = 'v4.9.4';
-const CACHE_NAME = 'kl-command-center-v4.9.4';
+const APP_VERSION = 'v4.9.6';
+const CACHE_NAME = 'kl-command-center-v4.9.6';
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
 const INDEX_HTML_URL = new URL('./index.html', self.location.href).href;
@@ -136,7 +136,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    // Fetch a fresh copy of v4.9.4 index.html bypassing browser HTTP cache
+    // Fetch a fresh copy of v4.9.6 index.html bypassing browser HTTP cache
     let shellRes = null;
     try {
       const res = await fetch(INDEX_HTML_URL, {
@@ -200,6 +200,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (!event || !event.source) return;
+  try {
+    if (!event.source.url || new URL(event.source.url).origin !== self.location.origin) return;
+  } catch (_) { return; }
   const data = event.data;
   if (data === 'SKIP_WAITING' || (data && data.type === 'SKIP_WAITING')) {
     self.skipWaiting();
