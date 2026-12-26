@@ -4609,6 +4609,8 @@ function clearStoredToken_() {
 }
 const LEGACY_STORAGE_PASS = 'kl_v13_pass';
 
+let _safeMonthCache = {};
+
 let STATE = {
   role: 'showroom',
   hasShowroomPass: false,
@@ -4618,6 +4620,8 @@ let STATE = {
   activeYear: new Date().getFullYear(),
   availableYears: [new Date().getFullYear()],
   selectedYear: null,
+  safeMonth: '',
+  safeMonthLoading: false,
   closingScope: 'month',
   monthEnd: null,
   catalogPdfs: null,
@@ -5202,6 +5206,7 @@ function saveDashCache(immediate) {
         outflows: isSr ? [] : STATE.outflows,
         activeYear: STATE.activeYear,
         availableYears: STATE.availableYears,
+        safeMonth: isSr ? '' : (STATE.safeMonth || ''),
         monthEnd: isSr ? null : STATE.monthEnd,
         catalogPdfs: STATE.catalogPdfs,
         salesHistory2026: STATE.salesHistory2026,
@@ -5566,7 +5571,17 @@ function applyData(data, skipCacheSave) {
   if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
   if (data.activeYear) STATE.activeYear = Number(data.activeYear);
   if (Array.isArray(data.availableYears) && data.availableYears.length) STATE.availableYears = data.availableYears.map(Number);
+  if (data.safeMonth !== undefined) STATE.safeMonth = String(data.safeMonth || '');
   if (data.monthEnd !== undefined) STATE.monthEnd = data.monthEnd;
+  _safeMonthCache = {};
+  if (STATE.monthEnd && STATE.monthEnd.treasury && STATE.monthEnd.treasury.monthTab) {
+    const tr0 = STATE.monthEnd.treasury;
+    _safeMonthCache[String(tr0.activeYear || STATE.activeYear) + ':' + tr0.monthTab] = {
+      treasury: JSON.parse(JSON.stringify(tr0)),
+      outflows: JSON.parse(JSON.stringify(STATE.outflows || []))
+    };
+    if (tr0.dashboardMonthTab && tr0.monthTab === tr0.dashboardMonthTab) STATE.safeMonth = '';
+  }
   if (data.catalogPdfs) STATE.catalogPdfs = data.catalogPdfs;
   if (data.salesHistory2026) STATE.salesHistory2026 = data.salesHistory2026;
   if (Array.isArray(data.clientVisits)) STATE.clientVisits = data.clientVisits;
@@ -5594,10 +5609,103 @@ function defaultMonthLabel() {
   return months[new Date().getMonth()] + ' ' + (STATE.activeYear || new Date().getFullYear());
 }
 
+const SAFE_MONTHS_LIST = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function getActiveDashboardSafeMonth_() {
+  const me = STATE.monthEnd || {};
+  const tr = me.treasury || {};
+  if (tr.dashboardMonthTab && SAFE_MONTHS_LIST.includes(tr.dashboardMonthTab)) return tr.dashboardMonthTab;
+  const fromLbl = String(me.monthLabel || '').trim().slice(0, 3);
+  if (SAFE_MONTHS_LIST.includes(fromLbl)) return fromLbl;
+  if (tr.monthTab && SAFE_MONTHS_LIST.includes(tr.monthTab)) return tr.monthTab;
+  return SAFE_MONTHS_LIST[new Date().getMonth()] || 'Dec';
+}
+
+function getDisplayedSafeMonth_() {
+  const tr = (STATE.monthEnd && STATE.monthEnd.treasury) || {};
+  if (STATE.safeMonth && SAFE_MONTHS_LIST.includes(STATE.safeMonth)) return STATE.safeMonth;
+  if (tr.monthTab && SAFE_MONTHS_LIST.includes(tr.monthTab)) return tr.monthTab;
+  return getActiveDashboardSafeMonth_();
+}
+
+function defaultOutflowDateForDisplayedMonth_() {
+  const todayStr = String(STATE.today || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const yr = Number((STATE.monthEnd && STATE.monthEnd.treasury && STATE.monthEnd.treasury.activeYear) || STATE.activeYear || new Date().getFullYear());
+  const dispM = getDisplayedSafeMonth_();
+  const mIdx = SAFE_MONTHS_LIST.indexOf(dispM);
+  if (mIdx < 0 || !yr) return todayStr;
+  const mm = String(mIdx + 1).padStart(2, '0');
+  const todayYm = todayStr.slice(0, 7);
+  const targetYm = `${yr}-${mm}`;
+  if (todayYm === targetYm) return todayStr;
+  if (targetYm < todayYm) {
+    const lastDay = new Date(yr, mIdx + 1, 0).getDate();
+    return `${yr}-${mm}-${String(lastDay).padStart(2, '0')}`;
+  }
+  return `${yr}-${mm}-01`;
+}
+
+async function switchSafeMonth(monthShort, forceReload) {
+  const dashM = getActiveDashboardSafeMonth_();
+  const targetM = (monthShort && SAFE_MONTHS_LIST.includes(monthShort)) ? monthShort : dashM;
+  const curM = (STATE.monthEnd && STATE.monthEnd.treasury && STATE.monthEnd.treasury.monthTab) || '';
+  if (!forceReload && targetM === curM && !STATE.safeMonthLoading) {
+    STATE.safeMonth = (targetM === dashM) ? '' : targetM;
+    render();
+    return;
+  }
+  STATE.safeMonth = (targetM === dashM) ? '' : targetM;
+  const cacheKey = String(STATE.activeYear || '') + ':' + targetM;
+  if (!forceReload && _safeMonthCache[cacheKey]) {
+    const cached = _safeMonthCache[cacheKey];
+    STATE.outflows = JSON.parse(JSON.stringify(cached.outflows || []));
+    if (!STATE.monthEnd) STATE.monthEnd = { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
+    STATE.monthEnd.treasury = JSON.parse(JSON.stringify(cached.treasury));
+    saveDashCache();
+    render();
+    return;
+  }
+  STATE.safeMonthLoading = true;
+  render();
+  try {
+    const res = await apiPost({ action: 'getSafeMonth', year: STATE.activeYear, monthTab: targetM });
+    STATE.safeMonthLoading = false;
+    if (!res || !res.ok || !res.treasury) {
+      toast((res && res.error) || ('Could not load ' + targetM + ' Safe & Expenses'));
+      render();
+      return;
+    }
+    _safeMonthCache[cacheKey] = {
+      treasury: JSON.parse(JSON.stringify(res.treasury)),
+      outflows: JSON.parse(JSON.stringify(res.outflows || []))
+    };
+    STATE.outflows = Array.isArray(res.outflows) ? res.outflows : [];
+    if (!STATE.monthEnd) STATE.monthEnd = { monthLabel: defaultMonthLabel(), summary: {}, waMessages: [] };
+    STATE.monthEnd.treasury = res.treasury;
+    const effDash = res.dashboardMonthTab || res.treasury.dashboardMonthTab || dashM;
+    STATE.safeMonth = (res.treasury.monthTab === effDash) ? '' : res.treasury.monthTab;
+    saveDashCache();
+    render();
+  } catch (e) {
+    STATE.safeMonthLoading = false;
+    render();
+  }
+}
+
+function stepSafeMonth_(delta) {
+  const cur = getDisplayedSafeMonth_();
+  const idx = SAFE_MONTHS_LIST.indexOf(cur);
+  const nextIdx = idx >= 0 ? (idx + delta + 12) % 12 : 0;
+  switchSafeMonth(SAFE_MONTHS_LIST[nextIdx]);
+}
+
 function switchYear(yr) {
   const y = Number(yr);
   if (!y || y === STATE.activeYear) return;
   STATE.selectedYear = y;
+  STATE.safeMonth = '';
+  STATE.safeMonthLoading = false;
+  _safeMonthCache = {};
   STATE.cashFlow.data = null;
   STATE.vat.data = null;
   const curCalYr = new Date().getFullYear();
@@ -5607,13 +5715,16 @@ function switchYear(yr) {
 
 async function initNewYearFromApp(targetYr) {
   const yr = Number(targetYr) || Math.max(2027, new Date().getFullYear());
-  if (!confirm(`Initialize "Master Financial System ${yr}" in Google Drive now?\n\nThis carries over Dec ${yr - 1} closing Cash & HK balances and prepares clean ${yr} tabs.`)) return;
-  toast(`Preparing Master Financial System ${yr}...`);
+  if (!confirm(`Initialize "Master Financial System ${yr}" in Google Drive now?\n\nThis carries over Dec ${yr - 1} closing Cash & HK balances, prepares clean ${yr} tabs, and provisions VAT 1,2,3 ${yr}.`)) return;
+  toast(`Preparing Master Financial System ${yr} + VAT 1,2,3 ${yr}...`);
   try {
     const res = await apiPost({ action: 'initNewYearSheets', year: yr });
     if (res && res.ok) {
-      toast(res.alreadyExisted ? `Master Financial System ${yr} is already active ✓` : `✓ Created Master Financial System ${yr}!`);
+      const vatNote = (res.companions && res.companions.vatQ1Sheet) ? ` + VAT 1,2,3 ${yr}` : '';
+      toast(res.alreadyExisted ? `Master Financial System ${yr}${vatNote} is active ✓` : `✓ Created Master Financial System ${yr}${vatNote}!`);
       STATE.selectedYear = yr;
+      STATE.safeMonth = '';
+      _safeMonthCache = {};
       await loadData(true);
     }
   } catch (e) {}
@@ -5630,7 +5741,7 @@ async function loadData(showToast, silentBg) {
     const res = await fetchWithTimeout_(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast, year: STATE.selectedYear || undefined })
+      body: JSON.stringify({ action: 'getAll', token, forceRefresh: !!showToast, year: STATE.selectedYear || undefined, safeMonth: STATE.safeMonth || undefined })
     }, isJanOrYearSwitch ? 65000 : 30000);
     const data = await res.json();
     if (!silentBg) setLoading(false);
@@ -5751,6 +5862,7 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     STATE.washing = []; STATE.outflows = []; STATE.salesHistory2026 = [];
     STATE.clientVisits = []; STATE.closing = []; STATE.accountability = [];
     STATE.monthEnd = null; STATE.catalogPdfs = null;
+    STATE.safeMonth = ''; STATE.safeMonthLoading = false; _safeMonthCache = {};
     STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.lastResult = null; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
@@ -7063,10 +7175,15 @@ async function deleteCardItem(sheet, row, label, idVal) {
 
 async function restoreArchivedItem(archiveId, name) {
   try {
-    const res = await apiPost({ action: 'restoreArchivedRow', archiveId });
+    const res = await apiPost({ action: 'restoreArchivedRow', archiveId, viewMonthTab: STATE.safeMonth || '' });
     if (res && res.ok) {
+      _safeMonthCache = {};
+      if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
+      if (res.monthEnd) STATE.monthEnd = res.monthEnd;
       STATE.cashFlow.data = null;
       STATE.knottedStock.summary = null;
+      saveDashCache();
+      render();
       toast('Restored: ' + (name || 'Item'));
     }
     return !!(res && res.ok);
@@ -7362,12 +7479,13 @@ function getChronoOutflows_(sourceList) {
   const cashOutTotal = +filled.reduce((s, o) => s + (!o.Is_Income && isOutflowCashSafeMove_(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
 
   let openingBal = null;
+  const isDashActiveMonth = !tr.dashboardMonthTab || !tr.monthTab || tr.monthTab === tr.dashboardMonthTab;
   if (typeof tr.monthOpening === 'number' && isFinite(tr.monthOpening)) {
     openingBal = +Number(tr.monthOpening).toFixed(2);
   } else if (typeof tr.monthClosing === 'number' && isFinite(tr.monthClosing)) {
     const sheetIn = (typeof tr.monthIn === 'number' && isFinite(tr.monthIn)) ? +Number(tr.monthIn).toFixed(2) : cashInTotal;
     openingBal = +(Number(tr.monthClosing) - sheetIn + cashOutTotal).toFixed(2);
-  } else if (typeof tr.balance === 'number' && isFinite(tr.balance)) {
+  } else if (isDashActiveMonth && typeof tr.balance === 'number' && isFinite(tr.balance)) {
     const sheetIn = (typeof tr.monthIn === 'number' && isFinite(tr.monthIn)) ? +Number(tr.monthIn).toFixed(2) : cashInTotal;
     openingBal = +(Number(tr.balance) - sheetIn + cashOutTotal).toFixed(2);
   } else {
@@ -7852,23 +7970,43 @@ function renderFinance() {
       </div>
     `;
   } else {
-    const activeTabLabel = (me.treasury && me.treasury.monthTab) ? `${me.treasury.monthTab} ${me.treasury.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
+    const dashMonthTab = getActiveDashboardSafeMonth_();
+    const dispMonthTab = getDisplayedSafeMonth_();
+    const isCustomSafeMonth = dispMonthTab !== dashMonthTab;
+    const dispYear = (me.treasury && me.treasury.activeYear) || STATE.activeYear;
+    const activeTabLabel = `${dispMonthTab} ${dispYear}`;
+    const trM = me.treasury || {};
     const chronoOutflows = getChronoOutflows_();
     body = `
-      <button type="button" class="safe-snap-btn" onclick="openSafeSnapshotModal()">
+      <button type="button" class="safe-snap-btn" onclick="openSafeSnapshotModal()" ${STATE.safeMonthLoading ? 'disabled' : ''}>
         ${KL_SVG.camera} Safe &amp; Expenses Snapshot (${esc(activeTabLabel)}) · ${WA_SVG} Share on WhatsApp
       </button>
       <div class="card border-gold" style="margin-bottom:12px;padding:12px 14px;">
-        <div class="card-top" style="margin-bottom:0;">
+        <div class="card-top" style="margin-bottom:${typeof trM.monthOpening === 'number' ? '8px' : '0'};">
           <div>
             <div class="card-title" style="font-size:13.5px;">Live Synced with Master Financial System · ${esc(activeTabLabel)}</div>
             <div class="card-sub">Every expense or cash movement logged here saves straight to the Master Sheet &amp; updates Cash in Safe immediately.</div>
           </div>
-          <span class="badge green">Live</span>
+          <span class="badge ${STATE.safeMonthLoading ? 'gold' : (isCustomSafeMonth ? 'gold' : 'green')}">${STATE.safeMonthLoading ? 'Loading…' : (isCustomSafeMonth ? ('Month: ' + esc(dispMonthTab)) : 'Live · Active')}</span>
         </div>
+        ${typeof trM.monthOpening === 'number' ? `
+        <div class="meta-row" style="margin-top:0;padding-top:8px;border-top:1px solid var(--border);gap:12px;flex-wrap:wrap;">
+          <span>Opening: <strong>${fmtMoney(trM.monthOpening)} EGP</strong></span>
+          <span>Cash In: <strong style="color:#15803d;">+${fmtMoney(trM.monthIn || 0)} EGP</strong></span>
+          <span>Cash Out: <strong style="color:#b91c1c;">-${fmtMoney(trM.monthOut || 0)} EGP</strong></span>
+          <span>Closing: <strong>${fmtMoney(typeof trM.monthClosing === 'number' ? trM.monthClosing : (trM.balance || 0))} EGP</strong></span>
+        </div>` : ''}
       </div>
       <div class="kl-filter-bar-row">
-        <div class="filter-chips" style="margin-bottom:0;">
+        <div class="filter-chips" style="margin-bottom:0;align-items:center;">
+          <div style="display:inline-flex;align-items:center;gap:4px;margin-right:4px;">
+            <button type="button" class="btn-sm" style="padding:5px 8px;min-width:28px;" onclick="stepSafeMonth_(-1)" ${STATE.safeMonthLoading ? 'disabled' : ''} title="Previous Month">‹</button>
+            <select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid ${isCustomSafeMonth ? 'var(--gold)' : 'var(--border)'};font-weight:700;cursor:pointer;padding:5px 8px;" onchange="switchSafeMonth(this.value)" ${STATE.safeMonthLoading ? 'disabled' : ''} title="Switch Safe &amp; Expenses Month (★ = 0_Dashboard!C4 active month)">
+              ${SAFE_MONTHS_LIST.map(m => `<option value="${m}" ${m === dispMonthTab ? 'selected' : ''}>${m} ${dispYear}${m === dashMonthTab ? ' ★' : ''}</option>`).join('')}
+            </select>
+            <button type="button" class="btn-sm" style="padding:5px 8px;min-width:28px;" onclick="stepSafeMonth_(1)" ${STATE.safeMonthLoading ? 'disabled' : ''} title="Next Month">›</button>
+            ${isCustomSafeMonth ? `<button type="button" class="f-chip" style="border-color:var(--gold);color:var(--gold-dark);" onclick="switchSafeMonth('${escJsAttr(dashMonthTab)}')" title="Return to active 0_Dashboard!C4 month">Active (${esc(dashMonthTab)})</button>` : ''}
+          </div>
           <button class="f-chip ${(STATE.outflowFilter||'all')==='all'?'active':''}" onclick="setOutflowFilter('all')">All (${chronoOutflows.length})</button>
           <button type="button" id="finOutflowsFilterToggleBtn" class="kl-filter-toggle-btn ${(STATE.outflowFilter && STATE.outflowFilter!=='all') ? 'has-active' : ''} ${(STATE.filterDrawers && STATE.filterDrawers.finOutflows) ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('finOutflows')">
             ${KL_SVG.filter} <span>Filters</span>${(STATE.outflowFilter && STATE.outflowFilter!=='all') ? '<span class="kl-filter-count">1</span>' : ''}
@@ -7958,14 +8096,14 @@ function renderFinance() {
         <div class="kpi-val gold">${fmtCompactMoney(_topOrdersTotal)}</div>
       </div>
       <div class="kpi-card clickable" onclick="setSubTab('finance','outflows')">
-        <div class="kpi-label">Expenses</div>
+        <div class="kpi-label">Expenses${STATE.safeMonth ? ' (' + esc(STATE.safeMonth) + ')' : ''}</div>
         <div class="kpi-val">${fmtCompactMoney(totalOutflows)}</div>
       </div>
     </div>
     <div class="toolbar">
       <div class="pills">
         <button class="pill ${sub==='pending'?'active':''}" onclick="setSubTab('finance','pending')">Pending Payments (${openReceivables.length})</button>
-        <button class="pill ${sub==='outflows'?'active':''}" onclick="setSubTab('finance','outflows')">Expenses / Cheques (${STATE.outflows.length})</button>
+        <button class="pill ${sub==='outflows'?'active':''}" onclick="setSubTab('finance','outflows')">Expenses / Cheques${STATE.safeMonth ? ' · ' + esc(STATE.safeMonth) : ''} (${STATE.outflows.length})</button>
         <button class="pill ${sub==='cashflow'?'active':''}" onclick="setSubTab('finance','cashflow')">Cash Flow (MK/HK/CIB)</button>
         <button class="pill ${sub==='vat'?'active':''}" onclick="setSubTab('finance','vat')">VAT (14%)</button>
         <button class="pill ${sub==='closing'?'active':''}" onclick="setSubTab('finance','closing')">Monthly Closing (${activeMonthClosing.length})</button>
@@ -7980,6 +8118,11 @@ function renderFinance() {
         ${(STATE.availableYears && STATE.availableYears.length > 1)
           ? `<select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid var(--border);font-weight:700;cursor:pointer;" onchange="switchYear(this.value)" title="Switch Financial Year">${STATE.availableYears.map(y => `<option value="${y}" ${y === STATE.activeYear ? 'selected' : ''}>Year ${y}</option>`).join('')}</select>`
           : `<span class="badge gold" style="align-self:center;">${STATE.activeYear}</span>`}
+        ${sub === 'outflows' ? (() => {
+          const _dm = getActiveDashboardSafeMonth_();
+          const _vm = getDisplayedSafeMonth_();
+          return `<select class="btn-sm" style="background:var(--surface);color:var(--ink);border:1px solid ${_vm !== _dm ? 'var(--gold)' : 'var(--border)'};font-weight:700;cursor:pointer;" onchange="switchSafeMonth(this.value)" ${STATE.safeMonthLoading ? 'disabled' : ''} title="Switch Displayed Month (defaults to 0_Dashboard!C4)">${SAFE_MONTHS_LIST.map(m => `<option value="${m}" ${m === _vm ? 'selected' : ''}>${m}${m === _dm ? ' ★' : ''}</option>`).join('')}</select>`;
+        })() : ''}
         ${sub==='closing'
           ? `<button class="btn-sm gold" onclick="exportAllMonthEnd()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Export .xlsx</button>`
           : `<button class="btn-sm gold" onclick="openReceivableModal(null)">+ Receivable</button><button class="btn-sm dark" onclick="openOutflowModal(null)">+ Expense / Cheque</button>`}
@@ -9088,28 +9231,33 @@ function openKpiDetail(type) {
       openModal('Cash in Safe (Treasury)', `<div class="empty">Treasury balance not synced yet. Refresh after updating Apps Script.</div>`);
       return;
     }
-    const recentRows = (tr.recent || []).map(x => {
-      const isIn = Number(x.income || 0) > 0;
-      const amt = isIn ? Number(x.income) : Number(x.expenses || 0);
+    const recentChrono = getChronoOutflows_().slice(-12).reverse();
+    const recentRows = recentChrono.map(o => {
+      const isIn = !!o.Is_Income;
+      const amt = Number(o.Amount_EGP || 0);
+      const rawDesc = String(o.Payee || o.Category || 'Cash movement');
+      const cleanDesc = rawDesc.replace(/\s*\[Receipt:\s*https?:\/\/[^\]]+\]/gi, '').trim() || o.Category || 'Cash movement';
+      const isInternalExcluded = !isIn && isExcludedOutflow_(o);
       return `
-        <div class="card ${isIn ? 'border-green' : 'border-amber'}" style="margin-bottom:8px;padding:12px 14px;">
+        <div class="card ${isIn ? 'border-green' : (isInternalExcluded ? 'border-gold' : 'border-amber')}" style="margin-bottom:8px;padding:12px 14px;">
           <div class="card-top">
             <div style="min-width:0;flex:1;">
-              <div class="card-title" style="font-size:13.5px;">${esc(x.description || x.category || 'Cash movement')}</div>
-              <div class="card-sub">${shortDate(x.date)} · ${esc(x.category)}${x.method && x.method !== 'Cash' ? ' · ' + esc(x.method) : ''}</div>
+              <div class="card-title" style="font-size:13.5px;">${esc(cleanDesc)}</div>
+              <div class="card-sub">${shortDate(o.Date)} · ${esc(o.Category || o.Type || '')}${o.Method && o.Method !== 'Cash' ? ' · ' + esc(o.Method) : ''}</div>
             </div>
-            <span class="badge ${isIn ? 'green' : 'red'}" style="white-space:nowrap;">${isIn ? '+' : '-'}${fmtMoney(amt)}</span>
+            <span class="badge ${isIn ? 'green' : (isInternalExcluded ? 'gold' : 'red')}" style="white-space:nowrap;">${isIn ? '+' : '-'}${fmtMoney(amt)}</span>
           </div>
           <div class="meta-row" style="margin-top:4px;">
-            <span>Balance after: <strong>${fmtMoney(x.running)} EGP</strong></span>
+            <span>Balance after: <strong>${typeof o.Running_EGP === 'number' && isFinite(o.Running_EGP) ? fmtMoney(o.Running_EGP) + ' EGP' : '—'}</strong></span>
           </div>
         </div>`;
     }).join('');
+    const latestEntryDate = recentChrono.length ? recentChrono[0].Date : tr.lastDate;
     const hero = `
       <div class="card border-gold dark-hero" style="margin-bottom:12px;">
         <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL TREASURY · ${esc(tr.monthTab || 'Current')} ${tr.activeYear || STATE.activeYear}</div>
         <div style="font-size:26px;font-weight:800;margin-top:2px;color:#fff;">${fmtMoney(tr.balance)} <span style="font-size:14px;color:var(--gold);">EGP</span></div>
-        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">Last entry: ${shortDate(tr.lastDate) || '—'} · Live from Master Financial System</div>
+        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">Last entry: ${shortDate(latestEntryDate) || '—'} · Live from Master Financial System</div>
       </div>
       <div class="kpi-grid" style="margin-bottom:12px;">
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">${esc(tr.monthTab)} Opening</div><div class="kpi-val" style="font-size:15px;">${fmtMoney(tr.monthOpening)}</div></div>
@@ -9117,7 +9265,7 @@ function openKpiDetail(type) {
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">${esc(tr.monthTab)} Cash Out</div><div class="kpi-val red" style="font-size:15px;">-${fmtMoney(tr.monthOut)}</div></div>
         <div class="kpi-card" style="padding:12px;"><div class="kpi-label">Opening ${tr.activeYear || STATE.activeYear}</div><div class="kpi-val gold" style="font-size:15px;">${fmtMoney(tr.opening2026)}</div></div>
       </div>
-      <div class="sec-head"><div class="sec-title">Recent Cash Movements <span class="sec-count">${(tr.recent || []).length}</span></div></div>`;
+      <div class="sec-head"><div class="sec-title">Recent Cash Movements <span class="sec-count">${recentChrono.length}</span></div></div>`;
     openModal('Cash in Safe (Treasury)', hero + `<div class="card-grid">${recentRows || '<div class="empty">No recent entries.</div>'}</div>`);
     return;
   }
@@ -9634,8 +9782,9 @@ function submitPayment(row) {
   const prevOrdRem = matchedOrd ? matchedOrd.Remaining_EGP : null;
   if (prevRecSnap) {
     pushUndo('Payment ' + fmtMoney(amount) + ' (' + (prevRecSnap.Client || prevRecSnap.Ref_ID) + ')', async () => {
-      const uRes = await apiPost({ action: 'undoPayment', requestId, row: prevRecSnap._row, wasPostedToSafe: postToSafe });
+      const uRes = await apiPost({ action: 'undoPayment', requestId, row: prevRecSnap._row, wasPostedToSafe: postToSafe, viewMonthTab: STATE.safeMonth || '' });
       if (uRes && uRes.ok) {
+        _safeMonthCache = {};
         if (Array.isArray(uRes.receivables)) STATE.receivables = uRes.receivables;
         if (Array.isArray(uRes.orders)) STATE.orders = uRes.orders;
         if (Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
@@ -9648,7 +9797,8 @@ function submitPayment(row) {
     });
   }
   closeModal();
-  apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId, postToSafe, allowOverpayment: isOverpayment }, 'receivables', () => {
+  _safeMonthCache = {};
+  apiPostFast({ action: 'recordPayment', row, id: r ? r.Ref_ID : '', amount, method, note, requestId, postToSafe, allowOverpayment: isOverpayment, viewMonthTab: STATE.safeMonth || '' }, 'receivables', () => {
     if (r) {
       r.Paid_EGP = +(Number(r.Paid_EGP || 0) + amount).toFixed(2);
       r.Remaining_EGP = +(Number(r.Total_EGP || 0) - r.Paid_EGP).toFixed(2);
@@ -9914,7 +10064,7 @@ function applyOutflowPreset_(presetKey) {
 function openOutflowModal(row) {
   _pendingOutflowPhoto = '';
   _outflowPhotoLoading = false;
-  const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: '' };
+  const o = row ? STATE.outflows.find(x => x._row === row) : { Date: defaultOutflowDateForDisplayedMonth_(), Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: getDisplayedSafeMonth_() };
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
   const initPreset = detectOutflowPresetKey_(o.Is_Income ? 'income' : 'expense', o.Method, o.Category, o.Payee || '');
@@ -9984,7 +10134,7 @@ async function submitOutflow(row) {
     const reqIdOff = 'OUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
     const sourceYearElOff = document.getElementById('o_syear');
     const sourceYearOff = sourceYearElOff && sourceYearElOff.value ? Number(sourceYearElOff.value) : Number(STATE.activeYear || 0);
-    const outPayloadOff = { action: 'saveOutflow', row, data, year: STATE.activeYear, sourceYear: sourceYearOff, requestId: reqIdOff };
+    const outPayloadOff = { action: 'saveOutflow', row, data, year: STATE.activeYear, sourceYear: sourceYearOff, viewMonthTab: STATE.safeMonth || '', requestId: reqIdOff };
     if (prevOutSnap) {
       outPayloadOff.expectedDate = String(prevOutSnap.Date || '').slice(0, 10);
       outPayloadOff.expectedAmount = Number(prevOutSnap.Amount_EGP || 0);
@@ -10021,7 +10171,7 @@ async function submitOutflow(row) {
   try {
     const sourceYearEl = document.getElementById('o_syear');
     const sourceYear = sourceYearEl && sourceYearEl.value ? Number(sourceYearEl.value) : Number(STATE.activeYear || 0);
-    const outPayload = { action: 'saveOutflow', row, data, year: STATE.activeYear, sourceYear, requestId: reqId };
+    const outPayload = { action: 'saveOutflow', row, data, year: STATE.activeYear, sourceYear, viewMonthTab: STATE.safeMonth || '', requestId: reqId };
     if (prevOutSnap) {
       outPayload.expectedDate = String(prevOutSnap.Date || '').slice(0, 10);
       outPayload.expectedAmount = Number(prevOutSnap.Amount_EGP || 0);
@@ -10033,6 +10183,7 @@ async function submitOutflow(row) {
       return toast((res && res.error) || 'Save failed');
     }
     _pendingOutflowPhoto = '';
+    _safeMonthCache = {};
     closeModal();
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
@@ -10055,7 +10206,8 @@ async function submitOutflow(row) {
             Date: String(prevOutSnap.Date || '').slice(0, 10),
             Month_Tab: savedMTab
           };
-          const uRes = await apiPost({ action: 'saveOutflow', row: savedRowNum, data: restoreData, year: STATE.activeYear, sourceYear: savedYr, expectedDate: editedDate, expectedAmount: editedAmt, requestId: 'UNDO-' + Date.now() });
+          const uRes = await apiPost({ action: 'saveOutflow', row: savedRowNum, data: restoreData, year: STATE.activeYear, sourceYear: savedYr, viewMonthTab: STATE.safeMonth || '', expectedDate: editedDate, expectedAmount: editedAmt, requestId: 'UNDO-' + Date.now() });
+          _safeMonthCache = {};
           if (uRes && Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
           if (uRes && uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
           STATE.cashFlow.data = null;
@@ -10064,7 +10216,8 @@ async function submitOutflow(row) {
         });
       } else {
         pushUndo('Add Safe: ' + (data.Payee || data.Category || 'Expense'), async () => {
-          const uRes = await apiPost({ action: 'deleteMasterOutflow', row: savedRowNum, monthTab: savedMTab, year: savedYr, expectedDate: editedDate, expectedAmount: editedAmt });
+          const uRes = await apiPost({ action: 'deleteMasterOutflow', row: savedRowNum, monthTab: savedMTab, year: savedYr, viewMonthTab: STATE.safeMonth || '', expectedDate: editedDate, expectedAmount: editedAmt });
+          _safeMonthCache = {};
           if (uRes && Array.isArray(uRes.outflows)) STATE.outflows = uRes.outflows;
           if (uRes && uRes.monthEnd) STATE.monthEnd = uRes.monthEnd;
           STATE.cashFlow.data = null;
@@ -10107,7 +10260,7 @@ async function deleteMasterOutflow(row, monthTab, label) {
   setLoading(true);
   try {
     const curEntry = (STATE.outflows || []).find(x => Number(x._row) === Number(row) && String(x.Month_Tab || '') === String(monthTab || ''));
-    const delPayload = { action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear };
+    const delPayload = { action: 'deleteMasterOutflow', row, monthTab, year: STATE.activeYear, viewMonthTab: STATE.safeMonth || '' };
     if (curEntry) {
       delPayload.expectedDate = curEntry.Date || '';
       delPayload.expectedAmount = Number(curEntry.Amount_EGP || 0);
@@ -10115,6 +10268,7 @@ async function deleteMasterOutflow(row, monthTab, label) {
     const res = await apiPost(delPayload);
     setLoading(false);
     if (!res || !res.ok) return toast((res && res.error) || 'Archive failed');
+    _safeMonthCache = {};
     if (Array.isArray(res.outflows)) STATE.outflows = res.outflows;
     if (res.monthEnd) STATE.monthEnd = res.monthEnd;
     STATE.cashFlow.data = null;
@@ -12848,7 +13002,9 @@ function _canvasToBlobAsync(canvas, mimeType, quality) {
 async function openSafeSnapshotModal() {
   const me = STATE.monthEnd || {};
   const tr = me.treasury || {};
-  const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
+  const dispM = getDisplayedSafeMonth_();
+  const dispY = tr.activeYear || STATE.activeYear;
+  const monthLabel = dispM ? `${dispM} ${dispY}` : (tr.monthTab ? `${tr.monthTab} ${dispY}` : (me.monthLabel || defaultMonthLabel()));
   // Filter ONLY filled rows (zero empty rows) & sort chronologically ascending (start -> end of month) with sequential Safe After balance
   const rows = getChronoOutflows_()
     .filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0));
@@ -12856,7 +13012,8 @@ async function openSafeSnapshotModal() {
   const cashInRows = +rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
   const cashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
   const nonCashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && !isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
-  const closingBal = +(typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0))).toFixed(2);
+  const isDashActiveM = !tr.dashboardMonthTab || !tr.monthTab || tr.monthTab === tr.dashboardMonthTab;
+  const closingBal = +(typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (isDashActiveM && typeof tr.balance === 'number' ? Number(tr.balance) : (rows.length && typeof rows[rows.length - 1].Running_EGP === 'number' ? Number(rows[rows.length - 1].Running_EGP) : 0))).toFixed(2);
   const sheetIn = typeof tr.monthIn === 'number' ? +Number(tr.monthIn).toFixed(2) : cashInRows;
   const sheetOut = typeof tr.monthOut === 'number' ? +Number(tr.monthOut).toFixed(2) : cashOutRows;
   const sheetOpen = typeof tr.monthOpening === 'number' ? +Number(tr.monthOpening).toFixed(2) : +(closingBal - sheetIn + cashOutRows).toFixed(2);
