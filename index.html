@@ -4761,7 +4761,12 @@ function forgetDeviceUrl() {
     localStorage.removeItem(OFFLINE_QUEUE_KEY + '_admin');
     localStorage.removeItem(OFFLINE_QUEUE_KEY + '_showroom');
     localStorage.removeItem(FORM_DRAFTS_KEY);
+    localStorage.removeItem(DASH_CACHE_KEY);
+    localStorage.removeItem(DASH_CACHE_KEY + '_admin');
+    localStorage.removeItem(DASH_CACHE_KEY + '_showroom');
     sessionStorage.removeItem(DASH_CACHE_KEY);
+    sessionStorage.removeItem(DASH_CACHE_KEY + '_admin');
+    sessionStorage.removeItem(DASH_CACHE_KEY + '_showroom');
   } catch (e) {}
   const inp = document.getElementById('apiUrlInput');
   if (inp) inp.value = '';
@@ -4887,11 +4892,12 @@ function computeExpectedDelivery(order) {
 const WA_SVG = '<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25D366"/><path fill="#FFFFFF" d="M23.5 19.3c-.4-.2-2.3-1.1-2.6-1.3-.3-.1-.6-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.3-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8.2-.2.4-.4.6-.7.2-.2.3-.4.4-.6.1-.2.1-.5 0-.7-.1-.2-.9-2.1-1.2-2.9-.3-.8-.6-.7-.9-.7h-.7c-.3 0-.7.1-1 .5-.4.4-1.4 1.3-1.4 3.3s1.4 3.8 1.6 4.1c.2.3 2.8 4.2 6.7 5.9.9.4 1.7.6 2.2.8.9.3 1.8.3 2.5.2.8-.1 2.3-.9 2.6-1.8.3-.9.3-1.7.2-1.8-.1-.2-.4-.3-.8-.5z"/></svg>';
 
 let _toastUndoFn = null;
-function toast(msg, undoFn) {
+function toast(msg, undoFn, actionLabel) {
   const t = document.getElementById('toast');
   _toastUndoFn = typeof undoFn === 'function' ? undoFn : null;
   if (_toastUndoFn) {
-    t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" onclick="triggerToastUndo()">Undo</button>`;
+    const lbl = actionLabel ? esc(actionLabel) : 'Undo';
+    t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" onclick="triggerToastUndo()">${lbl}</button>`;
     t.style.display = 'inline-flex';
   } else {
     t.textContent = msg;
@@ -5145,32 +5151,74 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let _dashCacheTimer = null;
+function getDashCacheStorageKey_(roleOverride) {
+  let r = roleOverride;
+  if (r !== 'admin' && r !== 'showroom') {
+    try {
+      if (sessionStorage.getItem(STORAGE_TOKEN)) r = 'showroom';
+      else if (localStorage.getItem(STORAGE_TOKEN)) r = 'admin';
+    } catch (e) {}
+  }
+  if (r !== 'admin' && r !== 'showroom') {
+    r = STATE.role === 'admin' ? 'admin' : 'showroom';
+  }
+  return DASH_CACHE_KEY + '_' + r;
+}
+
+function purgeExpiredDashCaches_() {
+  const now = Date.now();
+  [DASH_CACHE_KEY + '_admin', DASH_CACHE_KEY + '_showroom'].forEach(k => {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.ts || (now - Number(parsed.ts)) >= AUTO_LOCK_IDLE_MS) {
+        localStorage.removeItem(k);
+      }
+    } catch (e) {
+      try { localStorage.removeItem(k); } catch (e2) {}
+    }
+  });
+}
+
 function saveDashCache(immediate) {
   const _write = () => {
-  try {
-    const isSr = STATE.role === 'showroom';
-    const snap = {
-      role: STATE.role || 'admin',
-      hasShowroomPass: !!STATE.hasShowroomPass,
-      today: STATE.today,
-      orders: STATE.orders,
-      receivables: isSr ? [] : STATE.receivables,
-      closing: isSr ? [] : STATE.closing,
-      trials: STATE.trials,
-      washing: STATE.washing,
-      tasks: STATE.tasks,
-      accountability: STATE.accountability,
-      outflows: isSr ? [] : STATE.outflows,
-      activeYear: STATE.activeYear,
-      availableYears: STATE.availableYears,
-      monthEnd: isSr ? null : STATE.monthEnd,
-      catalogPdfs: STATE.catalogPdfs,
-      salesHistory2026: STATE.salesHistory2026,
-      clientVisits: STATE.clientVisits,
-      ts: Date.now()
-    };
-    sessionStorage.setItem(DASH_CACHE_KEY, JSON.stringify(snap));
-  } catch (e) {}
+    try {
+      if (!getStoredToken_()) return;
+      const isSr = STATE.role === 'showroom';
+      const role = isSr ? 'showroom' : 'admin';
+      const scopedKey = getDashCacheStorageKey_(role);
+      const snap = {
+        role: role,
+        hasShowroomPass: !!STATE.hasShowroomPass,
+        today: STATE.today,
+        orders: STATE.orders,
+        receivables: isSr ? [] : STATE.receivables,
+        closing: isSr ? [] : STATE.closing,
+        trials: STATE.trials,
+        washing: STATE.washing,
+        tasks: STATE.tasks,
+        accountability: STATE.accountability,
+        outflows: isSr ? [] : STATE.outflows,
+        activeYear: STATE.activeYear,
+        availableYears: STATE.availableYears,
+        monthEnd: isSr ? null : STATE.monthEnd,
+        catalogPdfs: STATE.catalogPdfs,
+        salesHistory2026: STATE.salesHistory2026,
+        clientVisits: STATE.clientVisits,
+        ts: Date.now()
+      };
+      const serialized = JSON.stringify(snap);
+      try { sessionStorage.removeItem(DASH_CACHE_KEY); } catch (e0) {}
+      try { localStorage.removeItem(DASH_CACHE_KEY); } catch (e1) {}
+      try {
+        localStorage.setItem(scopedKey, serialized);
+      } catch (quotaErr) {
+        purgeExpiredDashCaches_();
+        try { localStorage.setItem(scopedKey, serialized); }
+        catch (e2) { try { sessionStorage.setItem(scopedKey, serialized); } catch (e3) {} }
+      }
+    } catch (e) {}
   };
   if (immediate) { if (_dashCacheTimer) { clearTimeout(_dashCacheTimer); _dashCacheTimer = null; } _write(); return; }
   if (_dashCacheTimer) clearTimeout(_dashCacheTimer);
@@ -5179,12 +5227,24 @@ function saveDashCache(immediate) {
 
 function loadDashCache() {
   try {
-    const raw = sessionStorage.getItem(DASH_CACHE_KEY);
+    purgeExpiredDashCaches_();
+    let expectedRole = '';
+    try {
+      if (sessionStorage.getItem(STORAGE_TOKEN)) expectedRole = 'showroom';
+      else if (localStorage.getItem(STORAGE_TOKEN)) expectedRole = 'admin';
+    } catch (e) {}
+    if (!expectedRole) expectedRole = STATE.role === 'admin' ? 'admin' : 'showroom';
+    const scopedKey = getDashCacheStorageKey_(expectedRole);
+    const raw = localStorage.getItem(scopedKey) || sessionStorage.getItem(scopedKey) || '';
     if (!raw) return false;
     const snap = JSON.parse(raw);
     if (!snap || !Array.isArray(snap.orders)) return false;
-    if (!snap.ts || (Date.now() - Number(snap.ts)) >= AUTO_LOCK_IDLE_MS) {
-      sessionStorage.removeItem(DASH_CACHE_KEY);
+    const snapRole = snap.role === 'showroom' ? 'showroom' : 'admin';
+    const now = Date.now();
+    const lastActTs = Number(localStorage.getItem(LAST_ACTIVE_TS_KEY) || 0);
+    if (snapRole !== expectedRole || !snap.ts || (now - Number(snap.ts)) >= AUTO_LOCK_IDLE_MS || (lastActTs > 0 && (now - lastActTs) >= AUTO_LOCK_IDLE_MS)) {
+      try { localStorage.removeItem(scopedKey); } catch (e0) {}
+      try { sessionStorage.removeItem(scopedKey); } catch (e1) {}
       return false;
     }
     applyData(snap, true);
@@ -5657,7 +5717,13 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
   clearStoredToken_();
   localStorage.removeItem(LEGACY_STORAGE_PASS);
   localStorage.removeItem(DASH_CACHE_KEY);
-  try { sessionStorage.removeItem(DASH_CACHE_KEY); } catch (e) {}
+  localStorage.removeItem(DASH_CACHE_KEY + '_admin');
+  localStorage.removeItem(DASH_CACHE_KEY + '_showroom');
+  try {
+    sessionStorage.removeItem(DASH_CACHE_KEY);
+    sessionStorage.removeItem(DASH_CACHE_KEY + '_admin');
+    sessionStorage.removeItem(DASH_CACHE_KEY + '_showroom');
+  } catch (e) {}
   localStorage.removeItem(LAST_ACTIVE_TS_KEY);
   if (!preserveOfflineData) {
     localStorage.removeItem(OFFLINE_QUEUE_KEY);
@@ -5843,6 +5909,207 @@ function buildClientDirectory() {
   });
   _crmDirectoryCache = list;
   return list;
+}
+
+/* ==================== CLIENT NAME & PHONE TYPEAHEAD ==================== */
+let _klAcState = { inputEl: null, ctxKey: '', items: [], activeIdx: -1, bound: false };
+function klEnsureClientAcMenu_() {
+  let el = document.getElementById('klClientAcMenu');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'klClientAcMenu';
+    el.style.cssText = 'position:fixed;z-index:10050;max-height:236px;overflow-y:auto;background:var(--surface,#fff);color:var(--ink,#1C1917);border:1px solid var(--border,#E7E2DA);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,0.16);display:none;padding:4px;';
+    document.body.appendChild(el);
+  }
+  if (!_klAcState.bound) {
+    _klAcState.bound = true;
+    document.addEventListener('pointerdown', (e) => {
+      const m = document.getElementById('klClientAcMenu');
+      if (!m || m.style.display === 'none') return;
+      if (m.contains(e.target) || (_klAcState.inputEl && _klAcState.inputEl === e.target)) return;
+      klHideClientAc_();
+    }, true);
+    window.addEventListener('scroll', (e) => {
+      const m = document.getElementById('klClientAcMenu');
+      if (!m || m.style.display === 'none') return;
+      if (e && e.target === m) return;
+      klPositionClientAcMenu_();
+    }, true);
+    window.addEventListener('resize', () => klHideClientAc_());
+    document.addEventListener('keydown', (e) => {
+      const m = document.getElementById('klClientAcMenu');
+      if (!m || m.style.display === 'none' || !_klAcState.items.length) return;
+      if (e.key === 'Escape') { klHideClientAc_(); return; }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        _klAcState.activeIdx = (_klAcState.activeIdx + 1) % _klAcState.items.length;
+        klRenderClientAcRows_();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        _klAcState.activeIdx = (_klAcState.activeIdx <= 0 ? _klAcState.items.length : _klAcState.activeIdx) - 1;
+        klRenderClientAcRows_();
+      } else if (e.key === 'Enter' && _klAcState.activeIdx >= 0) {
+        e.preventDefault();
+        klSelectClientAc_(_klAcState.activeIdx);
+      }
+    });
+  }
+  return el;
+}
+function klHideClientAc_() {
+  const el = document.getElementById('klClientAcMenu');
+  if (el) el.style.display = 'none';
+  _klAcState.items = [];
+  _klAcState.activeIdx = -1;
+}
+function klPositionClientAcMenu_() {
+  const el = document.getElementById('klClientAcMenu');
+  const inp = _klAcState.inputEl;
+  if (!el || !inp || !document.body.contains(inp)) { klHideClientAc_(); return; }
+  const rect = inp.getBoundingClientRect();
+  if (!rect.width && !rect.height) { klHideClientAc_(); return; }
+  const width = Math.max(240, Math.min(rect.width, window.innerWidth - 16));
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+  el.style.width = width + 'px';
+  el.style.left = left + 'px';
+  const spaceBelow = window.innerHeight - rect.bottom - 10;
+  if (spaceBelow < 160 && rect.top > 180) {
+    el.style.top = 'auto';
+    el.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+    el.style.maxHeight = Math.min(220, rect.top - 12) + 'px';
+  } else {
+    el.style.bottom = 'auto';
+    el.style.top = (rect.bottom + 4) + 'px';
+    el.style.maxHeight = Math.min(236, Math.max(120, spaceBelow)) + 'px';
+  }
+}
+function klRenderClientAcRows_() {
+  const el = klEnsureClientAcMenu_();
+  const items = _klAcState.items || [];
+  if (!items.length) { el.style.display = 'none'; return; }
+  el.innerHTML = items.map((c, idx) => {
+    const isAct = idx === _klAcState.activeIdx;
+    const tags = [];
+    if (c.orders && c.orders.length) tags.push(c.orders.length + (c.orders.length === 1 ? ' Order' : ' Orders'));
+    if (c.trials && c.trials.length) tags.push('Trial');
+    if (c.visits && c.visits.length) tags.push('Visit');
+    const sub = [c.phone || '', tags.join(' · ')].filter(Boolean).join(' · ');
+    return `<div onmousedown="event.preventDefault();klSelectClientAc_(${idx})" style="padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;background:${isAct ? 'var(--gold-soft,#FBF6EC)' : 'transparent'};">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
+        ${sub ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</div>` : ''}
+      </div>
+      ${c.phone ? `<span class="badge gold" style="font-size:10px;padding:2px 7px;flex-shrink:0;">${esc(c.phone)}</span>` : ''}
+    </div>`;
+  }).join('');
+  el.style.display = 'block';
+  klPositionClientAcMenu_();
+}
+function klShowClientAc_(inputEl, ctxKey) {
+  if (!inputEl) return;
+  _klAcState.inputEl = inputEl;
+  _klAcState.ctxKey = ctxKey || '';
+  const rawQ = String(inputEl.value || '').trim().toLowerCase();
+  const qDigits = rawQ.replace(/\D/g, '');
+  const dir = (buildClientDirectory() || []).filter(c => c && c.name && String(c.name).trim().length >= 2);
+  if (!dir.length) { klHideClientAc_(); return; }
+  const scored = [];
+  for (let i = 0; i < dir.length; i++) {
+    const c = dir[i];
+    const nameStr = String(c.name || '').trim();
+    const nameLow = nameStr.toLowerCase();
+    const phStr = String(c.phone || '').trim();
+    const weight = (c.orders ? c.orders.length * 3 : 0) + (c.trials ? c.trials.length * 2 : 0) + (c.visits ? c.visits.length * 2 : 0) + (c.history2026 ? c.history2026.length : 0) + (phStr ? 4 : 0);
+    if (!rawQ) {
+      scored.push({ c, score: 10 + weight });
+      continue;
+    }
+    if (nameLow === rawQ && (!phStr || ctxKey === 'trialModal' || ctxKey === 'orderModal')) {
+      // Exact match already selected when no extra phone fill needed
+    }
+    let sc = 0;
+    if (nameLow.startsWith(rawQ)) sc = 100;
+    else if (nameLow.split(/\s+/).some(w => w.startsWith(rawQ))) sc = 82;
+    else if (nameLow.includes(rawQ)) sc = 64;
+    if (qDigits.length >= 2 && phStr && phStr.replace(/\D/g, '').includes(qDigits)) {
+      sc = Math.max(sc, phStr.replace(/\D/g, '').startsWith(qDigits) ? 92 : 76);
+    }
+    if (sc > 0) scored.push({ c, score: sc + Math.min(15, weight) });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 7).map(x => x.c);
+  if (!top.length || (top.length === 1 && String(top[0].name).toLowerCase() === rawQ && !top[0].phone)) {
+    klHideClientAc_();
+    return;
+  }
+  _klAcState.items = top;
+  _klAcState.activeIdx = -1;
+  klRenderClientAcRows_();
+}
+function klSelectClientAc_(idx) {
+  const c = _klAcState.items && _klAcState.items[idx];
+  const ctx = _klAcState.ctxKey;
+  klHideClientAc_();
+  if (!c) return;
+  const name = String(c.name || '').trim();
+  const phone = String(c.phone || '').trim();
+  if (ctx === 'quoteStock') {
+    STATE.quoteStock.client = name;
+    const nEl = document.getElementById('qtStockClientInp');
+    if (nEl) nEl.value = name;
+    if (phone) {
+      STATE.quoteStock.tel = phone;
+      const tEl = document.getElementById('qtStockTelInp');
+      if (tEl) tEl.value = phone;
+    }
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  } else if (ctx === 'quoteTufted') {
+    STATE.quoteTufted.client = name;
+    const nEl = document.getElementById('qtTufClientInp');
+    if (nEl) nEl.value = name;
+    if (phone) {
+      STATE.quoteTufted.tel = phone;
+      const tEl = document.getElementById('qtTufTelInp');
+      if (tEl) tEl.value = phone;
+    }
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  } else if (ctx === 'designApproval') {
+    STATE.designApproval.client = name;
+    const nEl = document.getElementById('daClientInp');
+    if (nEl) nEl.value = name;
+    if (phone) {
+      STATE.designApproval.tel = phone;
+      const tEl = document.getElementById('daTelInp');
+      if (tEl) tEl.value = phone;
+    }
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  } else if (ctx === 'trialModal') {
+    const nEl = document.getElementById('tr_client');
+    if (nEl) nEl.value = name;
+    if (phone) {
+      const dEl = document.getElementById('tr_det');
+      if (dEl) {
+        const cur = String(dEl.value || '').trim();
+        const digits = phone.replace(/\D/g, '');
+        if (!digits || !cur.replace(/\D/g, '').includes(digits)) {
+          dEl.value = cur ? (cur + ' · Tel: ' + phone) : ('Tel: ' + phone);
+        }
+      }
+    }
+  } else if (ctx === 'orderModal') {
+    const nEl = document.getElementById('f_client');
+    if (nEl) nEl.value = name;
+    if (phone) {
+      const dEl = document.getElementById('f_detail');
+      const sEl = document.getElementById('f_specs');
+      const digits = phone.replace(/\D/g, '');
+      const combinedDigits = (String(dEl && dEl.value || '') + ' ' + String(sEl && sEl.value || '')).replace(/\D/g, '');
+      if (dEl && digits && !combinedDigits.includes(digits)) {
+        const cur = String(dEl.value || '').trim();
+        dEl.value = cur ? (cur + ' · Tel: ' + phone) : ('Tel: ' + phone);
+      }
+    }
+  }
 }
 
 function debounceInput_(fn, delayMs) {
@@ -7024,6 +7291,131 @@ function isExcludedOutflow_(o) {
          cat.indexOf('(excluded)') !== -1;
 }
 
+function isOutflowCashSafeMove_(o) {
+  const m = String((o && o.Method) || '').trim();
+  return !m || /(cash|safe|كاش|نقد|خزن)/i.test(m);
+}
+
+function getOutflowSignedDelta_(o) {
+  const amt = Number((o && o.Amount_EGP) || 0);
+  const inc = Number((o && o.Income_EGP) || 0);
+  if (o && o.Is_Income) return amt;
+  if (inc > 0 && amt > 0) return +(inc - amt).toFixed(2);
+  return -amt;
+}
+
+function parseOutflowSortDateMs_(rawDate, fallbackYear) {
+  if (!rawDate) return Number.POSITIVE_INFINITY;
+  const s = String(rawDate).trim();
+  if (!s) return Number.POSITIVE_INFINITY;
+  const iso = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (iso) {
+    return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  }
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (dmy) {
+    return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+  }
+  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const dm = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})(?:[\s,]+(\d{4}))?/) ||
+             s.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:[\s,]+(\d{4}))?/);
+  if (dm) {
+    const isDayFirst = /^\d/.test(dm[1]);
+    const day = Number(isDayFirst ? dm[1] : dm[2]);
+    const mIdx = MONTHS.indexOf(String(isDayFirst ? dm[2] : dm[1]).slice(0, 3).toLowerCase());
+    const yr = Number(dm[3] || fallbackYear || STATE.activeYear || new Date().getFullYear());
+    if (mIdx >= 0 && day >= 1 && day <= 31) {
+      return Date.UTC(yr, mIdx, day);
+    }
+  }
+  const t = Date.parse(s);
+  return isFinite(t) ? t : Number.POSITIVE_INFINITY;
+}
+
+function outflowRowTieKey_(o, origIdx) {
+  const r = Number(o && o._row);
+  if (isFinite(r) && r > 0) return r;
+  if (isFinite(r) && r < 0) return 1e15 + Math.abs(r);
+  return 2e15 + origIdx;
+}
+
+function getChronoOutflows_(sourceList) {
+  const raw = Array.isArray(sourceList) ? sourceList : (Array.isArray(STATE.outflows) ? STATE.outflows : []);
+  if (!raw.length) return [];
+  const me = STATE.monthEnd || {};
+  const tr = me.treasury || {};
+  const fallbackYr = Number(tr.activeYear || STATE.activeYear || new Date().getFullYear());
+
+  // 1. Chronological ascending sort (1st -> end of month), tie-breaking same-day entries by original sheet row order
+  const sorted = raw
+    .map((o, idx) => ({
+      o,
+      dtMs: parseOutflowSortDateMs_(o && o.Date, Number(o && o.Year) || fallbackYr),
+      tie: outflowRowTieKey_(o, idx)
+    }))
+    .sort((a, b) => (a.dtMs !== b.dtMs ? (a.dtMs - b.dtMs) : (a.tie - b.tie)))
+    .map(w => Object.assign({}, w.o));
+
+  // 2. Resolve month's opening safe balance
+  const filled = sorted.filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0));
+  const cashInTotal = +filled.reduce((s, o) => s + (o.Is_Income && isOutflowCashSafeMove_(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
+  const cashOutTotal = +filled.reduce((s, o) => s + (!o.Is_Income && isOutflowCashSafeMove_(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
+
+  let openingBal = null;
+  if (typeof tr.monthOpening === 'number' && isFinite(tr.monthOpening)) {
+    openingBal = +Number(tr.monthOpening).toFixed(2);
+  } else if (typeof tr.monthClosing === 'number' && isFinite(tr.monthClosing)) {
+    const sheetIn = (typeof tr.monthIn === 'number' && isFinite(tr.monthIn)) ? +Number(tr.monthIn).toFixed(2) : cashInTotal;
+    openingBal = +(Number(tr.monthClosing) - sheetIn + cashOutTotal).toFixed(2);
+  } else if (typeof tr.balance === 'number' && isFinite(tr.balance)) {
+    const sheetIn = (typeof tr.monthIn === 'number' && isFinite(tr.monthIn)) ? +Number(tr.monthIn).toFixed(2) : cashInTotal;
+    openingBal = +(Number(tr.balance) - sheetIn + cashOutTotal).toFixed(2);
+  } else {
+    const bySheetRow = sorted
+      .filter(o => Number(o._row) > 0 && typeof o.Running_EGP === 'number' && isFinite(o.Running_EGP))
+      .sort((a, b) => Number(a._row) - Number(b._row));
+    let cumBefore = 0;
+    for (let bi = 0; bi < bySheetRow.length; bi++) {
+      const rObj = bySheetRow[bi];
+      const dlt = isOutflowCashSafeMove_(rObj) ? getOutflowSignedDelta_(rObj) : 0;
+      if (rObj.Running_EGP !== 0 || bi === bySheetRow.length - 1) {
+        openingBal = +(Number(rObj.Running_EGP) - cumBefore - dlt).toFixed(2);
+        break;
+      }
+      cumBefore = +(cumBefore + dlt).toFixed(2);
+    }
+  }
+
+  // Adaptive reconciliation if a Master Sheet tab deducts non-cash rows in its closing safe formula
+  let nonCashAffectsSafe = false;
+  if (openingBal !== null) {
+    const synced = filled.filter(o => Number(o._row) > 0);
+    const syncedCashDelta = +synced.reduce((s, o) => s + (isOutflowCashSafeMove_(o) ? getOutflowSignedDelta_(o) : 0), 0).toFixed(2);
+    const syncedAllDelta = +synced.reduce((s, o) => s + getOutflowSignedDelta_(o), 0).toFixed(2);
+    if (Math.abs(syncedAllDelta - syncedCashDelta) >= 0.05 && typeof tr.monthClosing === 'number' && isFinite(tr.monthClosing)) {
+      const cashClose = +(openingBal + syncedCashDelta).toFixed(2);
+      const allClose = +(openingBal + syncedAllDelta).toFixed(2);
+      if (Math.abs(cashClose - tr.monthClosing) >= 0.05 && Math.abs(allClose - tr.monthClosing) < 0.05) {
+        nonCashAffectsSafe = true;
+      }
+    }
+  }
+
+  // 3. Compute sequential SAFE AFTER running balance in exact chronological order
+  if (openingBal !== null) {
+    let runBal = openingBal;
+    for (let i = 0; i < sorted.length; i++) {
+      const o = sorted[i];
+      if (nonCashAffectsSafe || isOutflowCashSafeMove_(o)) {
+        runBal = +(runBal + getOutflowSignedDelta_(o)).toFixed(2);
+      }
+      o.Running_EGP = runBal;
+    }
+  }
+
+  return sorted;
+}
+
 function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 function setSalesOrdersFilter(f) { STATE.ordersFilter = f; render(); }
 
@@ -7461,6 +7853,7 @@ function renderFinance() {
     `;
   } else {
     const activeTabLabel = (me.treasury && me.treasury.monthTab) ? `${me.treasury.monthTab} ${me.treasury.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
+    const chronoOutflows = getChronoOutflows_();
     body = `
       <button type="button" class="safe-snap-btn" onclick="openSafeSnapshotModal()">
         ${KL_SVG.camera} Safe &amp; Expenses Snapshot (${esc(activeTabLabel)}) · ${WA_SVG} Share on WhatsApp
@@ -7476,7 +7869,7 @@ function renderFinance() {
       </div>
       <div class="kl-filter-bar-row">
         <div class="filter-chips" style="margin-bottom:0;">
-          <button class="f-chip ${(STATE.outflowFilter||'all')==='all'?'active':''}" onclick="setOutflowFilter('all')">All (${STATE.outflows.length})</button>
+          <button class="f-chip ${(STATE.outflowFilter||'all')==='all'?'active':''}" onclick="setOutflowFilter('all')">All (${chronoOutflows.length})</button>
           <button type="button" id="finOutflowsFilterToggleBtn" class="kl-filter-toggle-btn ${(STATE.outflowFilter && STATE.outflowFilter!=='all') ? 'has-active' : ''} ${(STATE.filterDrawers && STATE.filterDrawers.finOutflows) ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('finOutflows')">
             ${KL_SVG.filter} <span>Filters</span>${(STATE.outflowFilter && STATE.outflowFilter!=='all') ? '<span class="kl-filter-count">1</span>' : ''}
           </button>
@@ -7487,15 +7880,15 @@ function renderFinance() {
         <div class="kl-filter-drawer-sec">
           <div class="kl-filter-drawer-lbl">Movement Type</div>
           <div class="filter-chips" style="margin-bottom:0;">
-            <button class="f-chip ${STATE.outflowFilter==='expenses'?'active':''}" onclick="setOutflowFilter('expenses')">Real Expenses (${STATE.outflows.filter(o => !isExcludedOutflow_(o)).length})</button>
-            <button class="f-chip ${STATE.outflowFilter==='transfers'?'active':''}" onclick="setOutflowFilter('transfers')">Transfers / In (${STATE.outflows.filter(o => isExcludedOutflow_(o)).length})</button>
+            <button class="f-chip ${STATE.outflowFilter==='expenses'?'active':''}" onclick="setOutflowFilter('expenses')">Real Expenses (${chronoOutflows.filter(o => !isExcludedOutflow_(o)).length})</button>
+            <button class="f-chip ${STATE.outflowFilter==='transfers'?'active':''}" onclick="setOutflowFilter('transfers')">Transfers / In (${chronoOutflows.filter(o => isExcludedOutflow_(o)).length})</button>
           </div>
         </div>
       </div>` + ((() => {
         const ofFilter = STATE.outflowFilter || 'all';
         const filteredOutflows = ofFilter === 'expenses'
-          ? STATE.outflows.filter(o => !isExcludedOutflow_(o))
-          : (ofFilter === 'transfers' ? STATE.outflows.filter(o => isExcludedOutflow_(o)) : STATE.outflows);
+          ? chronoOutflows.filter(o => !isExcludedOutflow_(o))
+          : (ofFilter === 'transfers' ? chronoOutflows.filter(o => isExcludedOutflow_(o)) : chronoOutflows);
         if (!filteredOutflows.length) return `<div class="empty">No matching movements in this filter.</div>`;
         if (STATE.desktopViewMode === 'table') return renderOutflowsTableHtml(filteredOutflows);
         return `
@@ -7522,7 +7915,7 @@ function renderFinance() {
               </div>
             </div>
             <div class="meta-row" style="justify-content:space-between;align-items:center;">
-              ${typeof o.Running_EGP === 'number' ? `<span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span>` : '<span></span>'}
+              ${typeof o.Running_EGP === 'number' && isFinite(o.Running_EGP) ? `<span>Safe Balance After: <strong>${fmtMoney(o.Running_EGP)} EGP</strong></span>` : '<span></span>'}
               ${recUrl ? `<a class="btn-sm gold" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(recUrl))}" style="text-decoration:none;">${KL_SVG.clip} View Receipt</a>` : ''}
             </div>
           </div>`;
@@ -7622,6 +8015,66 @@ function extractValidSkuTokensClient_(rawStr) {
   return out;
 }
 
+function getActiveHomeTrialForSku_(rawOrNormSku, excludeRow) {
+  const norm = scNormSku(rawOrNormSku);
+  if (!norm || norm.length < 4) return null;
+  return (STATE.trials || []).find(t => {
+    if (excludeRow && Number(t._row) === Number(excludeRow)) return false;
+    const st = String(t.Status || '').trim().toLowerCase();
+    if (st === 'released' || st === 'returned' || st === 'done' || st === 'cancelled' || st === 'canceled' || st === 'sold') return false;
+    const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+    if (!isHomeTrial) return false;
+    const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
+    if (tokens.length) return tokens.some(tok => tok.norm === norm);
+    return scNormSku(t.SKU_or_Branch || '') === norm;
+  }) || null;
+}
+
+function getSkuConflictStatus_(rawSku, excludeRow) {
+  const norm = scNormSku(rawSku);
+  if (!norm || norm.length < 4) return null;
+
+  // 1. Check active Reserved / Sold rows in STATE.trials
+  const activeResOrSold = (STATE.trials || []).find(t => {
+    if (excludeRow && Number(t._row) === Number(excludeRow)) return false;
+    const st = String(t.Status || '').trim().toLowerCase();
+    if (st === 'released' || st === 'returned' || st === 'done' || st === 'cancelled' || st === 'canceled') return false;
+    const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
+    if (st !== 'sold' && (isHomeTrial || st !== 'reserved')) return false;
+    const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
+    if (tokens.length) return tokens.some(tok => tok.norm === norm);
+    return scNormSku(t.SKU_or_Branch || '') === norm;
+  });
+  if (activeResOrSold) {
+    const st = String(activeResOrSold.Status || '').trim().toLowerCase();
+    const client = String(activeResOrSold.Client || '').trim();
+    const date = activeResOrSold.Date || '';
+    if (st === 'sold') {
+      return { type: 'sold', client, date, label: `SOLD${client ? ' to ' + client : ''}` };
+    }
+    return { type: 'reserved', client, date, label: `Reserved${client ? ' for ' + client : ''}` };
+  }
+
+  // 2. Check active-year Sales History
+  const soldRec = (STATE.salesHistory2026 || []).find(s => scNormSku(s.Code) === norm);
+  if (soldRec) {
+    const client = String(soldRec.Client || '').trim();
+    return { type: 'sold', client, date: soldRec.Sale_Date || '', label: `SOLD${client ? ' to ' + client : ''}` };
+  }
+
+  // 3. Check Stock Inventory item status if loaded
+  const ksItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
+    ? STATE.knottedStock.items.find(k => scNormSku(k.code) === norm)
+    : null;
+  if (ksItem) {
+    const kst = String(ksItem.status || '').trim().toLowerCase();
+    if (kst === 'sold') return { type: 'sold', client: '', date: '', label: 'SOLD (Stock Audit)' };
+    if (kst === 'reserved') return { type: 'reserved', client: '', date: '', label: 'Reserved (Stock Audit)' };
+  }
+
+  return null;
+}
+
 function scCheckLiveStatus(item) {
   const norm = scNormSku(item.sku);
   if (!norm || norm.length < 4) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
@@ -7667,6 +8120,18 @@ function scCheckLiveStatus(item) {
   // 3. Check SOLD RUGS slide warning
   if (item.soldWarning) {
     return { status: 'sold', label: 'SOLD (Catalog)', badge: 'red', detail: 'Listed in SOLD RUGS archive' };
+  }
+
+  // 3b. Check active Home Trial (informative badge — rug remains quotable)
+  const activeTrial = getActiveHomeTrialForSku_(norm);
+  if (activeTrial) {
+    const trClient = String(activeTrial.Client || 'Client').trim() || 'Client';
+    return {
+      status: 'trial',
+      label: `Out on Trial · ${trClient}`,
+      badge: 'blue',
+      detail: `${activeTrial.Category || 'Home Trial'}${activeTrial.Date ? ' · ' + shortDate(activeTrial.Date) : ''} (Still quotable)`
+    };
   }
 
   // 4. Available if found in catalog or variant master
@@ -8894,7 +9359,7 @@ function openOrderModal(row) {
       <div class="field-group"><label>Category</label>
         <select id="f_cat" onchange="syncOrderModalByCategory_()">${['Confirmed Order','Sample & Photoshop','Sample','Photoshop'].map(c=>`<option ${initCat===c?'selected':''}>${c}</option>`).join('')}</select>
       </div>
-      <div class="field-group full"><label>Client Name</label><input id="f_client" value="${esc(o.Client||'')}" /></div>
+      <div class="field-group full"><label>Client Name</label><input id="f_client" autocomplete="off" value="${esc(o.Client||'')}" onfocus="klShowClientAc_(this,'orderModal')" oninput="klShowClientAc_(this,'orderModal')" /></div>
       <div class="field-group"><label>Stage</label>
         <select id="f_stage">${initOpts.map(x=>`<option value="${esc(x.v)}">${esc(x.l)}</option>`).join('')}</select>
       </div>
@@ -9115,13 +9580,31 @@ function submitTask(row) {
   }, 'Saved');
 }
 
+function fillPaymentQuickAmt_(val) {
+  const el = document.getElementById('p_amt');
+  if (!el) return;
+  el.value = String(val);
+  el.focus();
+}
+
 function openPaymentModal(row) {
   const r = STATE.receivables.find(x => x._row === row);
   if (!r) return toast('Receivable not found — please refresh');
+  const remVal = Math.max(0, Math.round((Number(r.Remaining_EGP || 0)) * 100) / 100);
+  const halfVal = Math.round((remVal * 0.5) * 100) / 100;
   openModal('Record Payment — ' + r.Client, `
     <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong>${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
     <div class="form-grid">
-      <div class="field-group"><label>Amount Paid (EGP)</label><input id="p_amt" class="money-input" type="number" placeholder="e.g. 50000" /></div>
+      <div class="field-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+          <label style="margin-bottom:0;">Amount Paid (EGP)</label>
+          <div style="display:inline-flex;gap:5px;">
+            <button type="button" class="f-chip" style="padding:2px 8px;font-size:11px;height:24px;${remVal <= 0 ? 'opacity:0.45;pointer-events:none;' : ''}" onclick="fillPaymentQuickAmt_(${remVal})">Full Remaining</button>
+            <button type="button" class="f-chip" style="padding:2px 8px;font-size:11px;height:24px;${remVal <= 0 ? 'opacity:0.45;pointer-events:none;' : ''}" onclick="fillPaymentQuickAmt_(${halfVal})">50%</button>
+          </div>
+        </div>
+        <input id="p_amt" class="money-input" type="number" step="0.01" placeholder="e.g. 50000" />
+      </div>
       <div class="field-group"><label>Method</label><select id="p_method" onchange="const w=document.getElementById('p_safe_wrap');if(w)w.style.display=this.value==='Cash'?'flex':'none';"><option>Bank Transfer</option><option>Instapay</option><option>Cash</option><option>Card</option><option>Cheque</option></select></div>
       <div class="field-group full"><label>Note (Optional)</label><input id="p_note" placeholder="Reference or receipt note" /></div>
       <label id="p_safe_wrap" class="field-group full" style="display:none;flex-direction:row;align-items:flex-start;gap:10px;font-size:12.5px;color:var(--ink);cursor:pointer;padding:8px 10px;border-radius:12px;background:rgba(197,160,89,0.08);border:1px solid rgba(197,160,89,0.25);">
@@ -9338,22 +9821,120 @@ const MASTER_EXPENSE_CATS = [
 
 let _pendingOutflowPhoto = '';
 let _outflowPhotoLoading = false;
+const OUTFLOW_AUTO_DESCS_ = new Set(['cash to mk', 'cash to hk', 'cib cheque cashed to safe']);
+
+function isMkHkHandoverText_(desc, dir, method) {
+  if (String(dir || 'expense').toLowerCase() === 'income') return false;
+  if (/^cheque$/i.test(String(method || '').trim())) return false;
+  const clean = String(desc || '').replace(/\[Receipt:\s*https?:\/\/[^\]]+\]/gi, '').trim().toLowerCase();
+  if (!clean) return false;
+  const matched = /\bcash\s+to\s+(?:mk|hk)\b/i.test(clean) || /\bcashe?\b.*\bfor\s+(?:mk|hk)\b/i.test(clean);
+  if (!matched) return false;
+  const excluded = /(bank\s*transfer|\bmkc\b|\btax\b|ضريبة|إقرار|اقرار|cash\s+from\s+(?:mk|hk)\s+to\s+sherifa|delivery\s+fees\s+for\s+(?:mk|hk)|fees\s+for\s+(?:mk|hk)\s+bank\s+deposit|محمد|شيك)/i.test(clean);
+  return !excluded;
+}
+
+function detectOutflowPresetKey_(dir, method, cat, desc) {
+  const isInc = String(dir || '').toLowerCase() === 'income';
+  const clean = String(desc || '').trim().toLowerCase();
+  if (!isInc && /\bcash\s+to\s+mk\b/i.test(clean) && isMkHkHandoverText_(desc, dir, method)) return 'cash_mk';
+  if (!isInc && /\bcash\s+to\s+hk\b/i.test(clean) && isMkHkHandoverText_(desc, dir, method)) return 'cash_hk';
+  if (isInc && (cat === 'Cheque Cashed to Safe' || method === 'Cheque Cashed (Safe)')) return 'cib_cheque';
+  if (isInc && cat === 'Client Income') return 'client_cash';
+  return 'expense';
+}
+
+function syncOutflowPresetHighlight_(activeKey) {
+  const wrap = document.getElementById('o_preset_chips');
+  if (!wrap) return;
+  wrap.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-preset') === activeKey);
+  });
+}
+
+function syncOutflowMkHkGuard_() {
+  const dirEl = document.getElementById('o_dir');
+  const methEl = document.getElementById('o_method');
+  const catEl = document.getElementById('o_cat');
+  const payEl = document.getElementById('o_payee');
+  if (!dirEl || !methEl || !catEl || !payEl) return;
+  if (isMkHkHandoverText_(payEl.value, dirEl.value, methEl.value)) {
+    catEl.value = 'Internal Transfer (Excluded)';
+  }
+  syncOutflowPresetHighlight_(detectOutflowPresetKey_(dirEl.value, methEl.value, catEl.value, payEl.value));
+}
+
+function applyOutflowPreset_(presetKey) {
+  const dirEl = document.getElementById('o_dir');
+  const methEl = document.getElementById('o_method');
+  const catEl = document.getElementById('o_cat');
+  const payEl = document.getElementById('o_payee');
+  const amtEl = document.getElementById('o_amt');
+  if (!dirEl || !methEl || !catEl || !payEl) return;
+  const curDesc = String(payEl.value || '').trim();
+  const isAutoOrEmpty = !curDesc || OUTFLOW_AUTO_DESCS_.has(curDesc.toLowerCase());
+  if (presetKey === 'cash_mk') {
+    dirEl.value = 'expense';
+    methEl.value = 'Cash';
+    catEl.value = 'Internal Transfer (Excluded)';
+    if (isAutoOrEmpty || /\bcash\s+to\s+hk\b/i.test(curDesc)) payEl.value = 'Cash to MK';
+    if (amtEl) amtEl.focus();
+  } else if (presetKey === 'cash_hk') {
+    dirEl.value = 'expense';
+    methEl.value = 'Cash';
+    catEl.value = 'Internal Transfer (Excluded)';
+    if (isAutoOrEmpty || /\bcash\s+to\s+mk\b/i.test(curDesc)) payEl.value = 'Cash to HK';
+    if (amtEl) amtEl.focus();
+  } else if (presetKey === 'cib_cheque') {
+    dirEl.value = 'income';
+    methEl.value = 'Cheque Cashed (Safe)';
+    catEl.value = 'Cheque Cashed to Safe';
+    if (isAutoOrEmpty) payEl.value = 'CIB Cheque Cashed to Safe';
+    if (amtEl) amtEl.focus();
+  } else if (presetKey === 'client_cash') {
+    dirEl.value = 'income';
+    methEl.value = 'Cash';
+    catEl.value = 'Client Income';
+    if (OUTFLOW_AUTO_DESCS_.has(curDesc.toLowerCase())) payEl.value = '';
+    payEl.placeholder = 'e.g. Client Cash — Client Name';
+    payEl.focus();
+  } else {
+    dirEl.value = 'expense';
+    methEl.value = 'Cash';
+    if (['Internal Transfer (Excluded)', 'Cheque Cashed to Safe', 'Client Income'].includes(catEl.value)) {
+      catEl.value = 'MISC';
+    }
+    if (OUTFLOW_AUTO_DESCS_.has(curDesc.toLowerCase())) payEl.value = '';
+    payEl.placeholder = 'e.g. Transportation, Office Supplies, Electricity...';
+    payEl.focus();
+  }
+  syncOutflowPresetHighlight_(presetKey);
+}
+
 function openOutflowModal(row) {
   _pendingOutflowPhoto = '';
   _outflowPhotoLoading = false;
   const o = row ? STATE.outflows.find(x => x._row === row) : { Date: STATE.today, Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: '' };
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
+  const initPreset = detectOutflowPresetKey_(o.Is_Income ? 'income' : 'expense', o.Method, o.Category, o.Payee || '');
   openModal(row ? 'Edit Master Sheet Entry' : 'Log Expense / Cash Movement', `
+    <div id="o_preset_chips" class="filter-chips" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
+      <button type="button" data-preset="expense" class="f-chip ${initPreset==='expense'?'active':''}" onclick="applyOutflowPreset_('expense')">Expense</button>
+      <button type="button" data-preset="cash_mk" class="f-chip ${initPreset==='cash_mk'?'active':''}" onclick="applyOutflowPreset_('cash_mk')">Cash to MK</button>
+      <button type="button" data-preset="cash_hk" class="f-chip ${initPreset==='cash_hk'?'active':''}" onclick="applyOutflowPreset_('cash_hk')">Cash to HK</button>
+      <button type="button" data-preset="cib_cheque" class="f-chip ${initPreset==='cib_cheque'?'active':''}" onclick="applyOutflowPreset_('cib_cheque')">CIB Cheque Cashed</button>
+      <button type="button" data-preset="client_cash" class="f-chip ${initPreset==='client_cash'?'active':''}" onclick="applyOutflowPreset_('client_cash')">Client Cash In</button>
+    </div>
     ${!row ? `<button type="button" id="voiceExpBtn" class="voice-btn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="startVoiceExpense()">${KL_SVG.mic} <span>Log Expense by Voice (e.g. Transport 250 EGP Cash)</span></button>` : ''}
     <div class="form-grid">
-      <div class="field-group"><label>Direction</label><select id="o_dir">
+      <div class="field-group"><label>Direction</label><select id="o_dir" onchange="syncOutflowMkHkGuard_()">
         <option value="expense" ${!o.Is_Income ? 'selected' : ''}>Expense (Cash Out)</option>
         <option value="income" ${o.Is_Income ? 'selected' : ''}>Income (Cash In)</option>
       </select></div>
-      <div class="field-group"><label>Payment Method</label><select id="o_method">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." /></div>
+      <div class="field-group"><label>Payment Method</label><select id="o_method" onchange="syncOutflowMkHkGuard_()">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat" onchange="syncOutflowPresetHighlight_(detectOutflowPresetKey_(document.getElementById('o_dir').value, document.getElementById('o_method').value, this.value, document.getElementById('o_payee').value))">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." oninput="syncOutflowMkHkGuard_()" /></div>
       <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" class="money-input" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
       <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
       <div class="field-group full">
@@ -9369,18 +9950,24 @@ function openOutflowModal(row) {
     <input type="hidden" id="o_syear" value="${esc((o.Date && /^\d{4}/.test(String(o.Date))) ? String(o.Date).slice(0, 4) : String(STATE.activeYear || ''))}" />
     <button id="o_save_btn" class="btn-primary btn-gold" onclick="submitOutflow(${row||'null'})">Save to Master Sheet</button>
   `);
+  syncOutflowMkHkGuard_();
 }
 
 async function submitOutflow(row) {
   const prevOut = row ? (STATE.outflows || []).find(x => Number(x._row) === Number(row) && String(x.Month_Tab || '') === String((document.getElementById('o_mtab') || {}).value || '')) : null;
   const prevOutSnap = prevOut ? JSON.parse(JSON.stringify(prevOut)) : null;
   const dir = document.getElementById('o_dir').value;
+  const methVal = document.getElementById('o_method').value;
+  const payeeVal = document.getElementById('o_payee').value.trim();
+  const catVal = isMkHkHandoverText_(payeeVal, dir, methVal)
+    ? 'Internal Transfer (Excluded)'
+    : document.getElementById('o_cat').value;
   const data = {
     Direction: dir,
     Is_Income: dir === 'income',
-    Method: document.getElementById('o_method').value,
-    Category: document.getElementById('o_cat').value,
-    Payee: document.getElementById('o_payee').value.trim(),
+    Method: methVal,
+    Category: catVal,
+    Payee: payeeVal,
     Amount_EGP: Number(document.getElementById('o_amt').value || 0),
     Date: document.getElementById('o_date').value || STATE.today,
     Month_Tab: document.getElementById('o_mtab').value || '',
@@ -9573,7 +10160,7 @@ function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
     <div class="form-grid">
       <div class="field-group"><label>Type</label><select id="tr_cat" onchange="syncTrialModalByCategory_(undefined, ${preserveLegacy})">${cats.map(c=>`<option ${t.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="field-group"><label>Status</label><select id="tr_st"></select></div>
-      <div class="field-group full"><label>Client Name</label><input id="tr_client" value="${esc(t.Client||'')}" /></div>
+      <div class="field-group full"><label>Client Name</label><input id="tr_client" autocomplete="off" value="${esc(t.Client||'')}" onfocus="klShowClientAc_(this,'trialModal')" oninput="klShowClientAc_(this,'trialModal')" /></div>
       <div class="field-group"><label>SKU / Branch</label><input id="tr_sku" value="${esc(t.SKU_or_Branch||'')}" /></div>
       <div class="field-group"><label id="tr_date_lbl">${/trial|client/i.test(String(t.Category||'')) ? 'Appointment Date' : 'Date'}</label><input id="tr_date" type="date" value="${esc(t.Date||STATE.today)}" /></div>
       <div class="field-group full"><label>Details</label><input id="tr_det" value="${esc(t.Details||'')}" /></div>
@@ -9593,6 +10180,29 @@ function submitTrial(row) {
     Date: document.getElementById('tr_date').value, Details: document.getElementById('tr_det').value.trim()
   };
   if (!data.Client) return toast('Enter client name');
+  const stLow = String(data.Status || '').trim().toLowerCase();
+  const isActiveTarget = !['released', 'returned', 'done', 'cancelled', 'canceled'].includes(stLow);
+  if (isActiveTarget && data.SKU_or_Branch) {
+    const skuTokens = extractValidSkuTokensClient_(data.SKU_or_Branch);
+    const checkList = skuTokens.length ? skuTokens.map(t => t.display) : (scNormSku(data.SKU_or_Branch).length >= 5 ? [data.SKU_or_Branch] : []);
+    const warnings = [];
+    checkList.forEach(skuCode => {
+      const conf = getSkuConflictStatus_(skuCode, row);
+      if (!conf) return;
+      if (conf.type === 'sold') {
+        warnings.push(`• ${skuCode} is already marked ${conf.label}`);
+      } else if (conf.type === 'reserved') {
+        const sameClient = conf.client && normalizeName(conf.client) === normalizeName(data.Client);
+        const isReservingAgain = !/trial|client/i.test(String(data.Category || '')) && stLow === 'reserved';
+        if (!sameClient || isReservingAgain) {
+          warnings.push(`• ${skuCode} is already ${conf.label}${conf.date ? ' (since ' + shortDate(conf.date) + ')' : ''}`);
+        }
+      }
+    });
+    if (warnings.length) {
+      if (!confirm(`⚠️ Stock conflict detected:\n${warnings.join('\n')}\n\nProceed and save anyway?`)) return;
+    }
+  }
   if (prev) {
     pushUndo('Edit Trial: ' + (prev.Client || prev.SKU_or_Branch), async () => {
       const cur = STATE.trials.find(x => (prev.Record_ID && x.Record_ID === prev.Record_ID) || x._row === prev._row);
@@ -9874,10 +10484,20 @@ function buildStockTotalsHtml(q) {
 function renderQuoteStock() {
   const q = STATE.quoteStock;
   const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
-  const rows = q.items.map((it, i) => `
+  const rows = q.items.map((it, i) => {
+    const trHit = it.sku ? getActiveHomeTrialForSku_(it.sku) : null;
+    const confHit = it.sku ? getSkuConflictStatus_(it.sku) : null;
+    const isSoldBadge = !!(it.soldWarning || (confHit && confHit.type === 'sold'));
+    const isResOtherBadge = !!(confHit && confHit.type === 'reserved' && (!confHit.client || !q.client || normalizeName(confHit.client) !== normalizeName(q.client)));
+    return `
     <div class="qt-item-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-size:12px;font-weight:700;color:var(--ink);">Rug #${i + 1} ${it.soldWarning ? '<span class="badge red" style="margin-left:6px;">SOLD RUG WARNING</span>' : ''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span>Rug #${i + 1}</span>
+          ${isSoldBadge ? '<span class="badge red">SOLD RUG WARNING</span>' : ''}
+          ${!isSoldBadge && isResOtherBadge ? `<span class="badge amber">${esc(confHit.label)}</span>` : ''}
+          ${!isSoldBadge && trHit ? `<span class="badge blue" title="Active Home Trial — still quotable">Out on Trial · ${esc(trHit.Client || 'Client')}</span>` : ''}
+        </div>
         ${q.items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="qtStockRemove(${i})">Remove</button>` : ''}
       </div>
       <div class="qt-mini-inputs">
@@ -9913,7 +10533,8 @@ function renderQuoteStock() {
           </div>
         </div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
   const resBox = q.result ? `
     <div class="card border-green" style="margin-top:12px;">
@@ -9922,6 +10543,7 @@ function renderQuoteStock() {
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('stock')">Download Excel (.xlsx)</button>` : ''}
+        <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -9935,8 +10557,8 @@ function renderQuoteStock() {
       </div>
       <div class="card-sub" style="margin-bottom:12px;">Pulls descriptions from Product Variant Master, prices from active Catalog Slides, photos from Rugs Picture, checks SOLD RUGS, and saves to Sales / YYYY / Mon YYYY / Client. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="qt-grid-2">
-        <div class="field-group"><label>Client Name *</label><input value="${esc(q.client)}" placeholder="Full Name" oninput="STATE.quoteStock.client=this.value" /></div>
-        <div class="field-group"><label>Tel.</label><input value="${esc(q.tel)}" placeholder="010..." oninput="STATE.quoteStock.tel=this.value" /></div>
+        <div class="field-group"><label>Client Name *</label><input id="qtStockClientInp" autocomplete="off" value="${esc(q.client)}" placeholder="Full Name" onfocus="klShowClientAc_(this,'quoteStock')" oninput="STATE.quoteStock.client=this.value;klShowClientAc_(this,'quoteStock')" /></div>
+        <div class="field-group"><label>Tel.</label><input id="qtStockTelInp" autocomplete="off" value="${esc(q.tel)}" placeholder="010..." onfocus="klShowClientAc_(this,'quoteStock')" oninput="STATE.quoteStock.tel=this.value;klShowClientAc_(this,'quoteStock')" /></div>
         <div class="field-group"><label>Address / Country</label><input value="${esc(q.address)}" placeholder="e.g. New Cairo or London, UK" oninput="qtOnAddressChange(this.value)" /></div>
         <div class="field-group"><label>Email</label><input value="${esc(q.email)}" placeholder="N/A if none" oninput="STATE.quoteStock.email=this.value" /></div>
         <div class="field-group"><label>Date</label><input type="date" value="${esc(q.date)}" oninput="STATE.quoteStock.date=this.value" /></div>
@@ -9988,6 +10610,7 @@ function renderQuoteStock() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         <button class="act-btn" style="flex:1;min-width:140px;" onclick="qtLookupStockSkus()">Lookup SKUs (Desc + Price + Photo)</button>
         <button class="act-btn primary" style="flex:1;min-width:160px;" onclick="qtCreateStockExcel()">Generate Official Excel (${curr})</button>
+        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
       </div>
       <div id="qtStockStatus" style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
     </div>
@@ -10222,6 +10845,24 @@ async function qtCreateStockExcel() {
   const q = STATE.quoteStock;
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
   if (!q.items.some(x => String(x.sku || '').trim())) { toast('Add at least one SKU'); return; }
+  const quoteWarnings = [];
+  q.items.forEach(it => {
+    const skuCode = String(it.sku || '').trim();
+    if (!skuCode) return;
+    const conf = getSkuConflictStatus_(skuCode);
+    if (conf && conf.type === 'sold') {
+      quoteWarnings.push(`• ${skuCode} — Marked ${conf.label}`);
+    } else if (it.soldWarning) {
+      quoteWarnings.push(`• ${skuCode} — Listed in SOLD RUGS archive`);
+    } else if (conf && conf.type === 'reserved') {
+      if (!conf.client || normalizeName(conf.client) !== normalizeName(q.client)) {
+        quoteWarnings.push(`• ${skuCode} — ${conf.label}${conf.date ? ' (since ' + shortDate(conf.date) + ')' : ''}`);
+      }
+    }
+  });
+  if (quoteWarnings.length) {
+    if (!confirm(`⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nGenerate official quotation anyway?`)) return;
+  }
   const qReqId = 'QST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
   q.statusMsg = 'Preparing horizontal exact-proportion rug photos & saving Excel to Google Drive...';
   q.result = null;
@@ -10386,6 +11027,7 @@ function renderQuoteTufted() {
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('tufted')">Download Excel (.xlsx)</button>` : ''}
+        <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -10399,8 +11041,8 @@ function renderQuoteTufted() {
       </div>
       <div class="card-sub" style="margin-bottom:12px;">Calculates exact official pre-VAT EGP/SQM rates, 14% VAT, 65% / 35% payment terms, and saves the Excel file into the client Drive folder. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="qt-grid-2">
-        <div class="field-group"><label>Client Name *</label><input value="${esc(q.client)}" placeholder="Full Name" oninput="STATE.quoteTufted.client=this.value" /></div>
-        <div class="field-group"><label>Tel.</label><input value="${esc(q.tel)}" placeholder="010..." oninput="STATE.quoteTufted.tel=this.value" /></div>
+        <div class="field-group"><label>Client Name *</label><input id="qtTufClientInp" autocomplete="off" value="${esc(q.client)}" placeholder="Full Name" onfocus="klShowClientAc_(this,'quoteTufted')" oninput="STATE.quoteTufted.client=this.value;klShowClientAc_(this,'quoteTufted')" /></div>
+        <div class="field-group"><label>Tel.</label><input id="qtTufTelInp" autocomplete="off" value="${esc(q.tel)}" placeholder="010..." onfocus="klShowClientAc_(this,'quoteTufted')" oninput="STATE.quoteTufted.tel=this.value;klShowClientAc_(this,'quoteTufted')" /></div>
         <div class="field-group"><label>Address</label><input value="${esc(q.address)}" placeholder="Address" oninput="STATE.quoteTufted.address=this.value" /></div>
         <div class="field-group"><label>Email</label><input value="${esc(q.email)}" placeholder="N/A if none" oninput="STATE.quoteTufted.email=this.value" /></div>
         <div class="field-group"><label>Date</label><input type="date" value="${esc(q.date)}" oninput="STATE.quoteTufted.date=this.value" /></div>
@@ -10420,7 +11062,10 @@ function renderQuoteTufted() {
       </div>
       ${rows}
       <button class="act-btn" style="width:100%;margin-top:4px;margin-bottom:4px;border-style:dashed;" onclick="qtTuftedAdd()">+ Add Rug</button>
-      <button class="act-btn primary" style="width:100%;margin-top:8px;" onclick="qtCreateTuftedExcel()">Generate Official Tufted Excel (Drive)</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="act-btn primary" style="flex:1;min-width:180px;" onclick="qtCreateTuftedExcel()">Generate Official Tufted Excel (Drive)</button>
+        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
+      </div>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
     </div>
 
@@ -10492,6 +11137,570 @@ async function qtCreateTuftedExcel() {
     q.statusMsg = err.message;
   }
   render();
+}
+
+async function qtExportOfficialPdf(kind) {
+  const isTufted = kind === 'tufted';
+  const q = isTufted ? STATE.quoteTufted : STATE.quoteStock;
+  const clientName = String(q.client || '').trim();
+  if (!clientName) { toast('Client Name is required'); return; }
+
+  const rawItems = isTufted
+    ? (q.items || [])
+    : (q.items || []).filter(it => String(it.sku || '').trim() || String(it.description || '').trim() || Number(it.unitPrice || 0) > 0);
+
+  if (!rawItems.length) {
+    toast(isTufted ? 'Add at least one custom rug' : 'Add at least one SKU');
+    return;
+  }
+
+  if (isTufted) {
+    for (let i = 0; i < rawItems.length; i++) {
+      const it = rawItems[i];
+      const isRect = !it.shape || it.shape === 'Rectangular';
+      if (isRect && (!(Number(it.length) > 0) || !(Number(it.width) > 0))) {
+        toast('Enter Length & Width (> 0) for rectangular rug #' + (i + 1)); return;
+      }
+      if (!isRect && !(Number(it.sqm) > 0)) {
+        toast('Enter Direct SQM (> 0) for ' + it.shape + ' rug #' + (i + 1)); return;
+      }
+    }
+  } else {
+    const quoteWarnings = [];
+    rawItems.forEach(it => {
+      const skuCode = String(it.sku || '').trim();
+      if (!skuCode) return;
+      const conf = getSkuConflictStatus_(skuCode);
+      if (conf && conf.type === 'sold') {
+        quoteWarnings.push(`• ${skuCode} — Marked ${conf.label}`);
+      } else if (it.soldWarning) {
+        quoteWarnings.push(`• ${skuCode} — Listed in SOLD RUGS archive`);
+      } else if (conf && conf.type === 'reserved') {
+        if (!conf.client || normalizeName(conf.client) !== normalizeName(clientName)) {
+          quoteWarnings.push(`• ${skuCode} — ${conf.label}${conf.date ? ' (since ' + shortDate(conf.date) + ')' : ''}`);
+        }
+      }
+    });
+    if (quoteWarnings.length && !confirm(`⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nExport official PDF quotation anyway?`)) {
+      return;
+    }
+  }
+
+  toast('Generating official client-ready A4 PDF...');
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+  const logoImg = await loadOfficialKlLogoImg_();
+  const quoteDate = String(q.date || STATE.today || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const curr = isTufted ? 'EGP' : (['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP');
+
+  // Safely load untainted rug thumbnail images for Stock quotations
+  const itemThumbs = [];
+  if (!isTufted) {
+    for (let i = 0; i < rawItems.length; i++) {
+      const it = rawItems[i];
+      let src = it.photoDataUrl || it.photoUrl || it.photoThumbUrl || '';
+      if ((!src || !String(src).startsWith('data:')) && it.photoFileId && navigator.onLine !== false) {
+        try {
+          const r = await apiPost({ action: 'getFullRugPhoto', fileId: it.photoFileId });
+          if (r && r.dataUrl && String(r.dataUrl).startsWith('data:')) {
+            src = r.dataUrl;
+            it.photoUrl = r.dataUrl;
+          }
+        } catch (e) {}
+      }
+      let thumbImg = null;
+      if (src) {
+        try {
+          const safePrep = await _prepareLandscapeRugPhotoDataUrl_(src);
+          if (safePrep && safePrep.dataUrl) {
+            thumbImg = await _loadImageAsync(safePrep.dataUrl);
+          }
+        } catch (e) { thumbImg = null; }
+      }
+      itemThumbs.push(thumbImg);
+    }
+  }
+
+  // Exact financial & VAT totals (matching buildStockTotalsHtml / buildTuftedTotalsHtml)
+  let subtotal = 0, discPct = Number(q.discountPct || 0), discVal = 0, afterDisc = 0;
+  let ship = 0, shipCountry = '', rawVatPct = 14, vatPct = 14, vatVal = 0, grandVal = 0;
+  let paid = Number(q.amountPaid || 0), remaining = 0, down65 = 0, rem35 = 0, totalTuftedSqm = 0;
+  const summaryRows = [];
+  const termsLines = [];
+
+  if (isTufted) {
+    rawItems.forEach(it => {
+      const c = calcTuftedItem(it);
+      subtotal += c.total;
+      totalTuftedSqm += (c.sqm * c.qty);
+    });
+    subtotal = +subtotal.toFixed(2);
+    discVal = +(subtotal * (discPct / 100)).toFixed(2);
+    afterDisc = +(subtotal - discVal).toFixed(2);
+    vatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+    vatVal = +(afterDisc * (vatPct / 100)).toFixed(2);
+    grandVal = +(afterDisc + vatVal).toFixed(2);
+    remaining = Math.max(0, +(grandVal - paid).toFixed(2));
+    down65 = +(grandVal * 0.65).toFixed(2);
+    rem35 = +(grandVal - down65).toFixed(2);
+
+    summaryRows.push({ label: 'Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} EGP` });
+    if (discPct > 0) {
+      summaryRows.push({ label: `Discount (${discPct}%)`, val: `−${fmtMoney(discVal)} EGP`, color: '#C83E3B' });
+      summaryRows.push({ label: 'Net Taxable After Discount', val: `${fmtMoney(afterDisc)} EGP` });
+    }
+    summaryRows.push({ label: `VAT (${vatPct}%)`, val: `+${fmtMoney(vatVal)} EGP` });
+    summaryRows.push({ label: 'GRAND TOTAL (INC. VAT)', val: `${fmtMoney(grandVal)} EGP`, grand: true });
+    if (paid > 0) {
+      summaryRows.push({ label: 'Amount Paid', val: `−${fmtMoney(paid)} EGP`, color: '#1F6E4A' });
+      summaryRows.push({ label: 'Remaining Balance Due', val: `${fmtMoney(remaining)} EGP`, bold: true, color: '#775A19' });
+    }
+    summaryRows.push({ label: '65% Down Payment (Order Confirmation)', val: `${fmtMoney(down65)} EGP`, muted: true });
+    summaryRows.push({ label: '35% Balance (Prior to Delivery)', val: `${fmtMoney(rem35)} EGP`, muted: true });
+
+    termsLines.push(`• Payment Schedule: 65% down payment (${fmtMoney(down65)} EGP) upon confirmation; 35% balance (${fmtMoney(rem35)} EGP) before delivery.`);
+    termsLines.push(`• Bespoke Hand-Tufted rugs are crafted to custom specifications and include standard ${vatPct}% Egyptian VAT.`);
+    termsLines.push('• Minor artisanal variations (±3% in hand-tufted dimensions/dye lot) are inherent to handcrafted luxury rugs.');
+  } else {
+    rawItems.forEach(it => {
+      subtotal += +(Math.max(1, Number(it.qty || 1)) * Number(it.unitPrice || 0)).toFixed(2);
+    });
+    subtotal = +subtotal.toFixed(2);
+    discVal = +(subtotal * (discPct / 100)).toFixed(2);
+    afterDisc = +(subtotal - discVal).toFixed(2);
+    ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
+    shipCountry = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
+    const taxable = +(afterDisc + ship).toFixed(2);
+    rawVatPct = Number(q.vatPct !== undefined && q.vatPct !== '' ? q.vatPct : 14);
+    vatPct = q.vatInclusive ? 0 : rawVatPct;
+    vatVal = +(taxable * (vatPct / 100)).toFixed(2);
+    grandVal = +(taxable + vatVal).toFixed(2);
+    remaining = Math.max(0, +(grandVal - paid).toFixed(2));
+
+    summaryRows.push({ label: q.vatInclusive ? 'Rugs Subtotal (VAT-Inclusive)' : 'Rugs Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} ${curr}` });
+    if (discPct > 0) {
+      summaryRows.push({ label: `Discount (${discPct}%)`, val: `−${fmtMoney(discVal)} ${curr}`, color: '#C83E3B' });
+      summaryRows.push({ label: 'After Discount', val: `${fmtMoney(afterDisc)} ${curr}` });
+    }
+    if (ship > 0) {
+      summaryRows.push({ label: `DHL Door-to-Door${shipCountry ? ' (' + shipCountry + ')' : ''}`, val: `+${fmtMoney(ship)} ${curr}` });
+    }
+    if (q.vatInclusive) {
+      const inclExtract = rawVatPct > 0 ? +(afterDisc - (afterDisc / (1 + rawVatPct / 100))).toFixed(2) : 0;
+      summaryRows.push({
+        label: `VAT (${rawVatPct}% Included)`,
+        val: rawVatPct > 0 ? `Incl. (${fmtMoney(inclExtract)} ${curr})` : 'Included',
+        muted: true
+      });
+    } else {
+      summaryRows.push({ label: `VAT (${vatPct}%)`, val: `+${fmtMoney(vatVal)} ${curr}` });
+    }
+    summaryRows.push({ label: `GRAND TOTAL (${curr})`, val: `${fmtMoney(grandVal)} ${curr}`, grand: true });
+    if (paid > 0) {
+      summaryRows.push({ label: 'Amount Paid / Deposit', val: `−${fmtMoney(paid)} ${curr}`, color: '#1F6E4A' });
+      summaryRows.push({ label: 'Remaining Balance Due', val: `${fmtMoney(remaining)} ${curr}`, bold: true, color: '#775A19' });
+    }
+
+    termsLines.push(`• All amounts are quoted in ${curr}${curr !== 'EGP' ? ' (Exchange Rate: 1 ' + curr + ' = ' + fmtMoney(q.exchangeRate || 1) + ' EGP)' : ''}.`);
+    termsLines.push(q.vatInclusive
+      ? `• Quoted unit prices are inclusive of ${rawVatPct}% VAT.`
+      : `• Official quotation includes itemized ${vatPct}% VAT breakdown.`);
+    if (ship > 0) {
+      termsLines.push(`• Includes DHL Express Door-to-Door international shipping${shipCountry ? ' to ' + shipCountry : ''}.`);
+    }
+    termsLines.push('• Ready-stock rugs are unique pieces and remain subject to prior sale until confirmed or reserved.');
+  }
+
+  // A4 Portrait High-DPI Layout (1240 x 1754 logical coordinates)
+  const W = 1240, H = 1754, PAD = 52, INNER_W = W - PAD * 2, BOTTOM_SAFE = H - 106, SCALE = 1.6;
+  const docTitle = isTufted
+    ? 'Official Quotation — Bespoke Hand-Tufted Order'
+    : 'Official Quotation — Ready Stock Collection';
+  const docSubtitle = isTufted
+    ? `Date: ${quoteDate}${q.poNum ? '  ·  PO#: ' + q.poNum : ''}  ·  ${rawItems.length} Custom Rug${rawItems.length > 1 ? 's' : ''} (${totalTuftedSqm.toFixed(2)} m²)`
+    : `Date: ${quoteDate}  ·  Currency: ${curr}${curr !== 'EGP' ? ' (1 ' + curr + ' = ' + fmtMoney(q.exchangeRate || 1) + ' EGP)' : ''}  ·  ${rawItems.length} Rug${rawItems.length > 1 ? 's' : ''}`;
+
+  const cols = isTufted ? [
+    { key: 'num', label: '#', w: 44, align: 'left' },
+    { key: 'room', label: 'ROOM & DESIGN', w: 228, align: 'left', wrap: true },
+    { key: 'spec', label: 'MATERIAL, PILE & COLORS', w: 324, align: 'left', wrap: true },
+    { key: 'dims', label: 'DIMENSIONS / SHAPE', w: 166, align: 'left', wrap: true },
+    { key: 'area', label: 'AREA × QTY', w: 112, align: 'right' },
+    { key: 'rate', label: 'RATE / M²', w: 120, align: 'right' },
+    { key: 'total', label: 'TOTAL (EGP)', w: 142, align: 'right' }
+  ] : [
+    { key: 'num', label: '#', w: 46, align: 'left' },
+    { key: 'thumb', label: 'PREVIEW', w: 124, align: 'left' },
+    { key: 'sku', label: 'SKU CODE', w: 146, align: 'left', wrap: true },
+    { key: 'desc', label: 'RUG DESCRIPTION & SPECIFICATIONS', w: 432, align: 'left', wrap: true },
+    { key: 'qty', label: 'QTY', w: 66, align: 'right' },
+    { key: 'unit', label: (q.vatInclusive ? `UNIT (${curr}·INCL)` : `UNIT (${curr})`), w: 158, align: 'right' },
+    { key: 'total', label: `TOTAL (${curr})`, w: 164, align: 'right' }
+  ];
+
+  const mCtx = document.createElement('canvas').getContext('2d');
+  const fontBody = '500 14px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
+  const lineH = 20;
+
+  // Measure client address wrapping for Page 1 Client Card
+  mCtx.font = '600 14px "Cairo", "Inter", sans-serif';
+  const addrLines = _wrapPdfText_(mCtx, String(q.address || '').trim() || '—', 370).slice(0, 2);
+  const clientCardH = 128 + Math.max(0, addrLines.length - 1) * 19;
+
+  // Measure itemized rows
+  const measuredRows = rawItems.map((it, idx) => {
+    let rowObj;
+    if (isTufted) {
+      const c = calcTuftedItem(it);
+      const isRect = !it.shape || it.shape === 'Rectangular';
+      const roomParts = [String(it.location || '').trim() || `Custom Rug #${idx + 1}`];
+      if (String(it.design || '').trim()) roomParts.push(`Design: ${String(it.design).trim()}`);
+      const specParts = [it.material || 'Wool (100%)'];
+      if (String(it.pile || '').trim()) specParts.push(String(it.pile).trim());
+      if (String(it.colors || '').trim()) specParts.push(`Colors: ${String(it.colors).trim()}`);
+      if (c.oversized) specParts.push('[+10% Width > 4m]');
+      const dimStr = isRect
+        ? `${Number(it.length || 0).toFixed(2)} × ${Number(it.width || 0).toFixed(2)} m (Rect.)`
+        : `${it.shape || 'Custom'} (${c.sqm.toFixed(2)} m²)`;
+      rowObj = {
+        num: String(idx + 1),
+        room: roomParts.join(' · '),
+        spec: specParts.join(' · '),
+        dims: dimStr,
+        area: `${c.sqm.toFixed(2)} m² × ${c.qty}`,
+        rate: fmtMoney(c.rate),
+        total: fmtMoney(c.total)
+      };
+    } else {
+      const qty = Math.max(1, Number(it.qty || 1));
+      const unitP = Number(it.unitPrice || 0);
+      const lineTot = +(qty * unitP).toFixed(2);
+      const descParts = [String(it.description || '').trim() || 'Handcrafted KAHHAL LOOMS Rug'];
+      if (String(it.catalogSource || '').trim()) descParts.push(`Ref: ${String(it.catalogSource).trim()}`);
+      rowObj = {
+        num: String(idx + 1),
+        thumbImg: itemThumbs[idx] || null,
+        sku: String(it.sku || '').trim() || '—',
+        desc: descParts.join(' · '),
+        qty: String(qty),
+        unit: fmtMoney(unitP),
+        total: fmtMoney(lineTot)
+      };
+    }
+
+    mCtx.font = fontBody;
+    const cellLines = {};
+    let maxLines = 1;
+    cols.forEach(col => {
+      if (col.key === 'thumb') return;
+      if (col.wrap) {
+        const lns = _wrapPdfText_(mCtx, rowObj[col.key], col.w - 20);
+        cellLines[col.key] = lns;
+        if (lns.length > maxLines) maxLines = lns.length;
+      } else {
+        cellLines[col.key] = [String(rowObj[col.key] || '—')];
+      }
+    });
+    const minRowH = (!isTufted && rowObj.thumbImg) ? 88 : 48;
+    const h = Math.max(minRowH, 22 + maxLines * lineH);
+    return { raw: rowObj, cellLines, h };
+  });
+
+  // Measure Terms & Summary block height
+  mCtx.font = '500 12.5px "Inter", "Cairo", sans-serif';
+  const wrappedTerms = [];
+  termsLines.forEach(tl => {
+    _wrapPdfText_(mCtx, tl, 496).forEach(wln => wrappedTerms.push(wln));
+  });
+  const termsBoxH = Math.max(150, 54 + wrappedTerms.length * 20 + 16);
+  const totalsBoxH = 26 + summaryRows.reduce((acc, sr) => acc + (sr.grand ? 46 : 33), 0);
+  const summaryBlockH = Math.max(termsBoxH, totalsBoxH) + 8;
+
+  // Paginate rows cleanly
+  const p1TableY = 152 + clientCardH + 18;
+  const tblHdrH = 44;
+  const p1StartY = p1TableY + tblHdrH;
+  const pnTableY = 96;
+  const pnStartY = pnTableY + tblHdrH;
+
+  const pagesData = [];
+  let rIdx = 0;
+  while (rIdx < measuredRows.length || pagesData.length === 0) {
+    const isFirst = pagesData.length === 0;
+    let y = isFirst ? p1StartY : pnStartY;
+    const slice = [];
+    while (rIdx < measuredRows.length) {
+      const mr = measuredRows[rIdx];
+      if (slice.length > 0 && y + mr.h > BOTTOM_SAFE) break;
+      slice.push(mr);
+      y += mr.h;
+      rIdx++;
+    }
+    pagesData.push({ rows: slice, isFirst, endY: y, summaryOnly: false });
+    if (rIdx >= measuredRows.length) break;
+  }
+
+  if (pagesData[pagesData.length - 1].endY + 20 + summaryBlockH > BOTTOM_SAFE) {
+    pagesData.push({ rows: [], isFirst: false, endY: pnTableY, summaryOnly: true });
+  }
+
+  const totalPages = pagesData.length;
+  const pdfPages = [];
+
+  for (let pi = 0; pi < totalPages; pi++) {
+    const pd = pagesData[pi];
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * SCALE);
+    canvas.height = Math.round(H * SCALE);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+
+    // Warm Ivory Luxury Background
+    ctx.fillStyle = '#F6F4EF';
+    ctx.fillRect(0, 0, W, H);
+
+    if (pd.isFirst) {
+      _klPdfDrawHeaderBand_(
+        ctx, W, PAD, 134, logoImg,
+        docTitle, docSubtitle,
+        `GRAND TOTAL (${curr})`, `${fmtMoney(grandVal)} ${curr}`,
+        false
+      );
+
+      // Client Details Luxury Card
+      const cy = 152;
+      ctx.save();
+      _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, clientCardH, 10);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = '#C5A059';
+      ctx.fillRect(PAD, cy, INNER_W, 2.5);
+      ctx.restore();
+      ctx.save();
+      _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, clientCardH, 10);
+      ctx.strokeStyle = '#E5E0D5';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#775A19';
+      ctx.font = '700 11px "Inter", sans-serif';
+      ctx.fillText('CLIENT & QUOTATION DETAILS', PAD + 20, cy + 25);
+
+      _klPdfDrawPillTag_(ctx, PAD + INNER_W - 224, cy + 10, 204, 22, {
+        txt: 'OFFICIAL CLIENT QUOTATION',
+        bg: '#FBF6EA', fg: '#775A19', bd: '#E8D6AF'
+      });
+
+      const leftLblX = PAD + 20, leftValX = PAD + 148, leftMaxR = PAD + 548;
+      const rightLblX = PAD + 576, rightValX = PAD + 730, rightMaxR = PAD + INNER_W - 20;
+
+      const drawField = (lbl, valLines, lx, vx, maxRx, baseY, boldVal) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#5C5E66';
+        ctx.font = '700 11.5px "Inter", sans-serif';
+        ctx.fillText(lbl, lx, baseY);
+        ctx.fillStyle = '#1B1C1F';
+        ctx.font = boldVal ? '700 15px "Cairo", "Inter", sans-serif' : '600 13.5px "Cairo", "Inter", sans-serif';
+        valLines.forEach((vl, vli) => {
+          _drawPdfTextSmart_(ctx, vl, vx, baseY + vli * 19, 'left', maxRx);
+        });
+      };
+
+      drawField('CLIENT NAME', [clientName], leftLblX, leftValX, leftMaxR, cy + 54, true);
+      drawField('TELEPHONE', [String(q.tel || '').trim() || '—'], leftLblX, leftValX, leftMaxR, cy + 82, false);
+      drawField('EMAIL', [String(q.email || '').trim() || '—'], leftLblX, leftValX, leftMaxR, cy + 109, false);
+
+      drawField('ISSUE DATE', [quoteDate], rightLblX, rightValX, rightMaxR, cy + 54, false);
+      drawField('REFERENCE', [isTufted ? (String(q.poNum || '').trim() ? ('PO# ' + String(q.poNum).trim()) : 'Bespoke Tufted Order') : (`${curr} · ${q.vatInclusive ? 'VAT-Inclusive' : (vatPct + '% VAT')}`)], rightLblX, rightValX, rightMaxR, cy + 82, false);
+      drawField('ADDRESS', addrLines, rightLblX, rightValX, rightMaxR, cy + 109, false);
+      ctx.restore();
+    } else {
+      _klPdfDrawHeaderBand_(
+        ctx, W, PAD, 78, logoImg,
+        `${docTitle} — ${clientName}`, '', '', '',
+        true, `Page ${pi + 1} of ${totalPages}`
+      );
+    }
+
+    let y = pd.isFirst ? p1TableY : pnTableY;
+
+    if (!pd.summaryOnly) {
+      // Obsidian Table Header
+      ctx.fillStyle = '#1B1C1F';
+      ctx.fillRect(PAD, y, INNER_W, tblHdrH);
+      ctx.fillStyle = '#C5A059';
+      ctx.fillRect(PAD, y + tblHdrH - 2, INNER_W, 2);
+
+      let cx = PAD;
+      cols.forEach(c => {
+        ctx.fillStyle = '#C5A059';
+        ctx.font = '700 11px "Inter", "Cairo", sans-serif';
+        ctx.textAlign = c.align;
+        ctx.fillText(c.label, c.align === 'right' ? (cx + c.w - 12) : (cx + 12), y + 27);
+        cx += c.w;
+      });
+      y += tblHdrH;
+
+      pd.rows.forEach((mr, ri) => {
+        ctx.fillStyle = ri % 2 === 0 ? '#FFFFFF' : '#FAF8F4';
+        ctx.fillRect(PAD, y, INNER_W, mr.h);
+        ctx.strokeStyle = '#EFECE4';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(PAD, y + mr.h); ctx.lineTo(PAD + INNER_W, y + mr.h); ctx.stroke();
+
+        let colX = PAD;
+        cols.forEach(c => {
+          if (c.key === 'thumb') {
+            const boxX = colX + 10, boxY = y + 8, boxW = c.w - 20, boxH = mr.h - 16;
+            ctx.save();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(boxX, boxY, boxW, boxH);
+            ctx.strokeStyle = '#E5E0D5';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(boxX, boxY, boxW, boxH);
+            const tImg = mr.raw.thumbImg;
+            if (tImg && (tImg.naturalWidth || tImg.width)) {
+              const iw = tImg.naturalWidth || tImg.width;
+              const ih = tImg.naturalHeight || tImg.height;
+              const s = Math.min((boxW - 6) / iw, (boxH - 6) / ih);
+              const dw = iw * s, dh = ih * s;
+              ctx.drawImage(tImg, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+            } else {
+              ctx.fillStyle = '#B4B7BF';
+              ctx.font = '600 10px "Inter", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('NO PHOTO', boxX + boxW / 2, boxY + boxH / 2 + 3.5);
+            }
+            ctx.restore();
+            colX += c.w;
+            return;
+          }
+
+          const lns = mr.cellLines[c.key] || ['—'];
+          let color = '#1B1C1F';
+          ctx.font = fontBody;
+          if (c.key === 'sku') { color = '#775A19'; ctx.font = '700 14px "Inter", sans-serif'; }
+          else if (c.key === 'total') { ctx.font = '700 14.5px "Inter", sans-serif'; }
+          else if (c.key === 'num') { color = '#5C5E66'; ctx.font = '700 13px "Inter", sans-serif'; }
+          else if (c.key === 'room') { ctx.font = '700 14px "Cairo", "Inter", sans-serif'; }
+
+          const totH = lns.length * lineH;
+          const startY = y + (mr.h - totH) / 2 + 15;
+          ctx.fillStyle = color;
+          lns.forEach((ln, li) => {
+            const tx = c.align === 'right' ? (colX + c.w - 12) : (colX + 12);
+            const rtlRx = c.align === 'left' ? (colX + c.w - 12) : undefined;
+            _drawPdfTextSmart_(ctx, ln, tx, startY + li * lineH, c.align, rtlRx);
+          });
+          colX += c.w;
+        });
+        y += mr.h;
+      });
+    }
+
+    // Final Page: Official Terms (Left) + Itemized Totals & VAT Breakdown (Right)
+    if (pi === totalPages - 1) {
+      y += pd.summaryOnly ? 4 : 20;
+      const termsW = 532;
+      const totW = INNER_W - termsW - 20;
+      const totX = PAD + termsW + 20;
+
+      // Left: Terms Card
+      ctx.save();
+      _klPdfRoundRectPath_(ctx, PAD, y, termsW, termsBoxH, 10);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#E5E0D5';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1B1C1F';
+      ctx.font = '700 11.5px "Inter", sans-serif';
+      ctx.fillText('QUOTATION TERMS & NOTES', PAD + 18, y + 26);
+      ctx.fillStyle = '#5C5E66';
+      ctx.font = '500 12.5px "Inter", "Cairo", sans-serif';
+      wrappedTerms.forEach((tl, ti) => {
+        ctx.fillText(tl, PAD + 18, y + 50 + ti * 20);
+      });
+      ctx.restore();
+
+      // Right: Totals & VAT Breakdown Card
+      ctx.save();
+      _klPdfRoundRectPath_(ctx, totX, y, totW, totalsBoxH, 10);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = '#C5A059';
+      ctx.fillRect(totX, y, totW, 2.5);
+      ctx.restore();
+      ctx.save();
+      _klPdfRoundRectPath_(ctx, totX, y, totW, totalsBoxH, 10);
+      ctx.strokeStyle = '#E5E0D5';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      let sy = y + 14;
+      summaryRows.forEach((sr, sri) => {
+        if (sr.grand) {
+          const gh = 42;
+          ctx.fillStyle = '#1B1C1F';
+          ctx.fillRect(totX + 10, sy + 2, totW - 20, gh);
+          ctx.strokeStyle = '#C5A059';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(totX + 10, sy + 2, totW - 20, gh);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#F4F2ED';
+          ctx.font = '700 13.5px "Inter", sans-serif';
+          ctx.fillText(sr.label, totX + 24, sy + 28);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#C5A059';
+          ctx.font = '800 17.5px "Inter", sans-serif';
+          ctx.fillText(sr.val, totX + totW - 24, sy + 29);
+          sy += 46;
+        } else {
+          const rh = 33;
+          if (sri > 0 && !summaryRows[sri - 1].grand) {
+            ctx.strokeStyle = '#EFECE4';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(totX + 16, sy); ctx.lineTo(totX + totW - 16, sy); ctx.stroke();
+          }
+          ctx.textAlign = 'left';
+          ctx.fillStyle = sr.muted ? '#5C5E66' : (sr.color || '#1B1C1F');
+          ctx.font = sr.bold ? '700 13.5px "Inter", sans-serif' : '600 13px "Inter", sans-serif';
+          ctx.fillText(sr.label, totX + 18, sy + 21);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = sr.color || (sr.muted ? '#5C5E66' : '#1B1C1F');
+          ctx.font = (sr.bold || !sr.muted) ? '700 13.5px "Inter", sans-serif' : '600 13px "Inter", sans-serif';
+          ctx.fillText(sr.val, totX + totW - 18, sy + 21);
+          sy += rh;
+        }
+      });
+      ctx.restore();
+    }
+
+    _klPdfDrawFooterBand_(
+      ctx, PAD, H - 84, INNER_W, 50,
+      `KAHHAL LOOMS · Official ${isTufted ? 'Tufted Order' : 'Stock'} Quotation · Non-Editable Client PDF · Page ${pi + 1} of ${totalPages}`,
+      `Grand Total: ${fmtMoney(grandVal)} ${curr}`
+    );
+
+    const jpgBlob = await _canvasToBlobAsync(canvas, 'image/jpeg', 0.94);
+    if (jpgBlob) {
+      const bytes = new Uint8Array(await jpgBlob.arrayBuffer());
+      pdfPages.push({ width: canvas.width, height: canvas.height, bytes });
+    }
+  }
+
+  if (!pdfPages.length) { toast('Could not generate official PDF'); return; }
+  const pdfBlob = _buildPdfFromJpegPages(pdfPages);
+  const safeClient = clientName.replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Client';
+  const fileName = `KAHHAL_LOOMS_${isTufted ? 'Tufted' : 'Stock'}_Quotation_${safeClient}_${quoteDate}.pdf`;
+  const shareTitle = `KAHHAL LOOMS — Official Quotation (${clientName})`;
+  const shareCaption = `KAHHAL LOOMS — Official ${isTufted ? 'Bespoke Tufted' : 'Stock'} Quotation for ${clientName} (${fmtMoney(grandVal)} ${curr})`;
+  await shareOrDownloadBlob(pdfBlob, fileName, shareTitle, shareCaption);
+  toast('Official PDF Quotation ready!');
 }
 
 
@@ -11342,320 +12551,6 @@ function _klPdfDrawAnalyticsBarsPanel_(ctx, x, y, w, panelTitle, bars) {
   return h;
 }
 
-const KL_LUXURY_PRINT_CSS = `
-  @page { size: A4; margin: 10mm; }
-  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  html, body { margin: 0; padding: 0; background: #F6F4EF; color: #1B1C1F; font-family: 'Inter', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12px; line-height: 1.45; }
-  .klp-sheet { background: #F6F4EF; min-height: 100vh; padding: 0 0 20px; }
-  .klp-hdr { background: #1B1C1F; color: #F4F2ED; border-bottom: 2px solid #C5A059; padding: 18px 26px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-  .klp-hdr-left { display: flex; flex-direction: column; gap: 5px; }
-  .klp-logo { height: 30px; width: auto; max-width: 210px; object-fit: contain; display: block; }
-  .klp-title { font-size: 17px; font-weight: 700; color: #F4F2ED; margin: 2px 0 0; }
-  .klp-sub { font-size: 11.5px; color: #B4B7BF; margin: 0; }
-  .klp-hero { text-align: right; font-variant-numeric: tabular-nums; }
-  .klp-hero-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; color: #B4B7BF; }
-  .klp-hero-val { font-size: 23px; font-weight: 800; color: #C5A059; font-variant-numeric: tabular-nums; margin-top: 2px; }
-  .klp-body { padding: 18px 26px 0; }
-  .klp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .klp-kpi { background: #FFFFFF; border: 1px solid #E5E0D5; border-radius: 10px; padding: 11px 13px; border-top: 2px solid #C5A059; font-variant-numeric: tabular-nums; }
-  .klp-kpi.in { border-top-color: #1F6E4A; }
-  .klp-kpi.out { border-top-color: #C83E3B; }
-  .klp-kpi.gold { border-top-color: #C5A059; }
-  .klp-kpi-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #5C5E66; }
-  .klp-kpi-val { font-size: 16.5px; font-weight: 800; color: #1B1C1F; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .klp-kpi.in .klp-kpi-val { color: #1F6E4A; }
-  .klp-kpi.out .klp-kpi-val { color: #C83E3B; }
-  .klp-kpi.gold .klp-kpi-val { color: #775A19; }
-  .klp-panel { background: #FFFFFF; border: 1px solid #E5E0D5; border-radius: 10px; padding: 12px 15px; margin-bottom: 14px; }
-  .klp-panel-hdr { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #1B1C1F; margin-bottom: 8px; }
-  .klp-bar-row { display: grid; grid-template-columns: 185px 1fr 135px; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 11.5px; }
-  .klp-bar-row:last-child { margin-bottom: 0; }
-  .klp-track { height: 8px; border-radius: 999px; background: #F0ECE3; overflow: hidden; }
-  .klp-bar { height: 100%; border-radius: 999px; background: #C5A059; }
-  .klp-table-wrap { background: #FFFFFF; border: 1px solid #E5E0D5; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
-  .klp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .klp-table thead th { background: #1B1C1F; color: #C5A059; border-bottom: 2px solid #C5A059; padding: 9px 11px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; text-align: left; }
-  .klp-table thead th.num, .klp-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .klp-table tbody tr:nth-child(odd) td { background: #FFFFFF; }
-  .klp-table tbody tr:nth-child(even) td { background: #FAF8F4; }
-  .klp-table tbody td { padding: 8px 11px; border-bottom: 1px solid #EFECE4; color: #1B1C1F; vertical-align: middle; }
-  .klp-table tbody tr.sub td { background: #FBF6EA; color: #775A19; font-weight: 700; border-top: 1px solid #E8D6AF; border-bottom: 1px solid #E8D6AF; }
-  .klp-num-in { color: #1F6E4A !important; font-weight: 700; }
-  .klp-num-out { color: #C83E3B !important; font-weight: 700; }
-  .klp-bidi { unicode-bidi: isolate; }
-  .klp-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; border: 1px solid transparent; }
-  .klp-pill.cash { background: #FBF6EA; color: #775A19; border-color: #E8D6AF; }
-  .klp-pill.cheque { background: #EDF1F5; color: #334155; border-color: #CBD5E1; }
-  .klp-pill.in, .klp-pill.paid { background: #EAF4EF; color: #1F6E4A; border-color: #BFE0CF; }
-  .klp-pill.due, .klp-pill.bill { background: #FCEEEE; color: #C83E3B; border-color: #F3C4C3; }
-  .klp-ftr { margin: 14px 26px 0; background: #1B1C1F; color: #F4F2ED; border-top: 1.5px solid #C5A059; border-radius: 8px; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
-  .klp-ftr-meta { font-size: 11.5px; color: #B4B7BF; }
-  .klp-ftr-tot { font-size: 15px; font-weight: 800; color: #C5A059; font-variant-numeric: tabular-nums; }
-`;
-
-function _klHtmlBidi_(text) {
-  const s = String(text == null ? '' : text);
-  if (_hasArabicText_(s)) return `<span class="klp-bidi" dir="auto">${esc(s)}</span>`;
-  return esc(s);
-}
-
-function _klHtmlPill_(kind, text) {
-  const k = ['cash', 'cheque', 'in', 'paid', 'due', 'bill'].includes(kind) ? kind : 'cash';
-  return `<span class="klp-pill ${k}">${esc(text || k.toUpperCase())}</span>`;
-}
-
-function buildKlLuxuryReportHtml_(spec) {
-  const sp = spec || {};
-  const logoSrc = sp.logoSrc || getOfficialKlLogoSrc_();
-  const kpisHtml = (sp.kpis || []).length ? `
-    <div class="klp-kpis">
-      ${sp.kpis.map(k => `
-        <div class="klp-kpi ${esc(k.tone || 'gold')}">
-          <div class="klp-kpi-lbl">${esc(k.label || '')}</div>
-          <div class="klp-kpi-val">${esc(k.value || '')}</div>
-        </div>`).join('')}
-    </div>` : '';
-  const barsPalette = ['#C5A059', '#1B1C1F', '#775A19', '#1F6E4A'];
-  const barsHtml = (sp.bars && sp.bars.length) ? `
-    <div class="klp-panel">
-      <div class="klp-panel-hdr">${esc(sp.barsTitle || 'Distribution Overview')}</div>
-      ${sp.bars.map((b, i) => `
-        <div class="klp-bar-row">
-          <div><strong>${_klHtmlBidi_(b.label || '')}</strong></div>
-          <div class="klp-track"><div class="klp-bar" style="width:${Math.max(0, Math.min(100, Number(b.pct || 0)))}%;background:${esc(b.color || barsPalette[i % barsPalette.length])};"></div></div>
-          <div style="text-align:right;font-variant-numeric:tabular-nums;color:#5C5E66;font-weight:700;">${esc(b.valueText || '')}</div>
-        </div>`).join('')}
-    </div>` : '';
-  const tablesHtml = (sp.tables || []).map(tbl => `
-    <div class="klp-table-wrap">
-      <table class="klp-table">
-        <thead>
-          <tr>${(tbl.headers || []).map(h => `<th class="${h.num ? 'num' : ''}">${esc(h.label || h)}</th>`).join('')}</tr>
-        </thead>
-        <tbody>
-          ${(tbl.rows || []).length ? tbl.rows.map(r => `
-            <tr class="${r.sub ? 'sub' : ''}">
-              ${(r.cells || []).map(c => {
-                if (c && typeof c === 'object') {
-                  const cls = [c.num ? 'num' : '', c.tone === 'in' ? 'klp-num-in' : (c.tone === 'out' ? 'klp-num-out' : '')].filter(Boolean).join(' ');
-                  const pill = c.pill ? (_klHtmlPill_(c.pill.kind, c.pill.text) + ' ') : '';
-                  return `<td class="${cls}">${pill}${_klHtmlBidi_(c.text != null ? c.text : '')}</td>`;
-                }
-                return `<td>${_klHtmlBidi_(c)}</td>`;
-              }).join('')}
-            </tr>`).join('') : `<tr><td colspan="${(tbl.headers || []).length || 1}" style="text-align:center;color:#5C5E66;padding:18px;">No records in this period.</td></tr>`}
-        </tbody>
-      </table>
-    </div>`).join('');
-
-  return `<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-  <meta charset="UTF-8" />
-  <title>${esc(sp.title || 'KAHHAL LOOMS Report')}</title>
-  <style>${KL_LUXURY_PRINT_CSS}</style>
-</head>
-<body>
-  <div class="klp-sheet">
-    <header class="klp-hdr">
-      <div class="klp-hdr-left">
-        <img class="klp-logo" src="${esc(logoSrc)}" alt="KAHHAL LOOMS" />
-        <h1 class="klp-title">${_klHtmlBidi_(sp.title || 'KAHHAL LOOMS Report')}</h1>
-        <p class="klp-sub">${_klHtmlBidi_(sp.subtitle || '')}</p>
-      </div>
-      <div class="klp-hero">
-        <div class="klp-hero-lbl">${esc(sp.heroLabel || 'Closing Total')}</div>
-        <div class="klp-hero-val">${esc(sp.heroValue || '')}</div>
-      </div>
-    </header>
-    <div class="klp-body">
-      ${kpisHtml}
-      ${barsHtml}
-      ${tablesHtml}
-    </div>
-    <footer class="klp-ftr">
-      <div class="klp-ftr-meta">${_klHtmlBidi_(sp.footerMeta || ('KAHHAL LOOMS · Generated ' + (STATE.today || '')))}</div>
-      <div class="klp-ftr-tot">${esc(sp.footerTotal || sp.heroValue || '')}</div>
-    </footer>
-  </div>
-</body>
-</html>`;
-}
-
-function buildSafeReportHtml_() {
-  const me = STATE.monthEnd || {};
-  const tr = me.treasury || {};
-  const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
-  const rows = (STATE.outflows || []).filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0)).slice().sort((a, b) => (Number(a._row || 0) - Number(b._row || 0)));
-  const isCashMove = o => /cash/i.test(String(o.Method || ''));
-  const cashInRows = +rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
-  const cashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
-  const closingBal = +(typeof tr.monthClosing === 'number' ? Number(tr.monthClosing) : (typeof tr.balance === 'number' ? Number(tr.balance) : 0)).toFixed(2);
-  const openingBal = typeof tr.monthOpening === 'number' ? +Number(tr.monthOpening).toFixed(2) : +(closingBal - cashInRows + cashOutRows).toFixed(2);
-  return buildKlLuxuryReportHtml_({
-    title: 'Monthly Safe & Expenses',
-    subtitle: `${monthLabel} · Master Financial System`,
-    heroLabel: 'Closing Safe Balance',
-    heroValue: `${fmtMoney(closingBal)} EGP`,
-    kpis: [
-      { label: 'Opening Balance', value: `${fmtMoney(openingBal)} EGP`, tone: 'gold' },
-      { label: 'Total Cash In', value: `+${fmtMoney(cashInRows)} EGP`, tone: 'in' },
-      { label: 'Total Cash Out', value: `-${fmtMoney(cashOutRows)} EGP`, tone: 'out' },
-      { label: 'Closing Balance', value: `${fmtMoney(closingBal)} EGP`, tone: 'gold' }
-    ],
-    tables: [{
-      headers: [{ label: 'Date' }, { label: 'Method' }, { label: 'Description / Category' }, { label: 'In (+)', num: true }, { label: 'Out (-)', num: true }, { label: 'Balance', num: true }],
-      rows: rows.map(o => {
-        const pill = _klPdfClassifyPillTag_(o.Method, o.Is_Income, !o.Is_Income);
-        return {
-          cells: [
-            shortDate(o.Date) || '—',
-            { pill: { kind: pill.txt.toLowerCase(), text: pill.txt }, text: '' },
-            `${o.Payee || o.Category || 'Entry'}`,
-            { text: o.Is_Income ? `+${fmtMoney(o.Amount_EGP)}` : '—', num: true, tone: o.Is_Income ? 'in' : '' },
-            { text: !o.Is_Income ? `-${fmtMoney(o.Amount_EGP)}` : '—', num: true, tone: !o.Is_Income ? 'out' : '' },
-            { text: typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—', num: true }
-          ]
-        };
-      })
-    }],
-    footerMeta: `Rows: ${rows.length} · Opening: ${fmtMoney(openingBal)} EGP · Generated ${STATE.today || ''}`,
-    footerTotal: `Closing Safe: ${fmtMoney(closingBal)} EGP`
-  });
-}
-
-function buildCashFlowReportHtml_(section) {
-  const sec = section || (STATE.cashFlow && STATE.cashFlow.activeSection) || 'mk';
-  const d = (STATE.cashFlow && STATE.cashFlow.data) || { year: STATE.activeYear, months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], hk: { source: '11_HK_Account', rawRows: [], summary: { openingBalance: 0, totalIn: 0, totalOut: 0, closingBalance: 0 } }, mk: {}, cib: { byMonth: {} } };
-  const mf = (STATE.cashFlow && STATE.cashFlow.monthFilter) || 'ALL';
-  const year = d.year || STATE.activeYear;
-  if (sec === 'hk') {
-    const hk = d.hk || {};
-    const hkSum = hk.summary || { openingBalance: 0, totalIn: 0, totalOut: 0, closingBalance: 0 };
-    const raw = typeof _getHkLedgerRowsFiltered_ === 'function' ? _getHkLedgerRowsFiltered_(d, mf) : [];
-    const hk2 = typeof _computeHkTwoBuckets_ === 'function' ? _computeHkTwoBuckets_(d, mf) : { uber: { totals: { outTotal: 0 } }, otherPayments: { totals: { outTotal: 0 } } };
-    const maxB = Math.max(1, Number(hkSum.totalIn || 0), Number(hkSum.totalOut || 0), Number(hk2.uber.totals.outTotal || 0), Number(hk2.otherPayments.totals.outTotal || 0));
-    return buildKlLuxuryReportHtml_({
-      title: `Hend El Kahhal (HK) — ${hk.source || '11_HK_Account'}`,
-      subtitle: `Master Financial System ${year} · ${mf === 'ALL' ? 'All Months' : (mf + ' ' + year)} · ${raw.length} rows`,
-      heroLabel: 'Closing Balance (11_HK_Account)',
-      heroValue: `${fmtMoney(hkSum.closingBalance)} EGP`,
-      kpis: [
-        { label: 'Opening Balance', value: `${fmtMoney(hkSum.openingBalance)} EGP`, tone: 'gold' },
-        { label: 'Total Cash In', value: `+${fmtMoney(hkSum.totalIn)} EGP`, tone: 'in' },
-        { label: 'Total Cash Out', value: `-${fmtMoney(hkSum.totalOut)} EGP`, tone: 'out' },
-        { label: 'Closing Balance', value: `${fmtMoney(hkSum.closingBalance)} EGP`, tone: 'gold' }
-      ],
-      barsTitle: 'HK Account Distribution (11_HK_Account)',
-      bars: [
-        { label: 'Total Cash In', pct: Math.round((Number(hkSum.totalIn || 0) / maxB) * 100), color: '#1F6E4A', valueText: `+${fmtMoney(hkSum.totalIn)} EGP` },
-        { label: 'Uber Standalone Out', pct: Math.round((Number(hk2.uber.totals.outTotal || 0) / maxB) * 100), color: '#775A19', valueText: `-${fmtMoney(hk2.uber.totals.outTotal)} EGP` },
-        { label: 'All Other HK Outflows', pct: Math.round((Number(hk2.otherPayments.totals.outTotal || 0) / maxB) * 100), color: '#1B1C1F', valueText: `-${fmtMoney(hk2.otherPayments.totals.outTotal)} EGP` }
-      ],
-      tables: [{
-        headers: [{ label: 'Date' }, { label: 'Title / Description' }, { label: 'Category' }, { label: 'In (+)', num: true }, { label: 'Out (-)', num: true }, { label: 'Balance', num: true }],
-        rows: raw.map(r => ({
-          cells: [
-            shortDate(r.date) || r.date || '—',
-            r.description || r.title || '—',
-            { pill: { kind: r.inAmt > 0 ? 'in' : 'bill', text: r.inAmt > 0 ? 'IN' : 'BILL' }, text: r.category || '11_HK_Account' },
-            { text: r.inAmt > 0 ? `+${fmtMoney(r.inAmt)}` : '—', num: true, tone: r.inAmt > 0 ? 'in' : '' },
-            { text: r.outAmt > 0 ? `-${fmtMoney(r.outAmt)}` : '—', num: true, tone: r.outAmt > 0 ? 'out' : '' },
-            { text: r.balance != null ? fmtMoney(r.balance) : '—', num: true }
-          ]
-        }))
-      }],
-      footerMeta: `Source: ${hk.source || '11_HK_Account'} · ${raw.length} Entries · Opening: ${fmtMoney(hkSum.openingBalance)} EGP`,
-      footerTotal: `Closing Balance: ${fmtMoney(hkSum.closingBalance)} EGP`
-    });
-  }
-  const mkData = typeof _computeMkCleanLedger_ === 'function' ? _computeMkCleanLedger_(d, mf) : { source: 'Cash Flow', ledgerRows: [], totals: { clientCashIn: 0, cibChequeCashed: 0, totalCashIn: 0, cashToMk: 0, netRetained: 0 } };
-  const mt = mkData.totals;
-  const maxMk = Math.max(1, mt.totalCashIn || 0, mt.cashToMk || 0, Math.abs(mt.netRetained || 0));
-  return buildKlLuxuryReportHtml_({
-    title: `Mohamed El Kahhal (MK) — ${mkData.source || 'Cash Report'}`,
-    subtitle: `Master Financial System ${year} · ${mf === 'ALL' ? 'All Months' : (mf + ' ' + year)} · ${mkData.ledgerRows.length} rows`,
-    heroLabel: 'Net Retained (Safe Pool)',
-    heroValue: `${fmtMoney(mt.netRetained)} EGP`,
-    kpis: [
-      { label: 'Client Cash In', value: `+${fmtMoney(mt.clientCashIn)} EGP`, tone: 'in' },
-      { label: 'CIB Cheque Cashed', value: `+${fmtMoney(mt.cibChequeCashed)} EGP`, tone: 'in' },
-      { label: 'Cash to MK', value: `-${fmtMoney(mt.cashToMk)} EGP`, tone: 'out' },
-      { label: 'Net Retained', value: `${fmtMoney(mt.netRetained)} EGP`, tone: 'gold' }
-    ],
-    barsTitle: 'MK Cash Flow Distribution',
-    bars: [
-      { label: 'Client Cash In', pct: Math.round(((mt.clientCashIn || 0) / maxMk) * 100), color: '#1F6E4A', valueText: `+${fmtMoney(mt.clientCashIn)} EGP` },
-      { label: 'CIB Cheque Cashed', pct: Math.round(((mt.cibChequeCashed || 0) / maxMk) * 100), color: '#775A19', valueText: `+${fmtMoney(mt.cibChequeCashed)} EGP` },
-      { label: 'Cash Out to MK', pct: Math.round(((mt.cashToMk || 0) / maxMk) * 100), color: '#1B1C1F', valueText: `-${fmtMoney(mt.cashToMk)} EGP` },
-      { label: 'Net Retained Pool', pct: Math.round((Math.max(0, mt.netRetained || 0) / maxMk) * 100), color: '#C5A059', valueText: `${fmtMoney(mt.netRetained)} EGP` }
-    ],
-    tables: [{
-      headers: [{ label: 'Date' }, { label: 'Title / Description' }, { label: 'Category' }, { label: 'In (+)', num: true }, { label: 'Out (-)', num: true }, { label: 'Balance', num: true }],
-      rows: (mkData.ledgerRows || []).map(r => {
-        const pill = _klPdfClassifyPillTag_(r.category || '', r.inAmt > 0, r.outAmt > 0);
-        return {
-          cells: [
-            shortDate(r.date) || r.date || '—',
-            r.description || r.title || '—',
-            { pill: { kind: pill.txt.toLowerCase(), text: pill.txt }, text: r.category || 'Cash' },
-            { text: r.inAmt > 0 ? `+${fmtMoney(r.inAmt)}` : '—', num: true, tone: r.inAmt > 0 ? 'in' : '' },
-            { text: r.outAmt > 0 ? `-${fmtMoney(r.outAmt)}` : '—', num: true, tone: r.outAmt > 0 ? 'out' : '' },
-            { text: r.balance != null ? fmtMoney(r.balance) : '—', num: true }
-          ]
-        };
-      })
-    }],
-    footerMeta: `Total Cash In: +${fmtMoney(mt.totalCashIn)} EGP · Cash to MK: -${fmtMoney(mt.cashToMk)} EGP`,
-    footerTotal: `Net Retained: ${fmtMoney(mt.netRetained)} EGP`
-  });
-}
-
-function buildSalesAnalyticsReportHtml_() {
-  const hist = STATE.salesHistory2026 || [];
-  const yr = STATE.activeYear || new Date().getFullYear();
-  const { ordered, grand } = buildOrderedSubGroupRows_(hist);
-  const subRows = ordered.filter(e => e.type === 'subtotal').map(e => e.data);
-  const barSrc = subRows.length ? subRows : ordered.slice(0, 4).map(e => e.data);
-  const maxSqm = Math.max(1, ...barSrc.map(x => Number(x.totalSqm || 0)));
-  return buildKlLuxuryReportHtml_({
-    title: `Sales & Sub-Group SQM Analytics (${yr})`,
-    subtitle: `Source: 1_Input_Sales · Hand Knotted · Tufted · Kilim · Tapestry & Olympus`,
-    heroLabel: `Annual Closed Sales (${yr})`,
-    heroValue: `${fmtMoney(Math.round(grand.totalRev || 0))} EGP`,
-    kpis: [
-      { label: 'Total Sales Revenue', value: `${fmtMoney(Math.round(grand.totalRev || 0))} EGP`, tone: 'gold' },
-      { label: 'Total SQM Sold', value: `${Number(grand.totalSqm || 0).toFixed(1)} m²`, tone: 'in' },
-      { label: 'Total Rugs Sold', value: `${Math.round(grand.totalRugs || 0)} Rugs`, tone: 'gold' }
-    ],
-    barsTitle: `Category SQM Distribution (${yr})`,
-    bars: barSrc.slice(0, 5).map(r => ({
-      label: r.group,
-      pct: Math.round(((r.totalSqm || 0) / maxSqm) * 100),
-      valueText: `${Number(r.totalSqm || 0).toFixed(1)} m² · ${fmtMoney(Math.round(r.totalRev || 0))} EGP`
-    })),
-    tables: [{
-      headers: [{ label: 'Sub-Group' }, { label: 'Rugs', num: true }, { label: 'SQM (m²)', num: true }, { label: 'Sales (EGP)', num: true }, { label: 'SQM Share', num: true }],
-      rows: ordered.map(e => {
-        const r = e.data;
-        const pct = grand.totalSqm > 0 ? (Math.round((r.totalSqm / grand.totalSqm) * 1000) / 10) + '%' : '0%';
-        return {
-          sub: e.type === 'subtotal',
-          cells: [
-            r.group,
-            { text: String(Math.round(r.totalRugs || 0)), num: true },
-            { text: Number(r.totalSqm || 0).toFixed(2), num: true, tone: 'in' },
-            { text: fmtMoney(Math.round(r.totalRev || 0)), num: true },
-            { text: pct, num: true }
-          ]
-        };
-      })
-    }],
-    footerMeta: `${Math.round(grand.totalRugs || 0)} Rugs · ${Number(grand.totalSqm || 0).toFixed(2)} m² Total Footprint · Generated ${STATE.today || ''}`,
-    footerTotal: `Grand Total: ${fmtMoney(Math.round(grand.totalRev || 0))} EGP`
-  });
-}
-
 let _lastSafeSnapBlob = null;
 let _lastSafeSnapFilename = 'KAHHAL_LOOMS_Safe_Snapshot.png';
 let _lastSafeSnapCaption = '';
@@ -11765,7 +12660,7 @@ function _drawSafeSnapRows(ctx, W, yStart, measuredRows, startIdx, emptyRowH) {
     const dt = shortDate(o.Date) || '—';
     const inVal = o.Is_Income ? ('+' + fmtMoney(o.Amount_EGP)) : '—';
     const outVal = !o.Is_Income ? ('-' + fmtMoney(o.Amount_EGP)) : '—';
-    const balVal = typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—';
+    const balVal = typeof o.Running_EGP === 'number' && isFinite(o.Running_EGP) ? fmtMoney(o.Running_EGP) : '—';
     const firstLineY = mr.lines.length === 1 ? (y + 33) : (y + 29);
 
     ctx.textAlign = 'left';
@@ -11954,12 +12849,10 @@ async function openSafeSnapshotModal() {
   const me = STATE.monthEnd || {};
   const tr = me.treasury || {};
   const monthLabel = tr.monthTab ? `${tr.monthTab} ${tr.activeYear || STATE.activeYear}` : (me.monthLabel || defaultMonthLabel());
-  // Filter ONLY filled rows (zero empty rows) & sort chronologically from start of month (top) to latest (bottom)
-  const rows = (STATE.outflows || [])
-    .filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0))
-    .slice()
-    .sort((a, b) => (Number(a._row || 0) - Number(b._row || 0)));
-  const isCashMove = o => /cash/i.test(String(o.Method || ''));
+  // Filter ONLY filled rows (zero empty rows) & sort chronologically ascending (start -> end of month) with sequential Safe After balance
+  const rows = getChronoOutflows_()
+    .filter(o => (o.Payee || o.Category || Number(o.Amount_EGP || 0) > 0));
+  const isCashMove = isOutflowCashSafeMove_;
   const cashInRows = +rows.reduce((s, o) => s + (o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
   const cashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
   const nonCashOutRows = +rows.reduce((s, o) => s + (!o.Is_Income && !isCashMove(o) ? Number(o.Amount_EGP || 0) : 0), 0).toFixed(2);
@@ -12606,11 +13499,11 @@ function renderDesignApproval() {
         </div>
       </div>
       <div class="form-row">
-        <div class="field-group"><label>Client Name *</label><input value="${esc(da.client)}" placeholder="Client Name" oninput="STATE.designApproval.client=this.value" /></div>
+        <div class="field-group"><label>Client Name *</label><input id="daClientInp" autocomplete="off" value="${esc(da.client)}" placeholder="Client Name" onfocus="klShowClientAc_(this,'designApproval')" oninput="STATE.designApproval.client=this.value;klShowClientAc_(this,'designApproval')" /></div>
         <div class="field-group"><label>Date</label><input type="date" value="${esc(da.date)}" oninput="STATE.designApproval.date=this.value" /></div>
       </div>
       <div class="form-row">
-        <div class="field-group"><label>Mobile</label><input value="${esc(da.tel)}" placeholder="010..." oninput="STATE.designApproval.tel=this.value" /></div>
+        <div class="field-group"><label>Mobile</label><input id="daTelInp" autocomplete="off" value="${esc(da.tel)}" placeholder="010..." onfocus="klShowClientAc_(this,'designApproval')" oninput="STATE.designApproval.tel=this.value;klShowClientAc_(this,'designApproval')" /></div>
         <div class="field-group"><label>Email (N/A if empty)</label><input value="${esc(da.email)}" placeholder="N/A" oninput="STATE.designApproval.email=this.value" /></div>
       </div>
       <div class="form-row">
@@ -12752,7 +13645,7 @@ function renderOutflowsTableHtml(list) {
         <td>${esc(o.Category || o.Type || '—')}</td>
         <td>${esc(o.Method || 'Cash')}</td>
         <td class="num-col" style="font-weight:800;color:${o.Is_Income ? '#15803d' : (isExcludedOutflow_(o) ? '#b45309' : '#b91c1c')};">${o.Is_Income ? '+' : '-'}${fmtMoney(o.Amount_EGP)}</td>
-        <td class="num-col">${typeof o.Running_EGP === 'number' ? fmtMoney(o.Running_EGP) : '—'}</td>
+        <td class="num-col">${typeof o.Running_EGP === 'number' && isFinite(o.Running_EGP) ? fmtMoney(o.Running_EGP) : '—'}</td>
       </tr>`;
   }).join('');
   return `
@@ -14643,12 +15536,20 @@ function _stockCategoryBadgeHtml_(cat) {
   return `<span class="badge ${cls}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(c)}</span>`;
 }
 
-function _stockStatusBadgeHtml_(st) {
+function _stockStatusBadgeHtml_(st, skuCode) {
   const s = String(st || 'Available');
-  if (s === 'Reserved') return `<span class="badge gold">Reserved</span>`;
-  if (s === 'Sold') return `<span class="badge red">Sold</span>`;
-  if (s === 'Missing') return `<span class="badge amber">Missing</span>`;
-  return `<span class="badge green">Available</span>`;
+  let base = `<span class="badge green">Available</span>`;
+  if (s === 'Reserved') base = `<span class="badge gold">Reserved</span>`;
+  else if (s === 'Sold') base = `<span class="badge red">Sold</span>`;
+  else if (s === 'Missing') base = `<span class="badge amber">Missing</span>`;
+  if (skuCode && s !== 'Sold') {
+    const tr = getActiveHomeTrialForSku_(skuCode);
+    if (tr) {
+      const cName = String(tr.Client || 'Client').trim() || 'Client';
+      base += ` <span class="badge blue" title="Active Home Trial — still quotable">Out on Trial · ${esc(cName)}</span>`;
+    }
+  }
+  return base;
 }
 
 function getFilteredKnottedItems_() {
@@ -15153,7 +16054,7 @@ function buildKnottedTableHtml_() {
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.sqm ? Number(it.sqm).toFixed(2) : '—'}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;" title="Pre-VAT: ${it.preVatPrice ? fmtMoney(it.preVatPrice) : '—'}">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) : '—'}</td>
               <td style="white-space:nowrap;">${it.location ? `<span class="badge ${_isPartnerLocation_(it.location) ? 'partner-badge gold' : 'blue'}">${esc(it.location)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
-              <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status)}</td>
+              <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status, it.code)}</td>
               <td style="white-space:nowrap;">
                 <div style="display:inline-flex;gap:4px;">
                   ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Branch &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
@@ -15189,7 +16090,7 @@ function buildKnottedTableHtml_() {
                   ${_stockCategoryBadgeHtml_(cat)}
                   ${it.location ? `<span class="badge ${_isPartnerLocation_(it.location) ? 'partner-badge gold' : 'blue'}" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
                 </div>
-                ${_stockStatusBadgeHtml_(it.status)}
+                ${_stockStatusBadgeHtml_(it.status, it.code)}
               </div>
               <div style="font-size:12.5px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
             </div>
@@ -15206,6 +16107,8 @@ function buildKnottedTableHtml_() {
             <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
               ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
               <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(cat)}')">+ Quote</button>
+              <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
+              <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
               <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
             </div>
           </div>
@@ -15793,6 +16696,7 @@ function renderVatTab() {
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn-sm" onclick="openGeminiKeyModal()">${KL_SVG.key} ${d.hasGeminiKey ? 'Key Active' : 'Set API Key'}</button>
           <button class="btn-sm" onclick="openManualVatModal()">+ Manual</button>
+          <button class="btn-sm gold" onclick="exportVatQuarterPdf()">${KL_SVG.doc} PDF Report</button>
           <button class="btn-sm gold" onclick="exportVatQuarterExcel()">${KL_SVG.download} Export A4 Report</button>
         </div>
       </div>
@@ -15908,6 +16812,311 @@ function exportVatQuarterExcel() {
   }]);
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_VAT_${qKey}_${d.year}.xlsx`, `VAT ${qKey} Report`);
   toast(`VAT ${qKey} A4 Excel exported!`);
+}
+
+async function exportVatQuarterPdf() {
+  const d = STATE.vat && STATE.vat.data;
+  if (!d) { toast('Load VAT data first'); return; }
+  const qKey = STATE.vat.quarter || 'Q4';
+  const qInfo = (d.byQuarter && d.byQuarter[qKey]) ? d.byQuarter[qKey] : null;
+  if (!qInfo) { toast('Quarter data unavailable'); return; }
+
+  toast(`Generating branded VAT ${qKey} A4 Landscape PDF...`);
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+  const logoImg = await loadOfficialKlLogoImg_();
+  const MONTH_NAMES = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const qEntries = (d.entries || []).filter(e => e.quarter === qKey);
+
+  // Unified KAHHAL LOOMS Luxury A4 Landscape geometry (1754 x 1240 logical coordinates)
+  const W = 1754, H = 1240, PAD = 48, INNER_W = W - PAD * 2, BOTTOM_SAFE = H - 96, SCALE = 1.5;
+  const docTitle = `Quarterly VAT (14%) Tax Report — ${qInfo.label || qKey} ${d.year}`;
+  const docSubtitle = `14% Standard VAT Ledger · Dual-Synced (3_Input_VAT & Quarterly Sheet) · ${qInfo.count || qEntries.length} Invoices`;
+  const heroLbl = `ESTIMATED ${qKey} TAX DUE`;
+  const heroVal = `${fmtMoney(qInfo.netVatDue || 0)} EGP`;
+
+  const kpis = [
+    { lbl: 'SUBMITTED VAT (14% SALES)', val: `${fmtMoney(qInfo.submittedVat || 0)} EGP`, color: '#C83E3B', accent: '#C83E3B' },
+    { lbl: 'RECEIVED VAT (14% PURCHASES)', val: `${fmtMoney(qInfo.receivedVat || 0)} EGP`, color: '#1F6E4A', accent: '#1F6E4A' },
+    { lbl: `NET TAX DUE (${qKey})`, val: `${fmtMoney(qInfo.netVatDue || 0)} EGP`, color: '#775A19', accent: '#C5A059' },
+    { lbl: `TAXABLE PRE-VAT (${qInfo.count || qEntries.length} INV.)`, val: `${fmtMoney(qInfo.totalPreVat || 0)} EGP`, color: '#1B1C1F', accent: '#C5A059' }
+  ];
+
+  // Column widths sum to INNER_W = 1658
+  const cols = [
+    { key: 'inv', label: 'INVOICE #', w: 190, align: 'left', wrap: true },
+    { key: 'party', label: 'CLIENT / SUPPLIER', w: 458, align: 'left', wrap: true },
+    { key: 'date', label: 'DATE', w: 140, align: 'left' },
+    { key: 'pre', label: 'BEFORE VAT', w: 175, align: 'right' },
+    { key: 'sub', label: 'VAT 14% SUBMITTED', w: 175, align: 'right' },
+    { key: 'rec', label: 'VAT 14% RECEIVED', w: 175, align: 'right' },
+    { key: 'tot', label: 'TOTAL INC. VAT', w: 175, align: 'right' },
+    { key: 'net', label: 'NET VAT (EGP)', w: 170, align: 'right' }
+  ];
+
+  const ledgerRows = [];
+  (qInfo.months || []).forEach(mNum => {
+    const mRows = qEntries.filter(e => e.month === mNum);
+    const mStat = (d.byMonth && d.byMonth[mNum]) ? d.byMonth[mNum] : { submittedVat: 0, receivedVat: 0, netVatDue: 0, totalPreVat: 0, totalIncVat: 0 };
+    ledgerRows.push({
+      kind: 'month',
+      text: `${MONTH_NAMES[mNum]} ${d.year}  ·  ${mRows.length} Invoice${mRows.length === 1 ? '' : 's'}`
+    });
+    if (!mRows.length) {
+      ledgerRows.push({
+        kind: 'empty',
+        text: `No 14% VAT invoices recorded for ${MONTH_NAMES[mNum]} ${d.year}`
+      });
+    } else {
+      mRows.forEach(e => {
+        const subV = Number(e.vatSubmitted || 0);
+        const recV = Number(e.vatReceived || 0);
+        const netV = e.netVat !== undefined ? Number(e.netVat || 0) : +(subV - recV).toFixed(2);
+        ledgerRows.push({
+          kind: 'item',
+          inv: String(e.invoiceNo || '—'),
+          party: String(e.party || '—'),
+          date: shortDate(e.date) || String(e.date || '—'),
+          pre: fmtMoney(e.preVat || 0),
+          sub: subV > 0 ? fmtMoney(subV) : '—',
+          rec: recV > 0 ? fmtMoney(recV) : '—',
+          tot: fmtMoney(e.totalIncVat || 0),
+          net: fmtMoney(netV),
+          subPos: subV > 0,
+          recPos: recV > 0,
+          netVal: netV
+        });
+      });
+    }
+    ledgerRows.push({
+      kind: 'sub',
+      label: `Total ${MONTH_NAMES[mNum]} (${mRows.length} invoice${mRows.length === 1 ? '' : 's'})`,
+      pre: fmtMoney(mStat.totalPreVat || 0),
+      sub: fmtMoney(mStat.submittedVat || 0),
+      rec: fmtMoney(mStat.receivedVat || 0),
+      tot: fmtMoney(mStat.totalIncVat || 0),
+      net: fmtMoney(mStat.netVatDue || 0)
+    });
+  });
+
+  ledgerRows.push({
+    kind: 'grand',
+    label: `ESTIMATED ${qKey} ${d.year} TAX DUE (Submitted − Received)`,
+    pre: fmtMoney(qInfo.totalPreVat || 0),
+    sub: fmtMoney(qInfo.submittedVat || 0),
+    rec: fmtMoney(qInfo.receivedVat || 0),
+    tot: fmtMoney(qInfo.totalIncVat || 0),
+    net: fmtMoney(qInfo.netVatDue || 0)
+  });
+
+  const mCtx = document.createElement('canvas').getContext('2d');
+  const fontRow = '500 13.5px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
+  const lineH = 19;
+
+  const measured = ledgerRows.map(rw => {
+    if (rw.kind === 'month') return { kind: 'month', raw: rw, h: 35 };
+    if (rw.kind === 'empty') return { kind: 'empty', raw: rw, h: 34 };
+    if (rw.kind === 'sub') return { kind: 'sub', raw: rw, h: 38 };
+    if (rw.kind === 'grand') return { kind: 'grand', raw: rw, h: 44 };
+    mCtx.font = fontRow;
+    const cellLines = {};
+    let maxLines = 1;
+    cols.forEach(c => {
+      if (c.wrap) {
+        const lns = _wrapPdfText_(mCtx, rw[c.key], c.w - 20);
+        cellLines[c.key] = lns;
+        if (lns.length > maxLines) maxLines = lns.length;
+      } else {
+        cellLines[c.key] = [String(rw[c.key] || '—')];
+      }
+    });
+    return { kind: 'item', raw: rw, cellLines, h: Math.max(36, 16 + maxLines * lineH) };
+  });
+
+  const tblHdrH = 42;
+  const p1TableY = 248;
+  const p1StartY = p1TableY + tblHdrH;
+  const pnTableY = 92;
+  const pnStartY = pnTableY + tblHdrH;
+
+  const pagesData = [];
+  let idx = 0;
+  while (idx < measured.length || pagesData.length === 0) {
+    const isFirst = pagesData.length === 0;
+    let y = isFirst ? p1StartY : pnStartY;
+    const slice = [];
+    while (idx < measured.length) {
+      const mr = measured[idx];
+      if (slice.length > 0 && y + mr.h > BOTTOM_SAFE) break;
+      slice.push(mr);
+      y += mr.h;
+      idx++;
+    }
+    pagesData.push({ rows: slice, isFirst });
+    if (idx >= measured.length) break;
+  }
+
+  const totalPages = pagesData.length;
+  const pdfPages = [];
+
+  for (let pi = 0; pi < totalPages; pi++) {
+    const pd = pagesData[pi];
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * SCALE);
+    canvas.height = Math.round(H * SCALE);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+
+    ctx.fillStyle = '#F6F4EF';
+    ctx.fillRect(0, 0, W, H);
+
+    if (pd.isFirst) {
+      _klPdfDrawHeaderBand_(
+        ctx, W, PAD, 128, logoImg,
+        docTitle, docSubtitle, heroLbl, heroVal, false
+      );
+      const gap = 14;
+      const cardW = (INNER_W - gap * (kpis.length - 1)) / kpis.length;
+      kpis.forEach((k, ki) => {
+        _klPdfDrawLuxuryKpiCard_(ctx, PAD + ki * (cardW + gap), 144, cardW, 88, k.lbl, k.val, k.color, k.accent, false);
+      });
+    } else {
+      _klPdfDrawHeaderBand_(
+        ctx, W, PAD, 74, logoImg,
+        docTitle, '', '', '', true, `Page ${pi + 1} of ${totalPages}`
+      );
+    }
+
+    let y = pd.isFirst ? p1TableY : pnTableY;
+
+    // Obsidian Table Header with Champagne Gold Rule
+    ctx.fillStyle = '#1B1C1F';
+    ctx.fillRect(PAD, y, INNER_W, tblHdrH);
+    ctx.fillStyle = '#C5A059';
+    ctx.fillRect(PAD, y + tblHdrH - 2, INNER_W, 2);
+    let cx = PAD;
+    cols.forEach(c => {
+      ctx.fillStyle = '#C5A059';
+      ctx.font = '700 11px "Inter", sans-serif';
+      ctx.textAlign = c.align;
+      ctx.fillText(c.label, c.align === 'right' ? (cx + c.w - 12) : (cx + 12), y + 26);
+      cx += c.w;
+    });
+    y += tblHdrH;
+
+    let itemStripe = 0;
+    pd.rows.forEach(mr => {
+      const rw = mr.raw;
+      if (mr.kind === 'month') {
+        ctx.fillStyle = '#FBF6EA';
+        ctx.fillRect(PAD, y, INNER_W, mr.h);
+        ctx.strokeStyle = '#E8D6AF';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(PAD, y, INNER_W, mr.h);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#775A19';
+        ctx.font = '700 13px "Inter", "Cairo", sans-serif';
+        ctx.fillText(rw.text, PAD + 14, y + 22);
+        y += mr.h;
+        itemStripe = 0;
+        return;
+      }
+      if (mr.kind === 'empty') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(PAD, y, INNER_W, mr.h);
+        ctx.strokeStyle = '#EFECE4';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(PAD, y + mr.h); ctx.lineTo(PAD + INNER_W, y + mr.h); ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#5C5E66';
+        ctx.font = '500 12.5px "Inter", sans-serif';
+        ctx.fillText(rw.text, PAD + 18, y + 22);
+        y += mr.h;
+        return;
+      }
+      if (mr.kind === 'sub' || mr.kind === 'grand') {
+        const isGrand = mr.kind === 'grand';
+        ctx.fillStyle = isGrand ? '#1B1C1F' : '#F5EFE0';
+        ctx.fillRect(PAD, y, INNER_W, mr.h);
+        ctx.strokeStyle = isGrand ? '#C5A059' : '#E5D5B0';
+        ctx.lineWidth = isGrand ? 1.5 : 1;
+        ctx.strokeRect(PAD, y, INNER_W, mr.h);
+
+        const spanW = cols[0].w + cols[1].w + cols[2].w;
+        const ty = y + Math.round(mr.h / 2) + 5;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = isGrand ? '#C5A059' : '#775A19';
+        ctx.font = isGrand ? '800 13.5px "Inter", sans-serif' : '700 13px "Inter", sans-serif';
+        ctx.fillText(rw.label, PAD + 14, ty);
+
+        let nx = PAD + spanW;
+        const numKeys = ['pre', 'sub', 'rec', 'tot', 'net'];
+        numKeys.forEach((nk, nki) => {
+          const cObj = cols[3 + nki];
+          ctx.textAlign = 'right';
+          ctx.font = isGrand ? '800 13.5px "Inter", sans-serif' : '700 13px "Inter", sans-serif';
+          if (isGrand) {
+            ctx.fillStyle = nk === 'sub' ? '#F87171' : (nk === 'rec' ? '#4ADE80' : (nk === 'net' ? '#C5A059' : '#F4F2ED'));
+          } else {
+            ctx.fillStyle = nk === 'sub' ? '#C83E3B' : (nk === 'rec' ? '#1F6E4A' : '#775A19');
+          }
+          ctx.fillText(rw[nk], nx + cObj.w - 12, ty);
+          nx += cObj.w;
+        });
+        y += mr.h;
+        return;
+      }
+
+      // Standard invoice item row
+      ctx.fillStyle = itemStripe % 2 === 0 ? '#FFFFFF' : '#FAF8F4';
+      itemStripe++;
+      ctx.fillRect(PAD, y, INNER_W, mr.h);
+      ctx.strokeStyle = '#EFECE4';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PAD, y + mr.h); ctx.lineTo(PAD + INNER_W, y + mr.h); ctx.stroke();
+
+      let colX = PAD;
+      cols.forEach(c => {
+        const lns = mr.cellLines[c.key] || ['—'];
+        ctx.font = fontRow;
+        let color = '#1B1C1F';
+        if (c.key === 'inv') { ctx.font = '700 13px "Inter", sans-serif'; }
+        else if (c.key === 'date') { color = '#5C5E66'; ctx.font = '500 12.5px "Inter", sans-serif'; }
+        else if (c.key === 'sub') { color = rw.subPos ? '#C83E3B' : '#B4B7BF'; ctx.font = '700 13.5px "Inter", sans-serif'; }
+        else if (c.key === 'rec') { color = rw.recPos ? '#1F6E4A' : '#B4B7BF'; ctx.font = '700 13.5px "Inter", sans-serif'; }
+        else if (c.key === 'net') { color = rw.netVal > 0 ? '#C83E3B' : (rw.netVal < 0 ? '#1F6E4A' : '#5C5E66'); ctx.font = '700 13.5px "Inter", sans-serif'; }
+        else if (c.key === 'pre' || c.key === 'tot') { ctx.font = '600 13.5px "Inter", sans-serif'; }
+
+        const totH = lns.length * lineH;
+        const startY = y + (mr.h - totH) / 2 + 14.5;
+        ctx.fillStyle = color;
+        lns.forEach((ln, li) => {
+          const tx = c.align === 'right' ? (colX + c.w - 12) : (colX + 12);
+          const rtlRx = c.align === 'left' ? (colX + c.w - 12) : undefined;
+          _drawPdfTextSmart_(ctx, ln, tx, startY + li * lineH, c.align, rtlRx);
+        });
+        colX += c.w;
+      });
+      y += mr.h;
+    });
+
+    _klPdfDrawFooterBand_(
+      ctx, PAD, H - 74, INNER_W, 48,
+      `KAHHAL LOOMS · Quarterly VAT (14%) Report · ${qInfo.label || qKey} ${d.year} · Generated ${STATE.today || ''} · Page ${pi + 1} of ${totalPages}`,
+      `Estimated ${qKey} Tax Due: ${fmtMoney(qInfo.netVatDue || 0)} EGP`
+    );
+
+    const jpgBlob = await _canvasToBlobAsync(canvas, 'image/jpeg', 0.92);
+    if (jpgBlob) {
+      const bytes = new Uint8Array(await jpgBlob.arrayBuffer());
+      pdfPages.push({ width: canvas.width, height: canvas.height, bytes });
+    }
+  }
+
+  if (!pdfPages.length) { toast('Could not generate VAT PDF Report'); return; }
+  const pdfBlob = _buildPdfFromJpegPages(pdfPages);
+  await shareOrDownloadBlob(pdfBlob, `KAHHAL_LOOMS_VAT_${qKey}_${d.year}.pdf`, `VAT ${qKey} ${d.year} PDF Report`);
+  toast(`VAT ${qKey} PDF Report exported!`);
 }
 
 /* ==================== SERVICE WORKER REGISTRATION (v4.9.6 · kl-command-center-v4.9.6) ==================== */
@@ -16638,37 +17847,79 @@ async function shareTrialDeliveryPassPdf() {
 }
 
 /* ==================== #20 EXECUTIVE ANALYTICS, 30D FORECAST & AGING PITCH ==================== */
+function openStockReserveOrTrial_(sku) {
+  const cleanSku = String(sku || '').trim();
+  if (!cleanSku) return;
+  const stockItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
+    ? STATE.knottedStock.items.find(x => scNormSku(x.code) === scNormSku(cleanSku))
+    : null;
+  const detParts = [];
+  if (stockItem && stockItem.description) detParts.push(String(stockItem.description).trim());
+  if (stockItem && stockItem.size && (!stockItem.description || !String(stockItem.description).includes(stockItem.size))) {
+    detParts.push(String(stockItem.size).trim());
+  }
+  openTrialModal(null, cleanSku, detParts.join(' · '), 'Reserved Rug');
+}
+
 function knottedQuickQuote(sku, desc, category) {
   const cleanSku = String(sku || '').trim();
   if (!cleanSku) return;
   const qs = STATE.quoteStock;
+  const existingIdx = (qs.items || []).findIndex(x => scNormSku(x.sku) === scNormSku(cleanSku));
+  const goToQuote_ = () => {
+    STATE.subTab.quotes = 'stock';
+    switchTab('quotes');
+  };
+  if (existingIdx >= 0) {
+    const curCount = (qs.items || []).filter(x => String(x.sku || '').trim()).length;
+    toast(`${cleanSku} is already in Quote`, goToQuote_, `Go to Quote (${curCount}) →`);
+    return;
+  }
+  const conf = getSkuConflictStatus_(cleanSku);
+  if (conf && (conf.type === 'sold' || conf.type === 'reserved')) {
+    if (!confirm(`⚠️ ${cleanSku} is currently ${conf.label}.\n\nAdd to Stock Quotation anyway?`)) return;
+  }
+  const stockItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
+    ? STATE.knottedStock.items.find(x => scNormSku(x.code) === scNormSku(cleanSku))
+    : null;
+  const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
+  const vatMult = 1 + (vatPct / 100);
+  const rawPre = Number((stockItem && stockItem.preVatPrice) || 0);
+  const rawIncl = Number((stockItem && stockItem.vatInclPrice) || 0);
+  const preVatEgp = rawPre > 0 ? +rawPre.toFixed(2) : (rawIncl > 0 ? +(rawIncl / vatMult).toFixed(2) : 0);
+  const vatInclEgp = rawIncl > 0 ? +rawIncl.toFixed(2) : (rawPre > 0 ? +(rawPre * vatMult).toFixed(2) : 0);
+  const autoPriceEgp = qs.vatInclusive ? vatInclEgp : preVatEgp;
+  const rate = (qs.currency && qs.currency !== 'EGP') ? Math.max(0.01, Number(qs.exchangeRate || 1)) : 1;
+  const fid = String((stockItem && stockItem.photoFileId) || '').trim();
+  const baseDesc = String((stockItem && stockItem.description) || desc || '').trim();
+  const sizeStr = String((stockItem && stockItem.size) || '').trim();
+  const fullDesc = (sizeStr && baseDesc && !baseDesc.includes(sizeStr)) ? `${baseDesc} — ${sizeStr}` : (baseDesc || sizeStr);
   const newRow = {
     sku: cleanSku,
     qty: 1,
-    unitPrice: '',
-    unitPriceEgp: '',
-    description: String(desc || '').trim(),
-    photoUrl: '',
-    catalogSource: String(category || 'Stock').trim(),
-    soldWarning: false
+    preVatPrice: preVatEgp > 0 ? preVatEgp : '',
+    vatInclPrice: vatInclEgp > 0 ? vatInclEgp : '',
+    unitPricePreVatEgp: preVatEgp > 0 ? preVatEgp : '',
+    unitPriceVatInclEgp: vatInclEgp > 0 ? vatInclEgp : '',
+    unitPriceEgp: autoPriceEgp > 0 ? autoPriceEgp : '',
+    unitPrice: autoPriceEgp > 0 ? +(autoPriceEgp / rate).toFixed(2) : '',
+    description: fullDesc,
+    photoFileId: fid,
+    photoUrl: fid ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w600') : '',
+    catalogSource: String((stockItem && (stockItem.catalog || stockItem.category)) || category || 'Stock').trim(),
+    soldWarning: !!(stockItem && String(stockItem.status || '').toLowerCase() === 'sold')
   };
-  const existingIdx = (qs.items || []).findIndex(x => scNormSku(x.sku) === scNormSku(cleanSku));
-  if (existingIdx >= 0) {
-    toast(`${cleanSku} is already in Stock Quotation`);
-  } else if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
+  if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
     qs.items[0] = newRow;
   } else if (qs.items.length < 7) {
     qs.items.push(newRow);
   } else {
     return toast('Stock Quotation supports max 7 SKUs per file');
   }
+  qs.result = null;
   scheduleSaveFormDrafts();
-  STATE.subTab.quotes = 'stock';
-  switchTab('quotes');
-  toast(`Added ${cleanSku} to Stock Quotation — fetching price & photo...`);
-  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-    setTimeout(() => qtLookupStockSkus(), 80);
-  }
+  const count = (qs.items || []).filter(x => String(x.sku || '').trim()).length;
+  toast(`Added ${cleanSku}${vatInclEgp > 0 ? ' (' + fmtMoney(vatInclEgp) + ' EGP)' : ''}`, goToQuote_, `Go to Quote (${count}) →`);
 }
 
 function knottedQuickPdf(sku) {
@@ -17032,128 +18283,6 @@ function exportSubGroupAnalyticsExcel_() {
   const blob = buildA4PrintXlsxBlob(sheets);
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_SubGroup_Analytics_${yr}_${STATE.today}.xlsx`, 'Sub-Group Sales & SQM Analytics');
   toast('Sub-Group Analytics Excel exported!');
-}
-
-function _pdfEsc_(s) {
-  return String(s == null ? '' : s)
-    .replace(/[^\x20-\x7E]/g, ' ')
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
-}
-
-function _pdfTextWidth_(str, fontSize, isBold) {
-  const factor = isBold ? 0.56 : 0.52;
-  return String(str || '').length * fontSize * factor;
-}
-
-function buildA4LandscapeTablePdfBlob_(pagesData, docTitle, docSubtitle) {
-  // Pure Zero-CDN PDF 1.4 generator (A4 Landscape: 842 x 595 pt) using built-in Helvetica / Helvetica-Bold
-  const PW = 842, PH = 595, ML = 26, MR = 26;
-  const usableW = PW - ML - MR; // 790 pt
-  // Columns: Sub-Group (182) + 12 months (12 * 40 = 480) + Year (78) + % (50) = 790 pt
-  const colWidths = [182, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 78, 50];
-  const colX = [];
-  let cx = ML;
-  for (let i = 0; i < colWidths.length; i++) { colX.push(cx); cx += colWidths[i]; }
-
-  const drawText = (cmds, txt, x, y, size, isBold, r, g, b, align, maxW) => {
-    const clean = _pdfEsc_(txt);
-    let tx = x;
-    if (align === 'right') {
-      const tw = _pdfTextWidth_(txt, size, isBold);
-      tx = x + maxW - tw - 4;
-    } else {
-      tx = x + 4;
-    }
-    cmds.push(`${r} ${g} ${b} rg BT /${isBold ? 'F2' : 'F1'} ${size} Tf ${tx.toFixed(2)} ${y.toFixed(2)} Td (${clean}) Tj ET`);
-  };
-
-  const pageStreams = pagesData.map((pg, pIdx) => {
-    const cmds = [];
-    // Title Header
-    drawText(cmds, docTitle, ML, PH - 34, 14, true, 0.07, 0.09, 0.15, 'left', usableW);
-    drawText(cmds, `${docSubtitle}   |   Page ${pIdx + 1} of ${pagesData.length}`, ML, PH - 34, 8.5, false, 0.35, 0.38, 0.44, 'right', usableW);
-    // Gold Accent Line
-    cmds.push(`0.71 0.58 0.23 RG 1.8 w ${ML} ${PH - 42} m ${PW - MR} ${PH - 42} l S`);
-    // Section Title
-    drawText(cmds, pg.title, ML, PH - 62, 11, true, 0.55, 0.43, 0.12, 'left', usableW);
-
-    // Table Header
-    let yTop = PH - 72;
-    const hdrH = 22;
-    cmds.push(`0.12 0.16 0.22 rg ${ML} ${yTop - hdrH} ${usableW} ${hdrH} re f`);
-    for (let ci = 0; ci < pg.headers.length; ci++) {
-      drawText(cmds, pg.headers[ci], colX[ci], yTop - 14.5, 8, true, 1, 1, 1, ci === 0 ? 'left' : 'right', colWidths[ci]);
-    }
-    yTop -= hdrH;
-
-    // Table Rows
-    const rowH = 21;
-    pg.rows.forEach((row, rIdx) => {
-      const yBot = yTop - rowH;
-      if (row.kind === 'grand') {
-        cmds.push(`0.07 0.09 0.15 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
-      } else if (row.kind === 'sub') {
-        cmds.push(`0.95 0.92 0.82 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
-      } else if (rIdx % 2 === 1) {
-        cmds.push(`0.97 0.98 0.99 rg ${ML} ${yBot} ${usableW} ${rowH} re f`);
-      }
-      // Row border
-      cmds.push(`0.86 0.88 0.91 RG 0.4 w ${ML} ${yBot} m ${PW - MR} ${yBot} l S`);
-
-      const isBold = (row.kind === 'sub' || row.kind === 'grand');
-      const [tr, tg, tb] = row.kind === 'grand' ? [1, 1, 1] : (row.kind === 'sub' ? [0.42, 0.31, 0.04] : [0.1, 0.12, 0.16]);
-
-      for (let ci = 0; ci < row.cells.length; ci++) {
-        let cellStr = String(row.cells[ci] == null ? '-' : row.cells[ci]);
-        if (ci === 0 && cellStr.length > 34) cellStr = cellStr.slice(0, 33) + '.';
-        const boldCell = isBold || ci === 13;
-        drawText(cmds, cellStr, colX[ci], yBot + 7, 7.6, boldCell, tr, tg, tb, ci === 0 ? 'left' : 'right', colWidths[ci]);
-      }
-      yTop = yBot;
-    });
-
-    // Outer table border
-    cmds.push(`0.75 0.78 0.82 RG 0.6 w ${ML} ${yTop} ${usableW} ${(PH - 72) - yTop} re S`);
-    return cmds.join('\n');
-  });
-
-  // Assemble PDF objects
-  // Obj 1: Catalog, Obj 2: Pages, Obj 3: Font F1 (Helvetica), Obj 4: Font F2 (Helvetica-Bold)
-  // Pages start at Obj 5 (each page = 2 objects: Page + Content Stream)
-  const objects = [];
-  const pageObjNums = [];
-  for (let i = 0; i < pageStreams.length; i++) pageObjNums.push(5 + i * 2);
-
-  objects.push(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
-  objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map(n => n + ' 0 R').join(' ')}] /Count ${pageObjNums.length} >>\nendobj\n`);
-  objects.push(`3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`);
-  objects.push(`4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`);
-
-  pageStreams.forEach((stream, idx) => {
-    const pNum = 5 + idx * 2;
-    const cNum = pNum + 1;
-    objects.push(`${pNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cNum} 0 R >>\nendobj\n`);
-    objects.push(`${cNum} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
-  });
-
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  objects.forEach(obj => {
-    offsets.push(pdf.length);
-    pdf += obj;
-  });
-  const xrefPos = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i++) {
-    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-  }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-
-  const bytes = new Uint8Array(pdf.length);
-  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xFF;
-  return new Blob([bytes], { type: 'application/pdf' });
 }
 
 async function exportSubGroupAnalyticsPdf_() {
