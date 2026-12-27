@@ -15768,6 +15768,11 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
+        <label class="field-lbl">Description (Size &amp; SQM auto-recalculate · Leave blank to reset to Odoo default)</label>
+        <textarea id="auditDescInp" class="field-inp" rows="3" maxlength="600" placeholder="e.g. Rug_Machine Made/Olympus - Color: Gray - Size: 1.50x0.80=1.20sqm...">${esc(it.pendingOdoo && String(it.description || '').startsWith('Pending Odoo Entry') ? '' : (it.description || ''))}</textarea>
+      </div>
+
+      <div class="field-group">
         <label class="field-lbl">Category (Hand Knotted vs Pure Silk / Other)</label>
         <select id="auditCategorySel" class="field-inp">
           ${STOCK_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${(it.category || 'Hand Knotted') === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
@@ -15820,6 +15825,8 @@ function setAuditQuickNote_(noteText, statusVal) {
 }
 
 async function submitStockAudit_(code) {
+  const descEl = document.getElementById('auditDescInp');
+  const desc = descEl ? String(descEl.value || '').trim() : '';
   const cat = (document.getElementById('auditCategorySel') || {}).value || '';
   const st = (document.getElementById('auditStatusSel') || {}).value || 'Available';
   let loc = (document.getElementById('auditLocationSel') || {}).value || '';
@@ -15831,23 +15838,33 @@ async function submitStockAudit_(code) {
   const btn = document.getElementById('saveAuditBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
   try {
-    const res = await apiPost({ action: 'saveStockAudit', sku: code, category: cat, status: st, location: loc, notes: notes });
+    const res = await apiPost({ action: 'saveStockAudit', sku: code, category: cat, status: st, location: loc, notes: notes, description: desc });
     if (!res || !res.ok) {
       toast((res && res.error) ? res.error : 'Could not save audit');
       if (btn) { btn.disabled = false; btn.innerHTML = KL_SVG.save + ' Save Audit'; }
       return;
     }
     const target = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
+    const clearedDesc = !desc && target && !target.pendingOdoo;
     if (target) {
       if (cat) target.category = cat;
       target.status = st;
       target.location = loc;
       target.notes = notes;
+      if (desc) {
+        target.description = (res.audit && res.audit.description) ? res.audit.description : desc;
+        if (res.audit && res.audit.size) target.size = res.audit.size;
+        if (res.audit && res.audit.sqm) target.sqm = res.audit.sqm;
+      }
       target.lastAudited = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
       target.isAudited = true;
     }
     closeModal();
-    render();
+    if (clearedDesc) {
+      loadKnottedStock(true);
+    } else {
+      render();
+    }
     toast(`Audit saved for ${code} (${st}${loc ? ' · ' + loc : ''})`);
   } catch (e) {
     toast(e.message || 'Network error saving audit');
@@ -15896,6 +15913,10 @@ function openAddStockAuditModal() {
         </select>
       </div>
       <div class="field-group">
+        <label class="field-lbl">Description (optional — Size &amp; SQM auto-parse)</label>
+        <textarea id="addStockDescInp" class="field-inp" rows="2" maxlength="600" placeholder="e.g. Rug_Hand Knotted - Color: Beige - Size: 3.00x2.00=6.00sqm..."></textarea>
+      </div>
+      <div class="field-group">
         <label class="field-lbl">Notes (optional — size, color, etc.)</label>
         <textarea id="addStockNotesInp" class="field-inp" rows="2" placeholder="Optional note (e.g. Needs Odoo entry, 300x200)..."></textarea>
       </div>
@@ -15919,11 +15940,12 @@ async function submitAddStockAudit_() {
     if (!loc) { toast('Please enter the partner / studio name'); return; }
   }
   const st = (document.getElementById('addStockStatusSel') || {}).value || 'Available';
+  const desc = String((document.getElementById('addStockDescInp') || {}).value || '').trim();
   const notes = (document.getElementById('addStockNotesInp') || {}).value || '';
   const btn = document.getElementById('addStockSaveBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
   try {
-    const res = await apiPost({ action: 'saveStockAudit', sku: rawSku, category: cat, status: st, location: loc, notes: notes });
+    const res = await apiPost({ action: 'saveStockAudit', sku: rawSku, category: cat, status: st, location: loc, notes: notes, description: desc });
     if (!res || !res.ok) {
       toast((res && res.error) ? res.error : 'Could not add stock item');
       if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
@@ -15933,20 +15955,26 @@ async function submitAddStockAudit_() {
     const normNew = rawSku.replace(/[\s/_-]+/g, '');
     const existing = items.find(x => String(x.code || '').toUpperCase().replace(/[\s/_-]+/g, '') === normNew);
     const audDate = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
+    const savedDesc = (res.audit && res.audit.description) ? res.audit.description : desc;
+    const savedSize = (res.audit && res.audit.size) ? res.audit.size : '';
+    const savedSqm = (res.audit && res.audit.sqm) ? res.audit.sqm : 0;
     if (existing) {
       existing.category = cat;
       existing.status = st;
       existing.location = loc;
       existing.notes = notes;
+      if (savedDesc) existing.description = savedDesc;
+      if (savedSize) existing.size = savedSize;
+      if (savedSqm) existing.sqm = savedSqm;
       existing.lastAudited = audDate;
       existing.isAudited = true;
     } else {
       items.unshift({
         code: rawSku,
         category: cat,
-        description: 'Pending Odoo Entry (auto-completes on next Odoo export)',
-        size: '—',
-        sqm: 0,
+        description: savedDesc || 'Pending Odoo Entry (auto-completes on next Odoo export)',
+        size: savedSize || '—',
+        sqm: savedSqm || 0,
         preVatPrice: 0,
         vatInclPrice: 0,
         status: st,
