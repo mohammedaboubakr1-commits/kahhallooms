@@ -4400,6 +4400,268 @@ body:not(.theme-light) .kl-filter-toggle-btn.has-active {
   color: var(--muted);
   margin-bottom: 6px;
 }
+
+/* ==================== v4.9.7 STOCK FILTER DRAWER, 2X IMAGES, SIZE GRID & BULK MOVE ==================== */
+.kl-stock-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.kl-stock-search-inp {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  min-width: 200px;
+  flex: 1 1 220px;
+}
+.kl-actions-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.kl-actions-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 215px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kl-actions-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kl-actions-item:hover {
+  background: var(--surface-soft);
+}
+.kl-actions-item.gold-item {
+  color: var(--gold-dark);
+}
+body:not(.theme-light) .kl-actions-item.gold-item {
+  color: var(--gold);
+}
+.kl-actions-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+.kl-stock-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.kl-active-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kl-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(197, 160, 89, 0.16);
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  color: var(--gold-dark);
+  cursor: pointer;
+}
+body:not(.theme-light) .kl-active-chip {
+  color: #E7C988;
+}
+.kl-active-chip .chip-x {
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.85;
+}
+.kl-drawer-step-lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.kl-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--gold);
+  color: #1B1C1F;
+}
+.kl-hk-subbox {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.kl-hk-subbox-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--gold-dark);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+body:not(.theme-light) .kl-hk-subbox-title {
+  color: var(--gold);
+}
+.kl-size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.kl-size-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.kl-size-btn .sz-cnt {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.kl-size-btn.active {
+  border-color: var(--gold);
+  background: rgba(197, 160, 89, 0.16);
+  color: var(--gold-dark);
+}
+body:not(.theme-light) .kl-size-btn.active {
+  color: #E7C988;
+}
+.kl-stock-thumb-wrap {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  cursor: zoom-in;
+}
+.kl-stock-thumb-zoom {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(27, 28, 31, 0.72);
+  color: #F6F4EF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  pointer-events: none;
+  border: 1px solid rgba(197, 160, 89, 0.45);
+}
+.kl-zoom-stage {
+  width: 100%;
+  max-height: 70vh;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #111215;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-in;
+}
+.kl-zoom-stage.zoomed {
+  cursor: zoom-out;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.kl-zoom-stage img {
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  display: block;
+}
+.kl-zoom-stage.zoomed img {
+  max-width: none;
+  max-height: none;
+  width: 200%;
+}
+.kl-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: #1B1C1F;
+  color: #F6F4EF;
+  border: 1px solid var(--gold);
+}
+.kl-bulk-bar select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(197, 160, 89, 0.5);
+  background: #27292E;
+  color: #F6F4EF;
+  font-size: 12px;
+  min-width: 170px;
+}
+.kl-bulk-chk {
+  width: 18px;
+  height: 18px;
+  accent-color: #C5A059;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 </style>
 </head>
 <body>
@@ -4674,7 +4936,7 @@ let STATE = {
   },
   desktopViewMode: (function(){ try { return localStorage.getItem('kl_desktop_view_mode') || 'grid'; } catch(e){ return 'grid'; } })(),
   cashFlow: { loading: false, error: '', data: null, activeSection: 'mk', monthFilter: 'ALL', hkViewMode: 'ledger', mkViewMode: 'ledger' },
-  knottedStock: { loading: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', search: '', reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
+  knottedStock: { loading: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
@@ -7769,6 +8031,9 @@ function resetStockFilters_() {
   STATE.knottedStock.categoryFilter = 'All';
   STATE.knottedStock.statusFilter = 'all';
   STATE.knottedStock.locationFilter = 'All';
+  STATE.knottedStock.locationFilters = [];
+  STATE.knottedStock.sizeFilters = [];
+  STATE.knottedStock.pageLimit = 60;
   render();
 }
 
@@ -15585,25 +15850,115 @@ function exportCashFlowExcel(scope) {
   toast('A4 Excel exported!');
 }
 
-/* ==================== 2. UNIFIED STOCK INVENTORY AGGREGATOR (Hand Knotted / Vintage / Olympus / Kilim) ==================== */
+/* ==================== 2. UNIFIED STOCK INVENTORY AGGREGATOR (Hand Knotted Collection / Pure Silk / Kilim / Tufted) ==================== */
 
-const STOCK_CATEGORIES = ['Hand Knotted', 'Hand Knotted - Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Vintage', 'Tapestry'];
+const STOCK_HK_SUBGROUPS = [
+  'Hand Knotted - Heritage',
+  'Hand Knotted - Vintage',
+  'Hand Knotted - Color Weave'
+];
+const STOCK_OTHER_CATEGORIES = ['Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Tapestry'];
+const STOCK_CATEGORIES = [...STOCK_HK_SUBGROUPS, ...STOCK_OTHER_CATEGORIES];
+const STOCK_AUDIT_CATEGORIES = ['Hand Knotted', 'Hand Knotted - Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Vintage', 'Tapestry'];
+
+function _toBackendStockCategory_(cat) {
+  const c = String(cat || '').trim();
+  if (!c || c === 'All' || c === 'Hand Knotted (All)' || c === 'Hand Knotted - Heritage' || c === 'Hand Knotted - Color Weave') return 'Hand Knotted';
+  if (c === 'Hand Knotted - Vintage') return 'Vintage';
+  if (c === 'Pure Silk') return 'Hand Knotted - Pure Silk';
+  return STOCK_AUDIT_CATEGORIES.includes(c) ? c : 'Hand Knotted';
+}
 const STOCK_STATUSES = ['Available', 'Reserved', 'Sold', 'Missing'];
-const STOCK_BRANCHES = ['Downtown', 'GEM', 'Basatin'];
+const STOCK_FACTORY_LOCATIONS = ['Factory - Stock', 'Factory - Under Preparation'];
+const STOCK_BRANCHES = ['Downtown', 'GEM', ...STOCK_FACTORY_LOCATIONS];
 const STOCK_PARTNERS = ['Shosha - Mivida', 'Shosha - Arkan', 'Shewekar', 'Eklego', 'C Reality'];
 const STOCK_LOCATIONS = [...STOCK_BRANCHES, ...STOCK_PARTNERS];
+const STOCK_SIZE_GROUPS = ['200×140', '240×170', '300×200', '350×250', '400×300', 'Runner'];
+
+function normalizeStockLocation_(loc) {
+  const s = String(loc || '').trim();
+  if (!s) return '';
+  if (/^bas[a]?tin$/i.test(s) || /^factory$/i.test(s)) return 'Factory - Stock';
+  return s;
+}
+
+function getEffectiveStockCategory_(it) {
+  if (!it) return 'Hand Knotted - Heritage';
+  const rawCat = String(it.category || 'Hand Knotted').trim();
+  const code = String(it.code || '').toUpperCase();
+  const desc = String(it.description || '');
+  if (rawCat === 'Hand Knotted - Pure Silk' || /^pure\s*silk$/i.test(rawCat)) return 'Pure Silk';
+  if (rawCat === 'Hand Knotted - Color Weave') return 'Hand Knotted - Color Weave';
+  if (rawCat === 'Hand Knotted - Vintage' || rawCat === 'Vintage') return 'Hand Knotted - Vintage';
+  if (rawCat === 'Hand Knotted - Heritage') return 'Hand Knotted - Heritage';
+  const isHk = rawCat === 'Hand Knotted' || /^hand\s*knotted/i.test(rawCat);
+  if (isHk) {
+    if (/(^|[-_\s/])TCW([-_\s/]|$)/i.test(code) || /\bTCW\b/i.test(desc)) return 'Hand Knotted - Color Weave';
+    if (/\bvintage\b/i.test(desc)) return 'Hand Knotted - Vintage';
+    return 'Hand Knotted - Heritage';
+  }
+  return rawCat || 'Hand Knotted - Heritage';
+}
+
+function getStockSizeGroup_(it) {
+  if (!it) return '';
+  const sizeStr = String(it.size || '').trim();
+  const descStr = String(it.description || '').trim();
+  const combined = `${sizeStr} ${descStr}`;
+  if (/\brunner\b/i.test(combined)) return 'Runner';
+
+  const m = combined.match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/i);
+  if (!m) return '';
+  let a = parseFloat(m[1]);
+  let b = parseFloat(m[2]);
+  if (!a || !b || isNaN(a) || isNaN(b)) return '';
+  // Normalize meters (e.g. 3.00 x 2.00) to cm (300 x 200)
+  if (a <= 15 && b <= 15) {
+    a = Math.round(a * 100);
+    b = Math.round(b * 100);
+  } else {
+    a = Math.round(a);
+    b = Math.round(b);
+  }
+  const L = Math.max(a, b);
+  const W = Math.min(a, b);
+  if ((W <= 115 && L >= 180) || (W > 0 && (L / W) >= 2.25)) return 'Runner';
+
+  const buckets = [
+    { key: '200×140', l: 200, w: 140 },
+    { key: '240×170', l: 240, w: 170 },
+    { key: '300×200', l: 300, w: 200 },
+    { key: '350×250', l: 350, w: 250 },
+    { key: '400×300', l: 400, w: 300 }
+  ];
+  let best = '';
+  let bestDist = Infinity;
+  for (const bk of buckets) {
+    const dl = Math.abs(L - bk.l);
+    const dw = Math.abs(W - bk.w);
+    if (dl <= 35 && dw <= 35) {
+      const dist = dl + dw;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = bk.key;
+      }
+    }
+  }
+  if (!best && L >= 380 && W >= 265) return '400×300';
+  return best;
+}
 
 function _isPartnerLocation_(loc) {
-  const s = String(loc || '').trim();
+  const s = normalizeStockLocation_(loc);
   return !!s && !STOCK_BRANCHES.includes(s);
 }
 
 function _buildLocationSelectOptions_(selectedLoc) {
-  const sel = String(selectedLoc || '').trim();
+  const sel = normalizeStockLocation_(selectedLoc);
   const isCustom = !!sel && !STOCK_BRANCHES.includes(sel) && !STOCK_PARTNERS.includes(sel);
   return `
     <option value="" ${!sel ? 'selected' : ''}>— Not Set —</option>
-    <optgroup label="Kahhal Branches">
+    <optgroup label="Kahhal Branches &amp; Factory">
       ${STOCK_BRANCHES.map(loc => `<option value="${esc(loc)}" ${sel === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
     </optgroup>
     <optgroup label="Partners &amp; Design Studios">
@@ -15631,7 +15986,11 @@ async function loadKnottedStock(forceRefresh) {
     if (!res || !res.ok) {
       STATE.knottedStock.error = (res && res.error) ? res.error : 'Could not load stock inventory.';
     } else {
-      STATE.knottedStock.items = (res.items || []).map(it => Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' }));
+      STATE.knottedStock.items = (res.items || []).map(it => {
+        const merged = Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' });
+        merged.location = normalizeStockLocation_(merged.location);
+        return merged;
+      });
       STATE.knottedStock.summary = res.summary || null;
     }
   } catch (e) {
@@ -15643,17 +16002,198 @@ async function loadKnottedStock(forceRefresh) {
 
 function setStockCategoryFilter(cat) {
   STATE.knottedStock.categoryFilter = cat || 'All';
+  STATE.knottedStock.pageLimit = 60;
   render();
 }
 
 function setKnottedStatusFilter(f) {
-  STATE.knottedStock.statusFilter = f;
+  STATE.knottedStock.statusFilter = f || 'all';
+  STATE.knottedStock.pageLimit = 60;
   render();
 }
 
+function _getSelectedLocations_() {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.locationFilters)) ks.locationFilters = [];
+  return ks.locationFilters;
+}
+
 function setStockLocationFilter(loc) {
-  STATE.knottedStock.locationFilter = loc || 'All';
+  const ks = STATE.knottedStock;
+  if (!loc || loc === 'All') {
+    ks.locationFilters = [];
+    ks.locationFilter = 'All';
+  } else {
+    ks.locationFilters = [loc];
+    ks.locationFilter = loc;
+  }
+  ks.pageLimit = 60;
   render();
+}
+
+function toggleStockLocationFilter_(loc) {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.locationFilters)) ks.locationFilters = [];
+  if (loc === 'All') {
+    ks.locationFilters = [];
+    ks.locationFilter = 'All';
+    ks.pageLimit = 60;
+    render();
+    return;
+  }
+  // Toggle exclusive scope shortcuts or individual locations
+  if (loc === 'Unassigned' || loc === 'Partners' || loc === 'Branches') {
+    const idx = ks.locationFilters.indexOf(loc);
+    if (idx >= 0) ks.locationFilters.splice(idx, 1);
+    else ks.locationFilters = [loc];
+  } else {
+    ks.locationFilters = ks.locationFilters.filter(x => !['Unassigned', 'Partners', 'Branches'].includes(x));
+    const idx = ks.locationFilters.indexOf(loc);
+    if (idx >= 0) ks.locationFilters.splice(idx, 1);
+    else ks.locationFilters.push(loc);
+  }
+  ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
+  ks.pageLimit = 60;
+  render();
+}
+
+function toggleFactoryBothLocations_() {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.locationFilters)) ks.locationFilters = [];
+  ks.locationFilters = ks.locationFilters.filter(x => !['Unassigned', 'Partners', 'Branches'].includes(x));
+  const hasBoth = STOCK_FACTORY_LOCATIONS.every(l => ks.locationFilters.includes(l));
+  if (hasBoth) {
+    ks.locationFilters = ks.locationFilters.filter(l => !STOCK_FACTORY_LOCATIONS.includes(l));
+  } else {
+    STOCK_FACTORY_LOCATIONS.forEach(l => {
+      if (!ks.locationFilters.includes(l)) ks.locationFilters.push(l);
+    });
+  }
+  ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
+  ks.pageLimit = 60;
+  render();
+}
+
+function toggleStockSizeFilter_(sz) {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.sizeFilters)) ks.sizeFilters = [];
+  if (sz === 'All') {
+    ks.sizeFilters = [];
+  } else {
+    const idx = ks.sizeFilters.indexOf(sz);
+    if (idx >= 0) ks.sizeFilters.splice(idx, 1);
+    else ks.sizeFilters.push(sz);
+  }
+  ks.pageLimit = 60;
+  render();
+}
+
+function toggleStockActionsMenu_(ev) {
+  if (ev) ev.stopPropagation();
+  STATE.knottedStock.actionsMenuOpen = !STATE.knottedStock.actionsMenuOpen;
+  render();
+}
+
+function closeStockActionsMenu_() {
+  if (STATE.knottedStock && STATE.knottedStock.actionsMenuOpen) {
+    STATE.knottedStock.actionsMenuOpen = false;
+    render();
+  }
+}
+if (typeof document !== 'undefined' && !window._klStockActionsDocBound) {
+  window._klStockActionsDocBound = true;
+  document.addEventListener('click', (ev) => {
+    if (STATE && STATE.knottedStock && STATE.knottedStock.actionsMenuOpen) {
+      if (!ev.target || !ev.target.closest || !ev.target.closest('.kl-actions-wrap')) {
+        closeStockActionsMenu_();
+      }
+    }
+  });
+}
+
+function toggleStockBulkMoveMode_(forceState) {
+  if (!requireAdmin_()) return;
+  const ks = STATE.knottedStock;
+  ks.actionsMenuOpen = false;
+  ks.bulkMoveMode = typeof forceState === 'boolean' ? forceState : !ks.bulkMoveMode;
+  if (!ks.bulkMoveMode) ks.bulkSelected = [];
+  render();
+}
+
+function toggleStockBulkSelect_(code) {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.bulkSelected)) ks.bulkSelected = [];
+  const idx = ks.bulkSelected.indexOf(code);
+  if (idx >= 0) ks.bulkSelected.splice(idx, 1);
+  else ks.bulkSelected.push(code);
+  render();
+}
+
+function selectVisibleForBulkMove_() {
+  const list = getFilteredKnottedItems_();
+  const limit = Math.max(60, Number(STATE.knottedStock.pageLimit || 60));
+  const vis = list.slice(0, limit).map(x => String(x.code));
+  const cur = new Set(STATE.knottedStock.bulkSelected || []);
+  const allSelected = vis.length > 0 && vis.every(c => cur.has(c));
+  if (allSelected) {
+    vis.forEach(c => cur.delete(c));
+  } else {
+    vis.forEach(c => cur.add(c));
+  }
+  STATE.knottedStock.bulkSelected = Array.from(cur);
+  render();
+}
+
+async function executeStockBulkMove_() {
+  if (!requireAdmin_()) return;
+  const ks = STATE.knottedStock;
+  const selected = Array.isArray(ks.bulkSelected) ? ks.bulkSelected.slice() : [];
+  if (!selected.length) { toast('Select at least one rug to move'); return; }
+  const selEl = document.getElementById('bulkMoveTargetLocSel');
+  let targetLoc = selEl ? selEl.value : '';
+  if (targetLoc === '__OTHER__') {
+    const customEl = document.getElementById('bulkMoveTargetCustomInp');
+    targetLoc = customEl ? String(customEl.value || '').trim() : '';
+  }
+  if (!targetLoc) { toast('Choose a target location first'); return; }
+  const btn = document.getElementById('bulkMoveExecBtn');
+  if (btn) { btn.disabled = true; btn.textContent = `Moving 0 / ${selected.length}...`; }
+
+  let okCount = 0;
+  let failCount = 0;
+  for (let i = 0; i < selected.length; i++) {
+    const code = selected[i];
+    if (btn) btn.textContent = `Moving ${i + 1} / ${selected.length}...`;
+    const it = (ks.items || []).find(x => String(x.code) === String(code));
+    if (!it) { failCount++; continue; }
+    try {
+      const safeDesc = (it.pendingOdoo && !String(it.description || '').startsWith('Pending Odoo Entry')) ? String(it.description || '') : '';
+      const res = await apiPost({
+        action: 'saveStockAudit',
+        sku: it.code,
+        category: _toBackendStockCategory_(it.category || 'Hand Knotted'),
+        status: it.status || 'Available',
+        location: targetLoc,
+        notes: it.notes || '',
+        description: safeDesc
+      });
+      if (res && res.ok) {
+        it.location = targetLoc;
+        it.lastAudited = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
+        it.isAudited = true;
+        okCount++;
+      } else {
+        failCount++;
+      }
+    } catch (e) {
+      failCount++;
+    }
+  }
+
+  ks.bulkSelected = [];
+  ks.bulkMoveMode = false;
+  render();
+  toast(failCount ? `Moved ${okCount} rugs to ${targetLoc} (${failCount} failed)` : `Moved ${okCount} rugs to ${targetLoc}`);
 }
 
 function getKnottedAgeMonths_(it) {
@@ -15680,17 +16220,30 @@ function getKnottedAgeMonths_(it) {
   return null;
 }
 
-function _stockCategoryBadgeHtml_(cat) {
-  const c = String(cat || 'Hand Knotted');
+function _stockCategoryBadgeHtml_(catOrItem) {
+  const c = typeof catOrItem === 'object' ? getEffectiveStockCategory_(catOrItem) : String(catOrItem || 'Hand Knotted - Heritage');
   let cls = 'gold';
   let extraStyle = '';
-  if (c === 'Hand Knotted - Pure Silk') { cls = 'gold'; extraStyle = 'border:1px solid #eab308;background:rgba(234,179,8,0.22);color:#fef08a;'; }
-  else if (c === 'Vintage') cls = 'amber';
-  else if (c === 'Machine Made' || c === 'Olympus') cls = 'blue';
-  else if (c === 'Kilim') cls = 'gray';
-  else if (c === 'Hand Tufted') cls = 'green';
-  else if (c === 'Tapestry') cls = 'amber';
-  return `<span class="badge ${cls}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(c)}</span>`;
+  if (c === 'Pure Silk' || c === 'Hand Knotted - Pure Silk') {
+    cls = 'gold';
+    extraStyle = 'border:1px solid #eab308;background:rgba(234,179,8,0.22);color:#fef08a;';
+  } else if (c === 'Hand Knotted - Vintage' || c === 'Vintage') {
+    cls = 'amber';
+  } else if (c === 'Hand Knotted - Color Weave') {
+    cls = 'blue';
+  } else if (c === 'Machine Made' || c === 'Olympus') {
+    cls = 'blue';
+  } else if (c === 'Kilim') {
+    cls = 'gray';
+  } else if (c === 'Hand Tufted') {
+    cls = 'green';
+  } else if (c === 'Tapestry') {
+    cls = 'amber';
+  }
+  const shortLabel = c === 'Hand Knotted - Heritage' ? 'HK · Heritage'
+    : (c === 'Hand Knotted - Vintage' ? 'HK · Vintage'
+    : (c === 'Hand Knotted - Color Weave' ? 'HK · Color Weave' : c));
+  return `<span class="badge ${cls}" title="${esc(c)}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(shortLabel)}</span>`;
 }
 
 function _stockStatusBadgeHtml_(st, skuCode) {
@@ -15709,15 +16262,47 @@ function _stockStatusBadgeHtml_(st, skuCode) {
   return base;
 }
 
+function _matchesCategoryFilter_(it, cf) {
+  if (!cf || cf === 'All') return true;
+  const eff = getEffectiveStockCategory_(it);
+  if (cf === 'Hand Knotted (All)' || cf === 'Hand Knotted') {
+    return STOCK_HK_SUBGROUPS.includes(eff);
+  }
+  if (cf === 'Hand Knotted - Pure Silk') return eff === 'Pure Silk';
+  return eff === cf;
+}
+
+function _matchesLocationFilters_(it, locFilters) {
+  if (!locFilters || !locFilters.length) return true;
+  const itemLoc = normalizeStockLocation_(it.location);
+  return locFilters.some(lf => {
+    if (lf === 'All') return true;
+    if (lf === 'Unassigned') return !itemLoc;
+    if (lf === 'Branches') return STOCK_BRANCHES.includes(itemLoc);
+    if (lf === 'Partners') return _isPartnerLocation_(itemLoc);
+    return itemLoc === lf;
+  });
+}
+
+function _matchesSizeFilters_(it, sizeFilters) {
+  if (!sizeFilters || !sizeFilters.length) return true;
+  const grp = getStockSizeGroup_(it);
+  return !!grp && sizeFilters.includes(grp);
+}
+
 function getFilteredKnottedItems_() {
   const ks = STATE.knottedStock;
   const q = String(ks.search || '').trim().toLowerCase();
   const cf = ks.categoryFilter || 'All';
   const sf = ks.statusFilter || 'all';
-  const lf = ks.locationFilter || 'All';
+  const locFilters = _getSelectedLocations_();
+  const sizeFilters = Array.isArray(ks.sizeFilters) ? ks.sizeFilters : [];
+
   return (ks.items || []).filter(it => {
-    const itemCat = it.category || 'Hand Knotted';
-    if (cf !== 'All' && itemCat !== cf) return false;
+    if (!_matchesCategoryFilter_(it, cf)) return false;
+    if (!_matchesLocationFilters_(it, locFilters)) return false;
+    if (!_matchesSizeFilters_(it, sizeFilters)) return false;
+
     if (sf === 'available' && it.status !== 'Available') return false;
     if (sf === 'reserved' && it.status !== 'Reserved') return false;
     if (sf === 'sold' && it.status !== 'Sold') return false;
@@ -15732,17 +16317,10 @@ function getFilteredKnottedItems_() {
       const age = getKnottedAgeMonths_(it);
       if (age === null || age < 24) return false;
     }
-    if (lf === 'Unassigned') {
-      if (it.location && it.location.trim()) return false;
-    } else if (lf === 'Branches') {
-      if (!STOCK_BRANCHES.includes(it.location || '')) return false;
-    } else if (lf === 'Partners') {
-      if (!_isPartnerLocation_(it.location)) return false;
-    } else if (lf !== 'All') {
-      if ((it.location || '') !== lf) return false;
-    }
     if (q) {
-      const hay = `${it.code} ${itemCat} ${it.description} ${it.size} ${it.location || ''} ${it.notes || ''} ${it.status || ''}`.toLowerCase();
+      const effCat = getEffectiveStockCategory_(it);
+      const normLoc = normalizeStockLocation_(it.location);
+      const hay = `${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.status || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -15753,12 +16331,13 @@ function openStockAuditModal(code) {
   if (!requireAdmin_()) return;
   const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
   if (!it) { toast('Rug not found in stock list'); return; }
+  const normLoc = normalizeStockLocation_(it.location);
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div class="card" style="padding:10px 12px;gap:4px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:14px;">${esc(it.code)}</strong>
-          ${_stockCategoryBadgeHtml_(it.category)}
+          ${_stockCategoryBadgeHtml_(it)}
         </div>
         <div style="font-size:12px;color:var(--muted);line-height:1.35;">${esc(it.description)}</div>
         <div style="font-size:11.5px;color:var(--ink);margin-top:2px;">
@@ -15773,9 +16352,9 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
-        <label class="field-lbl">Category (Hand Knotted vs Pure Silk / Other)</label>
+        <label class="field-lbl">Category</label>
         <select id="auditCategorySel" class="field-inp">
-          ${STOCK_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${(it.category || 'Hand Knotted') === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+          ${STOCK_AUDIT_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${(it.category || 'Hand Knotted') === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
         </select>
       </div>
 
@@ -15787,14 +16366,14 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
-        <label class="field-lbl">Branch / Partner Location</label>
+        <label class="field-lbl">Branch / Factory / Partner Location</label>
         <select id="auditLocationSel" class="field-inp" onchange="onStockLocationSelectChange_('auditLocationSel','auditLocationCustomInp')">
-          ${_buildLocationSelectOptions_(it.location)}
+          ${_buildLocationSelectOptions_(normLoc)}
         </select>
         <input id="auditLocationCustomInp" type="text" class="field-inp"
-               style="margin-top:6px;display:${(it.location && !STOCK_BRANCHES.includes(it.location) && !STOCK_PARTNERS.includes(it.location)) ? 'block' : 'none'};"
+               style="margin-top:6px;display:${(normLoc && !STOCK_BRANCHES.includes(normLoc) && !STOCK_PARTNERS.includes(normLoc)) ? 'block' : 'none'};"
                placeholder="Enter studio / partner name..."
-               value="${(it.location && !STOCK_BRANCHES.includes(it.location) && !STOCK_PARTNERS.includes(it.location)) ? esc(it.location) : ''}"
+               value="${(normLoc && !STOCK_BRANCHES.includes(normLoc) && !STOCK_PARTNERS.includes(normLoc)) ? esc(normLoc) : ''}"
                maxlength="80" />
       </div>
 
@@ -15827,7 +16406,8 @@ function setAuditQuickNote_(noteText, statusVal) {
 async function submitStockAudit_(code) {
   const descEl = document.getElementById('auditDescInp');
   const desc = descEl ? String(descEl.value || '').trim() : '';
-  const cat = (document.getElementById('auditCategorySel') || {}).value || '';
+  const rawCat = (document.getElementById('auditCategorySel') || {}).value || '';
+  const cat = rawCat ? _toBackendStockCategory_(rawCat) : '';
   const st = (document.getElementById('auditStatusSel') || {}).value || 'Available';
   let loc = (document.getElementById('auditLocationSel') || {}).value || '';
   if (loc === '__OTHER__') {
@@ -15849,7 +16429,7 @@ async function submitStockAudit_(code) {
     if (target) {
       if (cat) target.category = cat;
       target.status = st;
-      target.location = loc;
+      target.location = normalizeStockLocation_(loc);
       target.notes = notes;
       if (desc) {
         target.description = (res.audit && res.audit.description) ? res.audit.description : desc;
@@ -15874,12 +16454,11 @@ async function submitStockAudit_(code) {
 
 function openAddStockAuditModal() {
   if (!requireAdmin_()) return;
-  const defaultCat = (STATE.knottedStock.categoryFilter && STATE.knottedStock.categoryFilter !== 'All')
-    ? STATE.knottedStock.categoryFilter
-    : 'Hand Knotted';
-  const defaultLoc = (STATE.knottedStock.locationFilter && STATE.knottedStock.locationFilter !== 'All' && STATE.knottedStock.locationFilter !== 'Unassigned' && STATE.knottedStock.locationFilter !== 'Partners')
-    ? STATE.knottedStock.locationFilter
-    : '';
+  STATE.knottedStock.actionsMenuOpen = false;
+  const cf = STATE.knottedStock.categoryFilter;
+  const defaultCat = (cf && cf !== 'All') ? _toBackendStockCategory_(cf) : 'Hand Knotted';
+  const locArr = _getSelectedLocations_();
+  const defaultLoc = (locArr.length === 1 && !['All', 'Unassigned', 'Partners', 'Branches'].includes(locArr[0])) ? locArr[0] : '';
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div style="font-size:12px;color:var(--muted);line-height:1.4;">
@@ -15892,11 +16471,11 @@ function openAddStockAuditModal() {
       <div class="field-group">
         <label class="field-lbl">Category</label>
         <select id="addStockCatSel" class="field-inp">
-          ${STOCK_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${defaultCat === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+          ${STOCK_AUDIT_CATEGORIES.map(cat => `<option value="${esc(cat)}" ${defaultCat === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
         </select>
       </div>
       <div class="field-group">
-        <label class="field-lbl">Branch / Partner Location</label>
+        <label class="field-lbl">Branch / Factory / Partner Location</label>
         <select id="addStockLocSel" class="field-inp" onchange="onStockLocationSelectChange_('addStockLocSel','addStockLocCustomInp')">
           ${_buildLocationSelectOptions_(defaultLoc)}
         </select>
@@ -15933,7 +16512,7 @@ function openAddStockAuditModal() {
 async function submitAddStockAudit_() {
   const rawSku = String((document.getElementById('addStockSkuInp') || {}).value || '').trim().toUpperCase();
   if (!rawSku) { toast('Please enter a SKU / Item Code'); return; }
-  const cat = (document.getElementById('addStockCatSel') || {}).value || 'Hand Knotted';
+  const cat = _toBackendStockCategory_((document.getElementById('addStockCatSel') || {}).value || 'Hand Knotted');
   let loc = (document.getElementById('addStockLocSel') || {}).value || '';
   if (loc === '__OTHER__') {
     loc = String((document.getElementById('addStockLocCustomInp') || {}).value || '').trim();
@@ -15961,7 +16540,7 @@ async function submitAddStockAudit_() {
     if (existing) {
       existing.category = cat;
       existing.status = st;
-      existing.location = loc;
+      existing.location = normalizeStockLocation_(loc);
       existing.notes = notes;
       if (savedDesc) existing.description = savedDesc;
       if (savedSize) existing.size = savedSize;
@@ -15978,7 +16557,7 @@ async function submitAddStockAudit_() {
         preVatPrice: 0,
         vatInclPrice: 0,
         status: st,
-        location: loc,
+        location: normalizeStockLocation_(loc),
         notes: notes,
         lastAudited: audDate,
         isAudited: true,
@@ -15997,6 +16576,7 @@ async function submitAddStockAudit_() {
 
 async function openStockReconcileModal(categoryOverride, forceRefresh) {
   if (!requireAdmin_()) return;
+  STATE.knottedStock.actionsMenuOpen = false;
   const rec = STATE.knottedStock.reconcile;
   if (categoryOverride) rec.category = categoryOverride;
   rec.loading = true;
@@ -16046,7 +16626,7 @@ function renderReconcileModal_() {
       : `<div class="empty">${KL_SVG.check} Every active slide in ${esc(cat)} exists in Odoo!</div>`;
   } else if (tab === 'odooOnly') {
     listHtml = odooOnly.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th style="text-align:right;">Incl. VAT</th></tr></thead><tbody>${odooOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(x.location || '—')}</td><td style="text-align:right;">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th style="text-align:right;">Incl. VAT</th></tr></thead><tbody>${odooOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(normalizeStockLocation_(x.location) || '—')}</td><td style="text-align:right;">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="empty">${KL_SVG.check} Every available Odoo rug in ${esc(cat)} has a catalog slide!</div>`;
   } else {
     listHtml = priceDiffs.length
@@ -16105,8 +16685,8 @@ function exportReconcileExcel_() {
     title: `Available in Odoo — Missing in Slides / PDF (${d.category})`,
     subtitle: `Date: ${STATE.today} · Odoo File: ${d.odooFileName || ''}`,
     headers: ['Code', 'Category', 'Description', 'Size', 'Status', 'Location', 'Pre-VAT (EGP)', 'Incl. 14% VAT (EGP)'],
-    colWidths: [16, 15, 36, 14, 12, 13, 14, 15],
-    rows: (d.inOdooOnly || []).map(x => ({ cells: [x.code, x.category, x.description, x.size, x.status, x.location || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0)] })),
+    colWidths: [16, 15, 36, 14, 12, 16, 14, 15],
+    rows: (d.inOdooOnly || []).map(x => ({ cells: [x.code, x.category, x.description, x.size, x.status, normalizeStockLocation_(x.location) || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0)] })),
     orientation: 'landscape'
   });
   sheets.push({
@@ -16118,7 +16698,6 @@ function exportReconcileExcel_() {
     rows: (d.priceMismatches || []).map(x => ({ cells: [x.code, x.category, x.deck, x.size, Number(x.odooPreVat || 0), Number(x.odooVatIncl || 0), Number(x.slidePrice || 0), Number(x.diff || 0)] })),
     orientation: 'landscape'
   });
-  // Also include Audited / Modified Stock sheet (Sold / Missing / Audited)
   const audited = (STATE.knottedStock.items || []).filter(x => x.isAudited || x.status === 'Sold' || x.status === 'Missing');
   if (audited.length) {
     sheets.push({
@@ -16126,8 +16705,8 @@ function exportReconcileExcel_() {
       title: 'KAHHAL LOOMS — Stock Audit & Exceptions (Sold / Missing / Audited)',
       subtitle: `Date: ${STATE.today} · Ready to reconcile with Odoo / Management`,
       headers: ['Code', 'Category', 'Status', 'Location', 'Notes', 'Pre-VAT (EGP)', 'Incl. 14% VAT (EGP)', 'Last Audited'],
-      colWidths: [16, 15, 12, 13, 34, 14, 15, 13],
-      rows: audited.map(x => ({ cells: [x.code, x.category, x.status, x.location || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || ''] })),
+      colWidths: [16, 15, 12, 16, 34, 14, 15, 13],
+      rows: audited.map(x => ({ cells: [x.code, getEffectiveStockCategory_(x), x.status, normalizeStockLocation_(x.location) || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || ''] })),
       orientation: 'landscape'
     });
   }
@@ -16138,30 +16717,53 @@ function exportReconcileExcel_() {
 
 function _stockThumbHtml_(it, sizeW, sizeH) {
   const fid = String((it && it.photoFileId) || '').trim();
-  const w = sizeW || 52;
-  const h = sizeH || 68;
+  const w = sizeW || 104;
+  const h = sizeH || 136;
   if (!fid) {
-    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:8px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;flex-shrink:0;">${KL_SVG.image}</div>`;
+    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:10px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);cursor:pointer;flex-shrink:0;font-size:10px;">${KL_SVG.image}<span>No Photo</span></div>`;
   }
-  const thumb1 = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w240';
-  const thumb2 = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fid) + '=w240';
-  return `<img src="${thumb1}" loading="lazy" alt="${esc(it.code)}"
-    title="Click to view HD photo"
-    onclick="openStockRugPhotoLightbox('${escJsAttr(it.code)}', '${escJsAttr(fid)}')"
-    onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${thumb2}';}else{this.style.display='none';}"
-    style="width:${w}px;height:${h}px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;background:rgba(15,23,42,0.08);" />`;
+  const thumb1 = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w400';
+  const thumb2 = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fid) + '=w400';
+  return `<div class="kl-stock-thumb-wrap" onclick="openStockRugPhotoLightbox('${escJsAttr(it.code)}', '${escJsAttr(fid)}')" title="Tap to zoom fullscreen">
+    <img src="${thumb1}" loading="lazy" alt="${esc(it.code)}"
+      onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${thumb2}';}else{this.style.display='none';}"
+      style="width:${w}px;height:${h}px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;background:rgba(15,23,42,0.08);" />
+    <span class="kl-stock-thumb-zoom" aria-hidden="true">⤢</span>
+  </div>`;
+}
+
+function toggleStockLightboxZoom_() {
+  const stage = document.getElementById('stockZoomStage');
+  const hint = document.getElementById('stockZoomHint');
+  if (!stage) return;
+  const zoomed = stage.classList.toggle('zoomed');
+  if (hint) hint.textContent = zoomed ? 'Tap image to fit screen' : 'Tap image to zoom 2×';
 }
 
 async function openStockRugPhotoLightbox(code, fileId) {
   const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
   const fid = String(fileId || (it && it.photoFileId) || '').trim();
   if (!fid) { quickCheckSkuFromSearch(code); return; }
-  const previewUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1000';
+  const previewUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1200';
+  const normLoc = it ? normalizeStockLocation_(it.location) : '';
   openModal('Rug Photo — ' + code, `
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-      <img id="stockLightboxImg" src="${previewUrl}" alt="${esc(code)}" style="max-width:100%;max-height:66vh;border-radius:12px;object-fit:contain;border:1px solid var(--border);" />
-      ${it ? `<div style="font-size:12px;color:var(--muted);text-align:center;">${esc(it.description || '')} · <strong>${esc(it.size || '')}</strong></div>` : ''}
-      <div id="stockLightboxStatus" style="font-size:11px;color:var(--muted);">Loading HD photo...</div>
+      <div id="stockZoomStage" class="kl-zoom-stage" onclick="toggleStockLightboxZoom_()">
+        <img id="stockLightboxImg" src="${previewUrl}" alt="${esc(code)}" />
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);">
+        <span id="stockZoomHint">Tap image to zoom 2×</span>
+        <span id="stockLightboxStatus">Loading HD photo...</span>
+      </div>
+      ${it ? `<div style="width:100%;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:12px;line-height:1.4;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+          ${_stockCategoryBadgeHtml_(it)}
+          ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}">${esc(normLoc)}</span>` : ''}
+          <strong>${esc(it.size || '')}</strong>
+          ${it.vatInclPrice ? `<span style="margin-left:auto;font-weight:800;color:var(--gold-dark);">${fmtMoney(it.vatInclPrice)} EGP</span>` : ''}
+        </div>
+        <div style="color:var(--muted);">${esc(it.description || '')}</div>
+      </div>` : ''}
     </div>
   `);
   try {
@@ -16196,8 +16798,11 @@ function buildKnottedTableHtml_() {
               : `<span class="badge green" title="Intake ${esc(it.intakeLabel || '')}">${age}m</span>`));
   };
 
+  const ks = STATE.knottedStock;
   const isAdmin = STATE.role === 'admin';
-  const pageLimit = Math.max(60, Number(STATE.knottedStock.pageLimit || 60));
+  const bulkMode = isAdmin && !!ks.bulkMoveMode;
+  const bulkSet = new Set(Array.isArray(ks.bulkSelected) ? ks.bulkSelected : []);
+  const pageLimit = Math.max(60, Number(ks.pageLimit || 60));
   const visibleList = list.slice(0, pageLimit);
   const remainingCount = Math.max(0, list.length - visibleList.length);
   const loadMoreHtml = remainingCount > 0
@@ -16211,26 +16816,30 @@ function buildKnottedTableHtml_() {
       <table class="v44-table">
         <thead>
           <tr>
-            <th style="width:62px;">Photo</th>
+            ${bulkMode ? `<th style="width:34px;text-align:center;"><input type="checkbox" class="kl-bulk-chk" title="Select all visible" onchange="selectVisibleForBulkMove_()" ${visibleList.length && visibleList.every(x => bulkSet.has(String(x.code))) ? 'checked' : ''} /></th>` : ''}
+            <th style="width:118px;">Photo</th>
             <th>Code</th>
             <th>Category</th>
             <th>Description</th>
             <th>Size</th>
             <th style="text-align:right;white-space:nowrap;">SQM</th>
             <th style="text-align:right;white-space:nowrap;">Incl. VAT</th>
-            <th>Branch</th>
+            <th>Location</th>
             <th>Status</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           ${visibleList.map(it => {
-            const cat = it.category || 'Hand Knotted';
+            const effCat = getEffectiveStockCategory_(it);
+            const normLoc = normalizeStockLocation_(it.location);
+            const isChecked = bulkSet.has(String(it.code));
             return `
-            <tr>
-              <td style="padding:6px 8px;width:62px;">${_stockThumbHtml_(it, 52, 68)}</td>
+            <tr ${bulkMode && isChecked ? 'style="background:rgba(197,160,89,0.10);"' : ''}>
+              ${bulkMode ? `<td style="text-align:center;"><input type="checkbox" class="kl-bulk-chk" ${isChecked ? 'checked' : ''} onchange="toggleStockBulkSelect_('${escJsAttr(it.code)}')" /></td>` : ''}
+              <td style="padding:8px;width:118px;">${_stockThumbHtml_(it, 104, 136)}</td>
               <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
-              <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(cat)}</td>
+              <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(it)}</td>
               <td>
                 <div>${esc(it.description)}</div>
                 ${it.notes ? `<div style="font-size:11px;color:var(--gold-dark);margin-top:2px;display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(it.notes)}</span></div>` : ''}
@@ -16238,12 +16847,12 @@ function buildKnottedTableHtml_() {
               <td style="white-space:nowrap;">${esc(it.size)}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.sqm ? Number(it.sqm).toFixed(2) : '—'}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;" title="Pre-VAT: ${it.preVatPrice ? fmtMoney(it.preVatPrice) : '—'}">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) : '—'}</td>
-              <td style="white-space:nowrap;">${it.location ? `<span class="badge ${_isPartnerLocation_(it.location) ? 'partner-badge gold' : 'blue'}">${esc(it.location)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
+              <td style="white-space:nowrap;">${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}">${esc(normLoc)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
               <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status, it.code)}</td>
               <td style="white-space:nowrap;">
                 <div style="display:inline-flex;gap:4px;">
-                  ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Branch &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
-                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Stock Quotation" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(cat)}')">+ Quote</button>
+                  ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Location &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
+                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Stock Quotation" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
                   <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
                   <button type="button" class="btn-sm" style="padding:3px 6px;font-size:11px;" title="Check Price &amp; HD Photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
                 </div>
@@ -16251,7 +16860,7 @@ function buildKnottedTableHtml_() {
             </tr>`;
           }).join('')}
           <tr class="row-total">
-            <td colspan="5">Total Matched (${list.length} rugs${remainingCount > 0 ? ', showing ' + visibleList.length : ''})</td>
+            <td colspan="${bulkMode ? 6 : 5}">Total Matched (${list.length} rugs${remainingCount > 0 ? ', showing ' + visibleList.length : ''})</td>
             <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${filtSqm.toFixed(2)} m²</td>
             <td colspan="4"></td>
           </tr>
@@ -16263,39 +16872,42 @@ function buildKnottedTableHtml_() {
   return `
     <div class="stock-mobile-cards" style="display:flex;">
       ${visibleList.map(it => {
-        const cat = it.category || 'Hand Knotted';
+        const effCat = getEffectiveStockCategory_(it);
+        const normLoc = normalizeStockLocation_(it.location);
+        const isChecked = bulkSet.has(String(it.code));
         return `
-        <div class="card" style="padding:12px 14px;gap:8px;">
-          <div style="display:flex;gap:10px;align-items:flex-start;">
-            ${_stockThumbHtml_(it, 54, 72)}
+        <div class="card" style="padding:12px 14px;gap:8px;${bulkMode && isChecked ? 'border-color:var(--gold);background:rgba(197,160,89,0.08);' : ''}">
+          <div style="display:flex;gap:12px;align-items:flex-start;">
+            ${bulkMode ? `<input type="checkbox" class="kl-bulk-chk" style="margin-top:4px;" ${isChecked ? 'checked' : ''} onchange="toggleStockBulkSelect_('${escJsAttr(it.code)}')" />` : ''}
+            ${_stockThumbHtml_(it, 112, 148)}
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
-                  ${_stockCategoryBadgeHtml_(cat)}
-                  ${it.location ? `<span class="badge ${_isPartnerLocation_(it.location) ? 'partner-badge gold' : 'blue'}" style="font-size:10px;padding:2px 7px;">${esc(it.location)}</span>` : ''}
                 </div>
                 ${_stockStatusBadgeHtml_(it.status, it.code)}
               </div>
-              <div style="font-size:12.5px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                ${_stockCategoryBadgeHtml_(it)}
+                ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}" style="font-size:10px;padding:2px 7px;">${esc(normLoc)}</span>` : ''}
+              </div>
+              <div style="font-size:12px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
+              <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;">
+                <span><strong>${esc(it.size)}</strong></span>
+                <span>·</span>
+                <span style="font-weight:700;color:var(--ink);">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : '—'}</span>
+                <span>·</span>
+                ${ageBadgeOf(it)}
+              </div>
             </div>
           </div>
           ${it.notes ? `<div style="font-size:11.5px;color:var(--gold-dark);display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(it.notes)}</span></div>` : ''}
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
-            <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span><strong>${esc(it.size)}</strong></span>
-              <span>·</span>
-              <span>${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : '—'}</span>
-              <span>·</span>
-              ${ageBadgeOf(it)}
-            </div>
-            <div style="display:inline-flex;gap:4px;flex-wrap:wrap;">
-              ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
-              <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(cat)}')">+ Quote</button>
-              <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
-              <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
-              <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
-            </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
+            ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
+            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
+            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
+            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
+            <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
           </div>
         </div>`;
       }).join('')}
@@ -16306,15 +16918,25 @@ function buildKnottedTableHtml_() {
       </div>
     </div>`;
 }
+
 function updateKnottedTableOnly() {
   const host = document.getElementById('knottedTableHost');
   if (host) host.innerHTML = buildKnottedTableHtml_();
+  const sumHost = document.getElementById('stockMatchedSummaryCount');
+  if (sumHost) {
+    const list = getFilteredKnottedItems_();
+    const sq = Math.round(list.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
+    sumHost.textContent = `${list.length} rugs · ${sq.toFixed(2)} m²`;
+  }
 }
+
 const _debouncedKnottedTableUpdate_ = debounceInput_(() => updateKnottedTableOnly(), 200);
+
 function loadMoreKnottedStock_() {
   STATE.knottedStock.pageLimit = Math.max(60, Number(STATE.knottedStock.pageLimit || 60)) + 60;
   updateKnottedTableOnly();
 }
+
 function onKnottedSearchInput(val) {
   STATE.knottedStock.search = val;
   STATE.knottedStock.pageLimit = 60;
@@ -16325,6 +16947,7 @@ function onKnottedSearchInput(val) {
   }
   _debouncedKnottedTableUpdate_();
 }
+
 function renderKnottedStock() {
   const ks = STATE.knottedStock;
   if (!ks.summary && !ks.loading && !ks.error) {
@@ -16340,18 +16963,29 @@ function renderKnottedStock() {
   const sm = ks.summary || { totalCount: 0, availableCount: 0, reservedCount: 0, soldCount: 0, missingCount: 0, auditedCount: 0, totalSqm: 0 };
   const allItems = ks.items || [];
   const activeCat = ks.categoryFilter || 'All';
-  const activeLoc = ks.locationFilter || 'All';
+  const locFilters = _getSelectedLocations_();
+  const sizeFilters = Array.isArray(ks.sizeFilters) ? ks.sizeFilters : [];
+  const isAdmin = STATE.role === 'admin';
 
-  const catCounts = { 'All': allItems.length };
+  // Category counts (with Hand Knotted 3-way split)
+  const catCounts = { 'All': allItems.length, 'Hand Knotted (All)': 0 };
   STOCK_CATEGORIES.forEach(c => { catCounts[c] = 0; });
   allItems.forEach(it => {
-    const c = it.category || 'Hand Knotted';
-    catCounts[c] = (catCounts[c] || 0) + 1;
+    const eff = getEffectiveStockCategory_(it);
+    catCounts[eff] = (catCounts[eff] || 0) + 1;
+    if (STOCK_HK_SUBGROUPS.includes(eff)) catCounts['Hand Knotted (All)']++;
   });
 
-  const catScopedItems = activeCat === 'All'
-    ? allItems
-    : allItems.filter(it => (it.category || 'Hand Knotted') === activeCat);
+  // Scoped items for KPI + Status/Size counts
+  const catScopedItems = allItems.filter(it => _matchesCategoryFilter_(it, activeCat));
+  const locAndCatScoped = catScopedItems.filter(it => _matchesLocationFilters_(it, locFilters));
+
+  const sizeCounts = {};
+  STOCK_SIZE_GROUPS.forEach(sz => { sizeCounts[sz] = 0; });
+  locAndCatScoped.forEach(it => {
+    const sg = getStockSizeGroup_(it);
+    if (sg && sizeCounts[sg] !== undefined) sizeCounts[sg]++;
+  });
 
   let kpiTotal = catScopedItems.length;
   let kpiAvail = 0, kpiRes = 0, kpiSold = 0, kpiMiss = 0, kpiAudited = 0, kpiPendingOdoo = 0, kpiSqm = 0, aging12Count = 0, aging24Count = 0;
@@ -16369,95 +17003,176 @@ function renderKnottedStock() {
   });
   kpiSqm = Math.round(kpiSqm * 100) / 100;
 
+  const filteredList = getFilteredKnottedItems_();
+  const filteredSqm = Math.round(filteredList.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
+
+  // Active filter count & removable chips
+  const activeFilterChips = [];
+  if (activeCat !== 'All') {
+    activeFilterChips.push({ label: activeCat, onclick: `setStockCategoryFilter('All')` });
+  }
+  locFilters.forEach(loc => {
+    activeFilterChips.push({ label: loc, onclick: `toggleStockLocationFilter_('${escJsAttr(loc)}')` });
+  });
+  sizeFilters.forEach(sz => {
+    activeFilterChips.push({ label: sz, onclick: `toggleStockSizeFilter_('${escJsAttr(sz)}')` });
+  });
+  if (ks.statusFilter && ks.statusFilter !== 'all') {
+    const stLabels = { available: 'Available', reserved: 'Reserved', sold: 'Sold', missing: 'Missing', audited: 'Audited', pendingOdoo: 'Pending Odoo', aging12: '12m+ Aging', aging24: '24m+ Aging' };
+    activeFilterChips.push({ label: stLabels[ks.statusFilter] || ks.statusFilter, onclick: `setKnottedStatusFilter('all')` });
+  }
+
+  const activeFilterCount = activeFilterChips.length;
+  const drawerOpen = !!(STATE.filterDrawers && STATE.filterDrawers.stock);
+  const customPartners = Array.from(new Set(allItems.map(x => normalizeStockLocation_(x.location)).filter(l => _isPartnerLocation_(l) && !STOCK_PARTNERS.includes(l))));
+  const allPartners = [...STOCK_PARTNERS, ...customPartners];
+  const hasBothFactory = STOCK_FACTORY_LOCATIONS.every(l => locFilters.includes(l));
+  const bulkCount = Array.isArray(ks.bulkSelected) ? ks.bulkSelected.length : 0;
+
   return `
-    <div class="card dark-hero border-gold" style="margin-bottom:12px;">
+    <div class="card dark-hero border-gold" style="margin-bottom:10px;" onclick="closeStockActionsMenu_()">
       <div class="card-top" style="margin-bottom:6px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">ODOO STOCK &amp; INVENTORY AUDIT${activeCat !== 'All' ? ' · ' + esc(activeCat.toUpperCase()) : ''}</div>
-          <div style="font-size:16px;font-weight:800;margin-top:2px;">All 7 Categories (incl. Pure Silk) · Prices Excl. 14% VAT (+14% Shown)</div>
+          <div style="font-size:15.5px;font-weight:800;margin-top:2px;">Hand Knotted Collection · Pure Silk · Kilim · Tufted</div>
           <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Source: ${esc(sm.odooFileName || 'Odoo Export')} ${sm.odooUpdatedAt ? '(' + esc(sm.odooUpdatedAt) + ')' : ''} · ${kpiAudited} audited</div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${STATE.role === 'admin' ? '<button class="btn-sm gold" onclick="openAddStockAuditModal()">+ Add Stock</button>' : ''}
-          <button class="btn-sm" onclick="loadKnottedStock(true)">${KL_SVG.refresh} Refresh</button>
-          ${STATE.role === 'admin' ? `<button class="btn-sm" onclick="openStockReconcileModal('${escJsAttr(activeCat === 'All' ? 'Hand Knotted' : activeCat)}', false)">${KL_SVG.scale} Reconcile vs Slides</button>` : ''}
-          <button class="btn-sm" onclick="exportKnottedStockExcel()">${KL_SVG.download} Export Excel (.xlsx)</button>
-        </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:10px;">
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total</div><div style="font-size:17px;font-weight:800;color:#fff;">${kpiTotal}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Available</div><div style="font-size:17px;font-weight:800;color:#4ade80;">${kpiAvail}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Reserved</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${kpiRes}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Sold</div><div style="font-size:17px;font-weight:800;color:#f87171;">${kpiSold}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Missing</div><div style="font-size:17px;font-weight:800;color:#fbbf24;">${kpiMiss}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total SQM</div><div style="font-size:17px;font-weight:800;color:#fff;">${fmtMoney(kpiSqm)}</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:8px;">
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${kpiTotal}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Available</div><div style="font-size:17px;font-weight:800;color:#4ade80;font-variant-numeric:tabular-nums;">${kpiAvail}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Reserved</div><div style="font-size:17px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${kpiRes}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Sold</div><div style="font-size:17px;font-weight:800;color:#f87171;font-variant-numeric:tabular-nums;">${kpiSold}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Missing</div><div style="font-size:17px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;">${kpiMiss}</div></div>
+        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total SQM</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${fmtMoney(kpiSqm)}</div></div>
       </div>
     </div>
 
-    ${(() => {
-      const isBranchScope = activeLoc === 'Branches' || STOCK_BRANCHES.includes(activeLoc);
-      const isPartnerScope = activeLoc === 'Partners' || (activeLoc !== 'All' && activeLoc !== 'Branches' && activeLoc !== 'Unassigned' && _isPartnerLocation_(activeLoc));
-      const hasSubLocActive = !['All', 'Branches', 'Partners'].includes(activeLoc);
-      const activeSecCount = (activeCat !== 'All' ? 1 : 0) + ((ks.statusFilter && ks.statusFilter !== 'all') ? 1 : 0) + (hasSubLocActive ? 1 : 0);
-      const drawerOpen = !!(STATE.filterDrawers && STATE.filterDrawers.stock);
-      const customPartners = Array.from(new Set((ks.items || []).map(x => String(x.location || '').trim()).filter(l => _isPartnerLocation_(l) && !STOCK_PARTNERS.includes(l))));
-      const allPartners = [...STOCK_PARTNERS, ...customPartners];
-      return `
-      <div class="kl-filter-bar-row">
-        <div class="filter-chips" style="margin-bottom:0;">
-          <button class="f-chip ${activeLoc==='All'?'active':''}" onclick="setStockLocationFilter('All')">All (${kpiTotal})</button>
-          <button class="f-chip ${isBranchScope?'active':''}" onclick="setStockLocationFilter('Branches')">Branches</button>
-          <button class="f-chip ${isPartnerScope?'active':''}" onclick="setStockLocationFilter('Partners')">Partners</button>
-          <button type="button" id="stockFilterToggleBtn" class="kl-filter-toggle-btn ${activeSecCount ? 'has-active' : ''} ${drawerOpen ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('stock')">
-            ${KL_SVG.filter} <span>Filters</span>${activeSecCount ? `<span class="kl-filter-count">${activeSecCount}</span>` : ''}
+    <!-- Row 1: Search + Filters (N) + Unified Actions Dropdown -->
+    <div class="kl-stock-header-row">
+      <input id="knottedSearchInput" class="kl-stock-search-inp" type="text" value="${esc(ks.search)}" placeholder="Search SKU, Description, Size, Location, Notes..."
+             oninput="onKnottedSearchInput(this.value)" />
+      <button type="button" id="stockFilterToggleBtn" class="kl-filter-toggle-btn ${activeFilterCount ? 'has-active' : ''} ${drawerOpen ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('stock')">
+        ${KL_SVG.filter} <span>Filters</span>${activeFilterCount ? `<span class="kl-filter-count">${activeFilterCount}</span>` : ''}
+      </button>
+      <div class="kl-actions-wrap">
+        <button type="button" class="btn-sm gold" style="padding:7px 12px;font-size:12.5px;" onclick="toggleStockActionsMenu_(event)">
+          Actions ▾
+        </button>
+        ${ks.actionsMenuOpen ? `
+          <div class="kl-actions-menu" onclick="event.stopPropagation()">
+            ${isAdmin ? `<button type="button" class="kl-actions-item gold-item" onclick="toggleStockBulkMoveMode_()">${KL_SVG.edit} ${ks.bulkMoveMode ? 'Exit Bulk Move Mode' : 'Bulk Move Rugs'}</button>` : ''}
+            ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add Stock (Pending Odoo)</button>` : ''}
+            <div class="kl-actions-sep"></div>
+            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('sold')">${KL_SVG.download} Odoo Export: Sold</button>
+            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('locations')">${KL_SVG.download} Odoo Export: Locations</button>
+            <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} Export Full Stock (.xlsx)</button>
+            ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>` : ''}
+            <div class="kl-actions-sep"></div>
+            <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();loadKnottedStock(true)">${KL_SVG.refresh} Refresh Odoo Stock</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+
+    <!-- Row 2: Compact Summary + Removable Active Filter Chips -->
+    <div class="kl-stock-summary-row">
+      <strong id="stockMatchedSummaryCount" style="font-variant-numeric:tabular-nums;">${filteredList.length} rugs · ${filteredSqm.toFixed(2)} m²</strong>
+      <div class="kl-active-chips">
+        ${activeFilterChips.map(ch => `
+          <button type="button" class="kl-active-chip" onclick="${ch.onclick}" title="Remove filter">
+            <span>${esc(ch.label)}</span><span class="chip-x">×</span>
           </button>
-          ${activeSecCount ? `<button type="button" class="f-chip" onclick="resetStockFilters_()">Reset</button>` : ''}
+        `).join('')}
+        ${activeFilterCount ? `<button type="button" class="f-chip" style="padding:3px 9px;font-size:11px;" onclick="resetStockFilters_()">Reset All</button>` : '<span style="color:var(--muted);font-size:11px;">Showing all stock</span>'}
+      </div>
+    </div>
+
+    <!-- Aligned 4-Step Filter Drawer -->
+    <div id="stockFilterDrawer" class="kl-filter-drawer ${drawerOpen ? 'open' : ''}">
+      <!-- Step 1: Category -->
+      <div class="kl-filter-drawer-sec">
+        <div class="kl-drawer-step-lbl"><span class="kl-step-num">1</span> Category</div>
+        <div class="kl-hk-subbox">
+          <div class="kl-hk-subbox-title">Hand Knotted Collection (${catCounts['Hand Knotted (All)'] || 0})</div>
+          <div class="filter-chips" style="margin-bottom:0;">
+            <button type="button" class="f-chip ${activeCat==='Hand Knotted (All)'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted (All)')">All Hand Knotted (${catCounts['Hand Knotted (All)'] || 0})</button>
+            <button type="button" class="f-chip ${activeCat==='Hand Knotted - Heritage'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Heritage')">Heritage (${catCounts['Hand Knotted - Heritage'] || 0})</button>
+            <button type="button" class="f-chip ${activeCat==='Hand Knotted - Vintage'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Vintage')">Vintage (${catCounts['Hand Knotted - Vintage'] || 0})</button>
+            <button type="button" class="f-chip ${activeCat==='Hand Knotted - Color Weave'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Color Weave')">Color Weave · TCW (${catCounts['Hand Knotted - Color Weave'] || 0})</button>
+          </div>
         </div>
-        <input id="knottedSearchInput" type="text" value="${esc(ks.search)}" placeholder="Search Code, Description, Size, Branch, Notes..."
-               oninput="onKnottedSearchInput(this.value)"
-               style="padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12.5px;min-width:240px;flex:1;max-width:360px;" />
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button type="button" class="f-chip ${activeCat==='All'?'active':''}" onclick="setStockCategoryFilter('All')">All Categories (${catCounts['All'] || 0})</button>
+          ${STOCK_OTHER_CATEGORIES.map(c => `<button type="button" class="f-chip ${activeCat===c?'active':''}" onclick="setStockCategoryFilter('${escJsAttr(c)}')">${esc(c)} (${catCounts[c] || 0})</button>`).join('')}
+        </div>
       </div>
 
-      <div id="stockFilterDrawer" class="kl-filter-drawer ${drawerOpen ? 'open' : ''}">
-        <div class="kl-filter-drawer-sec">
-          <div class="kl-filter-drawer-lbl">Category</div>
-          <div class="filter-chips" style="margin-bottom:0;">
-            <button class="f-chip ${activeCat==='All'?'active':''}" onclick="setStockCategoryFilter('All')">All (${catCounts['All'] || 0})</button>
-            ${STOCK_CATEGORIES.map(c => `<button class="f-chip ${activeCat===c?'active':''}" onclick="setStockCategoryFilter('${escJsAttr(c)}')">${esc(c)} (${catCounts[c] || 0})</button>`).join('')}
-          </div>
+      <!-- Step 2: Location (Multi-Select) -->
+      <div class="kl-filter-drawer-sec">
+        <div class="kl-drawer-step-lbl"><span class="kl-step-num">2</span> Location <span style="font-weight:500;text-transform:none;letter-spacing:0;">(multi-select)</span></div>
+        <div class="filter-chips" style="margin-bottom:6px;">
+          <button type="button" class="f-chip ${!locFilters.length?'active':''}" onclick="toggleStockLocationFilter_('All')">All Locations</button>
+          <button type="button" class="f-chip ${locFilters.includes('Downtown')?'active':''}" onclick="toggleStockLocationFilter_('Downtown')">Downtown (DTM)</button>
+          <button type="button" class="f-chip ${locFilters.includes('GEM')?'active':''}" onclick="toggleStockLocationFilter_('GEM')">GEM</button>
+          <button type="button" class="f-chip ${locFilters.includes('Factory - Stock')?'active':''}" onclick="toggleStockLocationFilter_('Factory - Stock')">Factory - Stock</button>
+          <button type="button" class="f-chip ${locFilters.includes('Factory - Under Preparation')?'active':''}" onclick="toggleStockLocationFilter_('Factory - Under Preparation')">Factory - Under Prep</button>
+          <button type="button" class="f-chip ${hasBothFactory?'active':''}" onclick="toggleFactoryBothLocations_()">Factory (Select Both)</button>
+          <button type="button" class="f-chip ${locFilters.includes('Unassigned')?'active':''}" onclick="toggleStockLocationFilter_('Unassigned')">Unassigned</button>
         </div>
-        <div class="kl-filter-drawer-sec">
-          <div class="kl-filter-drawer-lbl">Status &amp; Aging</div>
-          <div class="filter-chips" style="margin-bottom:0;">
-            <button class="f-chip ${ks.statusFilter==='all'?'active':''}" onclick="setKnottedStatusFilter('all')">All (${kpiTotal})</button>
-            <button class="f-chip ${ks.statusFilter==='available'?'active':''}" onclick="setKnottedStatusFilter('available')">Available (${kpiAvail})</button>
-            <button class="f-chip ${ks.statusFilter==='reserved'?'active':''}" onclick="setKnottedStatusFilter('reserved')">Reserved (${kpiRes})</button>
-            <button class="f-chip ${ks.statusFilter==='sold'?'active':''}" onclick="setKnottedStatusFilter('sold')">Sold (${kpiSold})</button>
-            <button class="f-chip ${ks.statusFilter==='missing'?'active':''}" onclick="setKnottedStatusFilter('missing')">Missing (${kpiMiss})</button>
-            <button class="f-chip ${ks.statusFilter==='audited'?'active':''}" onclick="setKnottedStatusFilter('audited')">Audited (${kpiAudited})</button>
-            ${kpiPendingOdoo > 0 ? `<button class="f-chip ${ks.statusFilter==='pendingOdoo'?'active':''}" onclick="setKnottedStatusFilter('pendingOdoo')">Pending Odoo (${kpiPendingOdoo})</button>` : ''}
-            <button class="f-chip ${ks.statusFilter==='aging12'?'active':''}" onclick="setKnottedStatusFilter('aging12')">12m+ (${aging12Count})</button>
-            <button class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">24m+ (${aging24Count})</button>
-          </div>
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button type="button" class="f-chip ${locFilters.includes('Partners')?'active':''}" onclick="toggleStockLocationFilter_('Partners')">All Partners</button>
+          ${allPartners.map(p => `<button type="button" class="f-chip ${locFilters.includes(p)?'active':''}" onclick="toggleStockLocationFilter_('${escJsAttr(p)}')">${esc(p)}</button>`).join('')}
         </div>
-        <div class="kl-filter-drawer-sec">
-          <div class="kl-filter-drawer-lbl">Sub-Locations &amp; Branches</div>
-          <div class="filter-chips" style="margin-bottom:0;">
-            <button class="f-chip ${activeLoc==='All'?'active':''}" onclick="setStockLocationFilter('All')">All Locations</button>
-            ${STOCK_BRANCHES.map(l => `<button class="f-chip ${activeLoc===l?'active':''}" onclick="setStockLocationFilter('${escJsAttr(l)}')">${esc(l)}</button>`).join('')}
-            <button class="f-chip ${isPartnerScope?'active':''}" onclick="setStockLocationFilter('Partners')">Partners (External)</button>
-            <button class="f-chip ${activeLoc==='Unassigned'?'active':''}" onclick="setStockLocationFilter('Unassigned')">Unassigned</button>
-          </div>
+      </div>
+
+      <!-- Step 3: Size Groups (3x2 Grid) -->
+      <div class="kl-filter-drawer-sec">
+        <div class="kl-drawer-step-lbl"><span class="kl-step-num">3</span> Size Groups ${sizeFilters.length ? `<button type="button" class="f-chip" style="margin-left:auto;padding:2px 8px;font-size:10px;" onclick="toggleStockSizeFilter_('All')">Clear Sizes</button>` : ''}</div>
+        <div class="kl-size-grid">
+          ${STOCK_SIZE_GROUPS.map(sz => `
+            <button type="button" class="kl-size-btn ${sizeFilters.includes(sz)?'active':''}" onclick="toggleStockSizeFilter_('${escJsAttr(sz)}')">
+              <span>${esc(sz)}</span>
+              <span class="sz-cnt">${sizeCounts[sz] || 0} rugs</span>
+            </button>
+          `).join('')}
         </div>
-        <div class="kl-filter-drawer-sec">
-          <div class="kl-filter-drawer-lbl">Partner Studios</div>
-          <div class="filter-chips" style="margin-bottom:0;">
-            <button class="f-chip ${activeLoc==='Partners'?'active':''}" onclick="setStockLocationFilter('Partners')">All Partners</button>
-            ${allPartners.map(p => `<button class="f-chip ${activeLoc===p?'active':''}" onclick="setStockLocationFilter('${escJsAttr(p)}')">${esc(p)}</button>`).join('')}
-          </div>
+      </div>
+
+      <!-- Step 4: Status -->
+      <div class="kl-filter-drawer-sec">
+        <div class="kl-drawer-step-lbl"><span class="kl-step-num">4</span> Status &amp; Aging</div>
+        <div class="filter-chips" style="margin-bottom:0;">
+          <button type="button" class="f-chip ${ks.statusFilter==='all'?'active':''}" onclick="setKnottedStatusFilter('all')">All (${kpiTotal})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='available'?'active':''}" onclick="setKnottedStatusFilter('available')">Available (${kpiAvail})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='reserved'?'active':''}" onclick="setKnottedStatusFilter('reserved')">Reserved (${kpiRes})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='sold'?'active':''}" onclick="setKnottedStatusFilter('sold')">Sold (${kpiSold})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='missing'?'active':''}" onclick="setKnottedStatusFilter('missing')">Missing (${kpiMiss})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='audited'?'active':''}" onclick="setKnottedStatusFilter('audited')">Audited (${kpiAudited})</button>
+          ${kpiPendingOdoo > 0 ? `<button type="button" class="f-chip ${ks.statusFilter==='pendingOdoo'?'active':''}" onclick="setKnottedStatusFilter('pendingOdoo')">Pending Odoo (${kpiPendingOdoo})</button>` : ''}
+          <button type="button" class="f-chip ${ks.statusFilter==='aging12'?'active':''}" onclick="setKnottedStatusFilter('aging12')">12m+ (${aging12Count})</button>
+          <button type="button" class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">24m+ (${aging24Count})</button>
         </div>
-      </div>`;
-    })()}
+      </div>
+    </div>
+
+    ${isAdmin && ks.bulkMoveMode ? `
+      <div class="kl-bulk-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:12.5px;color:var(--gold);">Bulk Move: ${bulkCount} selected</strong>
+          <button type="button" class="btn-sm" style="padding:4px 9px;font-size:11px;" onclick="selectVisibleForBulkMove_()">Select Visible</button>
+          ${bulkCount ? `<button type="button" class="btn-sm" style="padding:4px 9px;font-size:11px;" onclick="STATE.knottedStock.bulkSelected=[];render()">Clear</button>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <select id="bulkMoveTargetLocSel" onchange="onStockLocationSelectChange_('bulkMoveTargetLocSel','bulkMoveTargetCustomInp')">
+            ${_buildLocationSelectOptions_('Factory - Stock')}
+          </select>
+          <input id="bulkMoveTargetCustomInp" type="text" class="field-inp" style="display:none;width:150px;padding:5px 8px;font-size:12px;" placeholder="Partner name..." />
+          <button type="button" id="bulkMoveExecBtn" class="btn-sm gold" style="padding:6px 12px;font-size:12px;" onclick="executeStockBulkMove_()" ${bulkCount ? '' : 'disabled'}>Move ${bulkCount} →</button>
+          <button type="button" class="btn-sm" style="padding:6px 10px;font-size:12px;" onclick="toggleStockBulkMoveMode_(false)">Done</button>
+        </div>
+      </div>
+    ` : ''}
 
     <div id="knottedTableHost">${buildKnottedTableHtml_()}</div>
   `;
@@ -16474,14 +17189,14 @@ function exportKnottedStockExcel() {
   const rows = list.map(it => ({
     cells: [
       it.code,
-      it.category || 'Hand Knotted',
+      getEffectiveStockCategory_(it),
       it.description,
       it.size,
       Number(it.sqm || 0),
       Number(it.preVatPrice || 0),
       Number(it.vatInclPrice || 0),
       it.status,
-      it.location || '',
+      normalizeStockLocation_(it.location) || '',
       it.notes || '',
       it.lastAudited || ''
     ]
@@ -16491,7 +17206,7 @@ function exportKnottedStockExcel() {
   rows.push({
     cells: [
       'TOTAL',
-      activeCat === 'All' ? 'All 7 Categories' : activeCat,
+      activeCat === 'All' ? 'All Categories' : activeCat,
       `${list.length} Stock Rugs`,
       '',
       { f: `SUM(E4:E${endItemRow})`, v: totalSqm },
@@ -16506,34 +17221,253 @@ function exportKnottedStockExcel() {
     name: activeCat === 'All' ? 'Stock Inventory' : `${activeCat} Stock`.slice(0, 31),
     title: activeCat === 'All' ? 'KAHHAL LOOMS — Stock Inventory & Audit (All Categories)' : `KAHHAL LOOMS — ${activeCat} Stock & Audit`,
     subtitle: `Date: ${STATE.today} · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'} · Prices Excl. & Incl. 14% VAT`,
-    headers: ['Code', 'Category', 'Description', 'Size', 'SQM', 'Pre-VAT (EGP)', 'Incl. 14% VAT', 'Status', 'Branch', 'Audit Notes', 'Last Audited'],
-    colWidths: [15, 14, 34, 13, 9, 13, 13, 11, 12, 24, 12],
+    headers: ['Code', 'Category', 'Description', 'Size', 'SQM', 'Pre-VAT (EGP)', 'Incl. 14% VAT', 'Status', 'Location', 'Audit Notes', 'Last Audited'],
+    colWidths: [15, 20, 34, 13, 9, 13, 13, 11, 16, 24, 12],
     rows: rows,
     orientation: 'landscape'
   }];
 
-  // Second tab: Audit Exceptions (Sold / Missing / Audited) ready for Management & Odoo update
   const exceptions = (STATE.knottedStock.items || []).filter(x => x.isAudited || x.status === 'Sold' || x.status === 'Missing');
   if (exceptions.length) {
     sheets.push({
       name: 'Audit & Exceptions',
       title: 'KAHHAL LOOMS — Inventory Audit & Exceptions (Sold / Missing / Audited)',
       subtitle: `Date: ${STATE.today} · Send to Management or update Odoo`,
-      headers: ['Code', 'Category', 'Status', 'Branch', 'Audit Notes', 'Pre-VAT (EGP)', 'Incl. 14% VAT', 'Last Audited'],
-      colWidths: [16, 14, 12, 12, 32, 13, 13, 12],
+      headers: ['Code', 'Category', 'Status', 'Location', 'Audit Notes', 'Pre-VAT (EGP)', 'Incl. 14% VAT', 'Last Audited'],
+      colWidths: [16, 20, 12, 16, 32, 13, 13, 12],
       rows: exceptions.map(x => ({
-        cells: [x.code, x.category, x.status, x.location || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || '']
+        cells: [x.code, getEffectiveStockCategory_(x), x.status, normalizeStockLocation_(x.location) || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || '']
       })),
       orientation: 'landscape'
     });
   }
 
-  const catFileTag = activeCat === 'All' ? 'All_Categories' : activeCat.replace(/\s+/g, '_');
+  const catFileTag = activeCat === 'All' ? 'All_Categories' : activeCat.replace(/[^A-Za-z0-9]+/g, '_');
   const blob = buildA4PrintXlsxBlob(sheets);
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Stock_Audit_${catFileTag}_${STATE.today}.xlsx`, 'Stock Audit Excel');
   toast('Stock & Audit Excel exported!');
 }
+/* ==================== ODOO REVERSE EXPORTS (SOLD & LOCATIONS + PRE-EXPORT DIFF SUMMARY) ==================== */
 
+function _getOdooSoldItems_() {
+  return (STATE.knottedStock.items || []).filter(x => String(x.status || '') === 'Sold');
+}
+
+function _getOdooLocationItems_(auditedOnly) {
+  return (STATE.knottedStock.items || []).filter(x => {
+    const loc = normalizeStockLocation_(x.location);
+    if (!loc) return false;
+    if (String(x.status || '') === 'Sold') return false;
+    if (auditedOnly && !x.isAudited) return false;
+    return true;
+  });
+}
+
+function _toOdooProductLabel_(it) {
+  const code = String(it.code || '').trim();
+  const desc = String(it.description || '').trim();
+  if (!desc) return code ? `[${code}]` : '';
+  return desc.startsWith('[') ? desc : `[${code}] ${desc}`;
+}
+
+function openOdooExportModal_(mode, auditedOnlyOpt) {
+  if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
+  const isSold = mode === 'sold';
+  const auditedOnly = !!auditedOnlyOpt;
+
+  if (isSold) {
+    const items = _getOdooSoldItems_();
+    const inOdooCount = items.filter(x => !x.pendingOdoo).length;
+    const pendingCount = items.length - inOdooCount;
+    const totalSqm = Math.round(items.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
+    const totalPreVat = Math.round(items.reduce((s, x) => s + (Number(x.preVatPrice) || 0), 0) * 100) / 100;
+    const previewRows = items.slice(0, 40);
+
+    const html = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO SOLD</div>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Sold Rugs</div><strong style="font-size:18px;color:#f87171;font-variant-numeric:tabular-nums;">${items.length}</strong></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Matched Odoo</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${inOdooCount}</strong></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Total SQM</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${totalSqm.toFixed(1)}</strong></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
+          </div>
+          ${pendingCount > 0 ? `<div style="font-size:11px;color:#fbbf24;">Note: ${pendingCount} item(s) are marked Pending Odoo.</div>` : ''}
+        </div>
+
+        ${items.length ? `
+          <div class="v44-table-wrap" style="max-height:42vh;overflow:auto;">
+            <table class="v44-table">
+              <thead>
+                <tr>
+                  <th>Internal Reference</th>
+                  <th>Category</th>
+                  <th>New Qty</th>
+                  <th>Last Location</th>
+                  <th>Last Audited</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${previewRows.map(x => `
+                  <tr>
+                    <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+                    <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
+                    <td style="font-weight:800;color:#ef4444;">0</td>
+                    <td style="white-space:nowrap;">${esc(normalizeStockLocation_(x.location) || '—')}</td>
+                    <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} sold rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
+        ` : `<div class="empty">No rugs are currently marked as Sold in Stock Audit.</div>`}
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn-sm gold" onclick="downloadOdooSoldExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Sold (.xlsx)</button>
+        </div>
+      </div>
+    `;
+    openModal('Odoo Export — Sold Items', html);
+    return;
+  }
+
+  // Locations mode
+  const allLocated = _getOdooLocationItems_(false);
+  const auditedLocated = _getOdooLocationItems_(true);
+  const items = auditedOnly ? auditedLocated : allLocated;
+
+  const byLoc = {};
+  items.forEach(x => {
+    const l = normalizeStockLocation_(x.location);
+    byLoc[l] = (byLoc[l] || 0) + 1;
+  });
+  const locBreakdown = Object.entries(byLoc).sort((a, b) => b[1] - a[1]);
+  const previewRows = items.slice(0, 40);
+
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO LOCATIONS</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:20px;color:#fff;font-variant-numeric:tabular-nums;">${items.length}</strong>
+            <span style="font-size:12px;color:rgba(255,255,255,0.75);margin-left:4px;">rugs across ${locBreakdown.length} location(s)</span>
+          </div>
+          <div class="filter-chips" style="margin:0;">
+            <button type="button" class="f-chip ${!auditedOnly ? 'active' : ''}" onclick="openOdooExportModal_('locations', false)">All Located (${allLocated.length})</button>
+            <button type="button" class="f-chip ${auditedOnly ? 'active' : ''}" onclick="openOdooExportModal_('locations', true)">Audited Only (${auditedLocated.length})</button>
+          </div>
+        </div>
+        ${locBreakdown.length ? `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+            ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:10.5px;">${esc(l)}: ${cnt}</span>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      ${items.length ? `
+        <div class="v44-table-wrap" style="max-height:40vh;overflow:auto;">
+          <table class="v44-table">
+            <thead>
+              <tr>
+                <th>Internal Reference</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Last Audited</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${previewRows.map(x => {
+                const l = normalizeStockLocation_(x.location);
+                return `
+                <tr>
+                  <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+                  <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
+                  <td style="white-space:nowrap;"><span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span></td>
+                  <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
+                  <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
+      ` : `<div class="empty">No rugs with assigned locations match this selection.</div>`}
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn-sm gold" onclick="downloadOdooLocationsExcel_(${auditedOnly ? 'true' : 'false'})" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Locations (.xlsx)</button>
+      </div>
+    </div>
+  `;
+  openModal('Odoo Export — Locations Update', html);
+}
+
+function downloadOdooSoldExcel_() {
+  const items = _getOdooSoldItems_();
+  if (!items.length) { toast('No sold rugs to export'); return; }
+  const rows = items.map(x => ({
+    cells: [
+      x.code,
+      _toOdooProductLabel_(x),
+      x.category || getEffectiveStockCategory_(x),
+      0,
+      Number(x.preVatPrice || 0),
+      'Sold',
+      normalizeStockLocation_(x.location) || '',
+      x.notes || '',
+      x.lastAudited || ''
+    ]
+  }));
+  const sheets = [{
+    name: 'Odoo Sold Update',
+    title: 'KAHHAL LOOMS — Odoo Reverse Export (Sold Items · Set Qty On Hand = 0)',
+    subtitle: `Date: ${STATE.today} · ${items.length} Sold Rugs · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'}`,
+    headers: ['Internal Reference', 'Product', 'Product Category', 'Quantity On Hand', 'Sales Price', 'Audit Status', 'Last Location', 'Audit Notes', 'Last Audited'],
+    colWidths: [18, 42, 18, 16, 14, 12, 18, 28, 13],
+    rows: rows,
+    orientation: 'landscape'
+  }];
+  const blob = buildA4PrintXlsxBlob(sheets);
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Sold_${STATE.today}.xlsx`, 'Odoo Sold Export');
+  closeModal();
+  toast(`Odoo Sold Excel exported (${items.length} rugs)!`);
+}
+
+function downloadOdooLocationsExcel_(auditedOnly) {
+  const items = _getOdooLocationItems_(!!auditedOnly);
+  if (!items.length) { toast('No located rugs to export'); return; }
+  const rows = items.map(x => ({
+    cells: [
+      x.code,
+      _toOdooProductLabel_(x),
+      x.category || getEffectiveStockCategory_(x),
+      normalizeStockLocation_(x.location) || '',
+      1,
+      x.status || 'Available',
+      x.notes || '',
+      x.lastAudited || ''
+    ]
+  }));
+  const sheets = [{
+    name: 'Odoo Locations Update',
+    title: `KAHHAL LOOMS — Odoo Reverse Export (Locations Update${auditedOnly ? ' · Audited Only' : ''})`,
+    subtitle: `Date: ${STATE.today} · ${items.length} Rugs · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'}`,
+    headers: ['Internal Reference', 'Product', 'Product Category', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
+    colWidths: [18, 42, 18, 22, 16, 12, 28, 13],
+    rows: rows,
+    orientation: 'landscape'
+  }];
+  const blob = buildA4PrintXlsxBlob(sheets);
+  const tag = auditedOnly ? 'Audited' : 'All';
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Locations_${tag}_${STATE.today}.xlsx`, 'Odoo Locations Export');
+  closeModal();
+  toast(`Odoo Locations Excel exported (${items.length} rugs)!`);
+}
 /* ==================== 3. VAT (14%) MODULE ==================== */
 
 async function loadVatData() {
