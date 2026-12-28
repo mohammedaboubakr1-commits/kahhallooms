@@ -16015,8 +16015,9 @@ function _toBackendStockCategory_(cat) {
   return STOCK_AUDIT_CATEGORIES.includes(c) ? c : 'Hand Knotted';
 }
 const STOCK_STATUSES = ['Available', 'Reserved', 'Sold', 'Missing'];
+const STOCK_GEM_LOCATIONS = ['GEM - MKC', 'GEM - KL'];
 const STOCK_FACTORY_LOCATIONS = ['Factory - Stock', 'Factory - Under Preparation'];
-const STOCK_BRANCHES = ['Downtown', 'GEM', ...STOCK_FACTORY_LOCATIONS];
+const STOCK_BRANCHES = ['Downtown', ...STOCK_GEM_LOCATIONS, ...STOCK_FACTORY_LOCATIONS];
 const STOCK_PARTNERS = ['Shosha - Mivida', 'Shosha - Arkan', 'Shewekar', 'Eklego', 'C Reality'];
 const STOCK_LOCATIONS = [...STOCK_BRANCHES, ...STOCK_PARTNERS];
 const STOCK_SIZE_GROUPS = ['200×140', '240×170', '300×200', '350×250', '400×300', 'Runner'];
@@ -16025,6 +16026,8 @@ function normalizeStockLocation_(loc) {
   const s = String(loc || '').trim();
   if (!s) return '';
   if (/^bas[a]?tin$/i.test(s) || /^factory$/i.test(s)) return 'Factory - Stock';
+  if (/^gem\s*[-–—]\s*mkc$/i.test(s)) return 'GEM - MKC';
+  if (/^gem\s*[-–—]\s*kl$/i.test(s)) return 'GEM - KL';
   return s;
 }
 
@@ -16098,15 +16101,17 @@ function getStockSizeGroup_(it) {
 
 function _isPartnerLocation_(loc) {
   const s = normalizeStockLocation_(loc);
-  return !!s && !STOCK_BRANCHES.includes(s);
+  return !!s && !STOCK_BRANCHES.includes(s) && s !== 'GEM';
 }
 
 function _buildLocationSelectOptions_(selectedLoc) {
   const sel = normalizeStockLocation_(selectedLoc);
-  const isCustom = !!sel && !STOCK_BRANCHES.includes(sel) && !STOCK_PARTNERS.includes(sel);
+  const isLegacyGem = sel === 'GEM';
+  const isCustom = !!sel && !isLegacyGem && !STOCK_BRANCHES.includes(sel) && !STOCK_PARTNERS.includes(sel);
   return `
     <option value="" ${!sel ? 'selected' : ''}>— Not Set —</option>
     <optgroup label="Kahhal Branches &amp; Factory">
+      ${isLegacyGem ? `<option value="GEM" selected>GEM (Legacy — pick MKC or KL)</option>` : ''}
       ${STOCK_BRANCHES.map(loc => `<option value="${esc(loc)}" ${sel === loc ? 'selected' : ''}>${esc(loc)}</option>`).join('')}
     </optgroup>
     <optgroup label="Partners &amp; Design Studios">
@@ -16199,6 +16204,23 @@ function toggleStockLocationFilter_(loc) {
     const idx = ks.locationFilters.indexOf(loc);
     if (idx >= 0) ks.locationFilters.splice(idx, 1);
     else ks.locationFilters.push(loc);
+  }
+  ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
+  ks.pageLimit = 60;
+  render();
+}
+
+function toggleGemBothLocations_() {
+  const ks = STATE.knottedStock;
+  if (!Array.isArray(ks.locationFilters)) ks.locationFilters = [];
+  ks.locationFilters = ks.locationFilters.filter(x => !['Unassigned', 'Partners', 'Branches'].includes(x));
+  const hasBoth = STOCK_GEM_LOCATIONS.every(l => ks.locationFilters.includes(l));
+  if (hasBoth) {
+    ks.locationFilters = ks.locationFilters.filter(l => !STOCK_GEM_LOCATIONS.includes(l));
+  } else {
+    STOCK_GEM_LOCATIONS.forEach(l => {
+      if (!ks.locationFilters.includes(l)) ks.locationFilters.push(l);
+    });
   }
   ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
   ks.pageLimit = 60;
@@ -16430,7 +16452,7 @@ function _matchesLocationFilters_(it, locFilters) {
   return locFilters.some(lf => {
     if (lf === 'All') return true;
     if (lf === 'Unassigned') return !itemLoc;
-    if (lf === 'Branches') return STOCK_BRANCHES.includes(itemLoc);
+    if (lf === 'Branches') return STOCK_BRANCHES.includes(itemLoc) || itemLoc === 'GEM';
     if (lf === 'Partners') return _isPartnerLocation_(itemLoc);
     return itemLoc === lf;
   });
@@ -17178,6 +17200,8 @@ function renderKnottedStock() {
   const drawerOpen = !!(STATE.filterDrawers && STATE.filterDrawers.stock);
   const customPartners = Array.from(new Set(allItems.map(x => normalizeStockLocation_(x.location)).filter(l => _isPartnerLocation_(l) && !STOCK_PARTNERS.includes(l))));
   const allPartners = [...STOCK_PARTNERS, ...customPartners];
+  const hasBothGem = STOCK_GEM_LOCATIONS.every(l => locFilters.includes(l));
+  const legacyGemCount = allItems.filter(x => normalizeStockLocation_(x.location) === 'GEM').length;
   const hasBothFactory = STOCK_FACTORY_LOCATIONS.every(l => locFilters.includes(l));
   const bulkCount = Array.isArray(ks.bulkSelected) ? ks.bulkSelected.length : 0;
 
@@ -17267,7 +17291,10 @@ function renderKnottedStock() {
         <div class="filter-chips" style="margin-bottom:6px;">
           <button type="button" class="f-chip ${!locFilters.length?'active':''}" onclick="toggleStockLocationFilter_('All')">All Locations</button>
           <button type="button" class="f-chip ${locFilters.includes('Downtown')?'active':''}" onclick="toggleStockLocationFilter_('Downtown')">Downtown (DTM)</button>
-          <button type="button" class="f-chip ${locFilters.includes('GEM')?'active':''}" onclick="toggleStockLocationFilter_('GEM')">GEM</button>
+          <button type="button" class="f-chip ${locFilters.includes('GEM - MKC')?'active':''}" onclick="toggleStockLocationFilter_('GEM - MKC')">GEM - MKC</button>
+          <button type="button" class="f-chip ${locFilters.includes('GEM - KL')?'active':''}" onclick="toggleStockLocationFilter_('GEM - KL')">GEM - KL</button>
+          <button type="button" class="f-chip ${hasBothGem?'active':''}" onclick="toggleGemBothLocations_()">GEM (Select Both)</button>
+          ${legacyGemCount > 0 ? `<button type="button" class="f-chip ${locFilters.includes('GEM')?'active':''}" onclick="toggleStockLocationFilter_('GEM')" title="Legacy GEM rugs waiting to be assigned to GEM - MKC or GEM - KL">GEM (Unassigned · ${legacyGemCount})</button>` : ''}
           <button type="button" class="f-chip ${locFilters.includes('Factory - Stock')?'active':''}" onclick="toggleStockLocationFilter_('Factory - Stock')">Factory - Stock</button>
           <button type="button" class="f-chip ${locFilters.includes('Factory - Under Preparation')?'active':''}" onclick="toggleStockLocationFilter_('Factory - Under Preparation')">Factory - Under Prep</button>
           <button type="button" class="f-chip ${hasBothFactory?'active':''}" onclick="toggleFactoryBothLocations_()">Factory (Select Both)</button>
@@ -17620,8 +17647,7 @@ function downloadOdooLocationsExcel_(auditedOnly) {
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Locations_${tag}_${STATE.today}.xlsx`, 'Odoo Locations Export');
   closeModal();
   toast(`Odoo Locations Excel exported (${items.length} rugs)!`);
-}
-/* ==================== 3. VAT (14%) MODULE ==================== */
+}/* ==================== 3. VAT (14%) MODULE ==================== */
 
 async function loadVatData() {
   STATE.vat.loading = true;
