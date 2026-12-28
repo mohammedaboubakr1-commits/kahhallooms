@@ -4925,7 +4925,10 @@ let STATE = {
   quoteTufted: {
     client: '', tel: '', address: '', email: '', poNum: '',
     date: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
-    discountPct: 0, vatPct: 14, amountPaid: 0, syncToCommandCenter: false,
+    discountPct: 0, vatPct: 14, amountPaid: 0, vatInclusive: false,
+    currency: 'EGP', exchangeRate: 1,
+    includeShipping: false, shippingCost: 0, shippingCountry: '',
+    syncToCommandCenter: false,
     items: [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }],
     result: null, statusMsg: ''
   },
@@ -10898,6 +10901,86 @@ function extractCountryFromAddress(addr) {
   return parts.length ? parts[parts.length - 1] : s;
 }
 
+function qtCalcLiveGrandTotal_(kind) {
+  const isTufted = kind === 'tufted';
+  const q = isTufted ? STATE.quoteTufted : STATE.quoteStock;
+  let sub = 0;
+  if (isTufted) {
+    (q.items || []).forEach(it => { sub += calcTuftedItem(it, q).total; });
+  } else {
+    (q.items || []).forEach(it => { sub += +(Math.max(1, Number(it.qty || 1)) * Number(it.unitPrice || 0)).toFixed(2); });
+  }
+  sub = +sub.toFixed(2);
+  const discPct = Number(q.discountPct || 0);
+  const afterDisc = +(sub - +(sub * (discPct / 100)).toFixed(2)).toFixed(2);
+  const ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
+  const taxable = +(afterDisc + ship).toFixed(2);
+  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+  const vatPct = q.vatInclusive ? 0 : rawVatPct;
+  return +(taxable + +(taxable * (vatPct / 100)).toFixed(2)).toFixed(2);
+}
+
+function qtQuickDiscount(kind, pct) {
+  const q = kind === 'tufted' ? STATE.quoteTufted : STATE.quoteStock;
+  q.discountPct = Number(pct || 0);
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  render();
+}
+
+function qtQuickDeposit(kind, pct) {
+  const q = kind === 'tufted' ? STATE.quoteTufted : STATE.quoteStock;
+  if (!pct) {
+    q.amountPaid = 0;
+  } else {
+    const grand = qtCalcLiveGrandTotal_(kind);
+    if (!(grand > 0)) { toast('Add rug prices first to calculate deposit'); return; }
+    q.amountPaid = +(grand * (Number(pct) / 100)).toFixed(2);
+  }
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  render();
+}
+
+async function qtReserveAllStockSkus() {
+  const q = STATE.quoteStock;
+  const client = String(q.client || '').trim();
+  if (!client) { toast('Enter Client Name first'); return; }
+  const skus = (q.items || []).map(it => String(it.sku || '').trim()).filter(Boolean);
+  if (!skus.length) { toast('Add at least one SKU first'); return; }
+  const todayIso = STATE.today || (new Date().toISOString().slice(0, 10));
+  const telNote = String(q.tel || '').trim() ? ('Tel: ' + String(q.tel).trim()) : '';
+  q.statusMsg = 'Reserving ' + skus.length + ' SKU(s) for ' + client + '...';
+  render();
+  let okCount = 0;
+  for (let i = 0; i < skus.length; i++) {
+    const sku = skus[i];
+    const recId = 'RES-' + Date.now() + '-' + i;
+    const data = {
+      Record_ID: recId,
+      Days_Active: 0,
+      Category: 'Reserved Rug',
+      Status: 'Reserved',
+      Client: client,
+      SKU_or_Branch: sku,
+      Date: q.date || todayIso,
+      Details: [telNote, 'Reserved from Stock Quotation'].filter(Boolean).join(' · ')
+    };
+    try {
+      await apiPost({ action: 'saveTrial', row: 0, id: '', data });
+      if (Array.isArray(STATE.trials)) STATE.trials.push(Object.assign({ _row: -(Date.now() + i) }, data));
+      okCount++;
+    } catch (e) {}
+  }
+  q.statusMsg = okCount ? ('Reserved ' + okCount + ' of ' + skus.length + ' SKU(s) for ' + client + '.') : 'Could not reserve SKUs — please retry.';
+  toast(okCount ? ('Reserved ' + okCount + ' rug(s) for ' + client) : 'Reservation failed');
+  if (typeof saveDashCache === 'function') saveDashCache();
+  render();
+}
+
+function qtTuftedToDesignApproval() {
+  daCopyFromTufted();
+  setSubTab('quotes', 'approval');
+}
+
 function qtSetStockCurrency(curr) {
   const q = STATE.quoteStock;
   q.currency = curr;
@@ -11108,6 +11191,7 @@ function renderQuoteStock() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('stock')">Download Excel (.xlsx)</button>` : ''}
         <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="qtSendQuotationWhatsApp('stock')">WhatsApp Client Summary</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -11131,6 +11215,18 @@ function renderQuoteStock() {
           <div class="field-group"><label>VAT %</label><input type="number" min="0" max="30" step="0.5" value="${esc(q.vatPct)}" ${q.vatInclusive ? 'disabled' : ''} oninput="STATE.quoteStock.vatPct=Number(this.value||0);updateStockTotalsHint()" /></div>
         </div>
       </div>
+      <div class="filter-chips" style="margin-top:4px;margin-bottom:4px;">
+        <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">Quick Discount:</span>
+        ${[0, 5, 10, 15].map(p => `<button type="button" class="f-chip ${Number(q.discountPct||0)===p?'active':''}" onclick="qtQuickDiscount('stock',${p})">${p}%</button>`).join('')}
+      </div>
+
+      <div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:${q.vatInclusive ? 'rgba(31,110,74,0.10)' : 'var(--bg-soft, rgba(0,0,0,0.03))'};border:1px solid ${q.vatInclusive ? 'rgba(31,110,74,0.38)' : 'var(--border)'};">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;">
+          <input type="checkbox" ${q.vatInclusive ? 'checked' : ''} onchange="qtOnVatInclusiveToggle(this.checked)" />
+          Include VAT in Unit Prices at Top (Hide separate VAT line below)
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;padding-left:24px;">Works independently — whether DHL Shipping is enabled or not.</div>
+      </div>
 
       <div style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
         <label style="display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">Currency &amp; Exchange Rate</label>
@@ -11144,6 +11240,12 @@ function renderQuoteStock() {
             ? `<div class="field-group"><label>Exchange Rate (1 ${curr} = ? EGP)</label><input type="number" step="0.01" min="0.01" value="${esc(q.exchangeRate)}" onchange="qtOnRateChange(this.value)" /></div>`
             : `<div></div>`}
           <div class="field-group"><label>Amount Paid (${curr})</label><input type="number" class="money-input" min="0" step="0.01" value="${esc(q.amountPaid)}" oninput="STATE.quoteStock.amountPaid=Number(this.value||0);updateStockTotalsHint()" /></div>
+        </div>
+        <div class="filter-chips" style="margin-top:4px;">
+          <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">Quick Deposit:</span>
+          <button type="button" class="f-chip" onclick="qtQuickDeposit('stock',50)">50%</button>
+          <button type="button" class="f-chip" onclick="qtQuickDeposit('stock',65)">65%</button>
+          ${Number(q.amountPaid||0) > 0 ? `<button type="button" class="f-chip" onclick="qtQuickDeposit('stock',0)">Clear</button>` : ''}
         </div>
       </div>
 
@@ -11159,10 +11261,6 @@ function renderQuoteStock() {
           </div>` : ''}
       </div>
 
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px;cursor:pointer;">
-        <input type="checkbox" ${q.vatInclusive ? 'checked' : ''} onchange="qtOnVatInclusiveToggle(this.checked)" />
-        Show VAT-Inclusive prices at top (hide separate VAT line)
-      </label>
     </div>
 
     <div class="card" style="margin-bottom:12px;">
@@ -11175,6 +11273,8 @@ function renderQuoteStock() {
         <button class="act-btn" style="flex:1;min-width:140px;" onclick="qtLookupStockSkus()">Lookup SKUs (Desc + Price + Photo)</button>
         <button class="act-btn primary" style="flex:1;min-width:160px;" onclick="qtCreateStockExcel()">Generate Official Excel (${curr})</button>
         <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="qtSendQuotationWhatsApp('stock')">WhatsApp Client</button>
+        <button class="act-btn" style="flex:1;min-width:150px;" onclick="qtReserveAllStockSkus()">Reserve All SKUs</button>
       </div>
       <div id="qtStockStatus" style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
     </div>
@@ -11499,46 +11599,93 @@ async function qtCreateStockExcel() {
   render();
 }
 
-function calcTuftedItem(it) {
+function qtSetTuftedCurrency(curr) {
+  const q = STATE.quoteTufted;
+  q.currency = curr;
+  if (curr === 'EGP') {
+    q.exchangeRate = 1;
+  } else if (!q.exchangeRate || Number(q.exchangeRate) <= 1) {
+    q.exchangeRate = curr === 'USD' ? 50 : 54;
+  }
+  render();
+}
+
+function qtOnTuftedRateChange(val) {
+  STATE.quoteTufted.exchangeRate = Number(val || 0);
+  render();
+}
+
+function qtOnTuftedAddressChange(val) {
+  const q = STATE.quoteTufted;
+  q.address = val;
+  const autoCountry = extractCountryFromAddress(val);
+  if (q.includeShipping && autoCountry) {
+    q.shippingCountry = autoCountry;
+    const el = document.getElementById('qtTufShipCountryInp');
+    if (el) el.value = autoCountry;
+  }
+  updateTuftedTotalsHint();
+}
+
+function qtOnTuftedVatInclusiveToggle(checked) {
+  STATE.quoteTufted.vatInclusive = !!checked;
+  render();
+}
+
+function calcTuftedItem(it, qOverride) {
+  const q = qOverride || STATE.quoteTufted || {};
   const mat = it.material || 'Wool (100%)';
-  let rate = Number(TUFTED_RATES[mat] || 5566);
+  let baseRate = Number(TUFTED_RATES[mat] || 5566);
   const wid = Number(it.width || 0);
   const len = Number(it.length || 0);
   const isRect = !it.shape || it.shape === 'Rectangular';
   const effectiveWidth = isRect ? Math.min(len, wid) : Math.max(len, wid);
   const oversized = (mat === 'Art Silk (100%)' && effectiveWidth > 4.0);
-  if (oversized) rate = 7995;
+  if (oversized) baseRate = 7995;
+  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+  const vatMult = q.vatInclusive ? (1 + (rawVatPct / 100)) : 1;
+  const egpRate = +(baseRate * vatMult).toFixed(2);
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
+  const exRate = curr === 'EGP' ? 1 : Math.max(0.01, Number(q.exchangeRate || 1));
+  const rate = curr === 'EGP' ? egpRate : +(egpRate / exRate).toFixed(2);
   const sqm = isRect ? +(len * wid).toFixed(2) : Math.max(0, +(Number(it.sqm || 0)).toFixed(2));
   const qty = Math.max(1, Number(it.qty || 1));
-  return { rate, oversized, sqm, qty, total: +(sqm * rate * qty).toFixed(2) };
+  return { rate, egpRate, curr, oversized, sqm, qty, total: +(sqm * rate * qty).toFixed(2) };
 }
 
 function buildTuftedTotalsHtml(q) {
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
   let subtotal = 0;
-  q.items.forEach(it => { subtotal += calcTuftedItem(it).total; });
+  q.items.forEach(it => { subtotal += calcTuftedItem(it, q).total; });
   subtotal = +subtotal.toFixed(2);
   const discPct = Number(q.discountPct || 0);
   const discVal = +(subtotal * (discPct / 100)).toFixed(2);
   const afterDisc = +(subtotal - discVal).toFixed(2);
-  const vatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
-  const vatVal = +(afterDisc * (vatPct / 100)).toFixed(2);
-  const grandTotal = +(afterDisc + vatVal).toFixed(2);
+  const ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
+  const country = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
+  const shipLabel = country ? ('DHL Express Shipping Fees to ' + country + ' (door to door)') : 'DHL Express Shipping Fees (door to door)';
+  const taxable = +(afterDisc + ship).toFixed(2);
+  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+  const vatPct = q.vatInclusive ? 0 : rawVatPct;
+  const vatVal = +(taxable * (vatPct / 100)).toFixed(2);
+  const grandTotal = +(taxable + vatVal).toFixed(2);
   const paid = Number(q.amountPaid || 0);
   const remaining = Math.max(0, +(grandTotal - paid).toFixed(2));
   const down65 = +(grandTotal * 0.65).toFixed(2);
   const rem35 = +(grandTotal - down65).toFixed(2);
 
   return `
-    <div class="card-title" style="margin-bottom:6px;">Payment Summary</div>
-    <div class="qt-summary-row"><span>Subtotal (Pre-VAT)</span><strong class="money-blur">${fmtMoney(subtotal)} EGP</strong></div>
-    <div class="qt-summary-row"><span>Discount (${discPct}%)</span><strong class="money-blur">-${fmtMoney(discVal)} EGP</strong></div>
-    <div class="qt-summary-row"><span>After Discount</span><strong class="money-blur">${fmtMoney(afterDisc)} EGP</strong></div>
-    <div class="qt-summary-row"><span>VAT (${vatPct}%)</span><strong class="money-blur">${fmtMoney(vatVal)} EGP</strong></div>
-    <div class="qt-summary-row total"><span>Grand Total</span><strong class="money-blur">${fmtMoney(grandTotal)} EGP</strong></div>
-    <div class="qt-summary-row"><span>Amount Paid</span><strong class="money-blur">${fmtMoney(paid)} EGP</strong></div>
-    <div class="qt-summary-row total" style="color:var(--gold-dark);"><span>Remaining Balance</span><strong class="money-blur">${fmtMoney(remaining)} EGP</strong></div>
-    <div class="qt-summary-row"><span>65% Down Payment</span><strong class="money-blur">${fmtMoney(down65)} EGP</strong></div>
-    <div class="qt-summary-row"><span>35% Remaining</span><strong class="money-blur">${fmtMoney(rem35)} EGP</strong></div>`;
+    <div class="card-title" style="margin-bottom:6px;">Payment Summary (${esc(curr)})</div>
+    <div class="qt-summary-row"><span>${q.vatInclusive ? 'Rugs Subtotal' : 'Subtotal (Pre-VAT)'}</span><strong class="money-blur">${fmtMoney(subtotal)} ${curr}</strong></div>
+    ${discPct > 0 ? `<div class="qt-summary-row"><span>Discount (${discPct}%)</span><strong class="money-blur">-${fmtMoney(discVal)} ${curr}</strong></div>
+    <div class="qt-summary-row"><span>After Discount</span><strong class="money-blur">${fmtMoney(afterDisc)} ${curr}</strong></div>` : ''}
+    ${ship > 0 ? `<div class="qt-summary-row"><span>${esc(shipLabel)}</span><strong class="money-blur">+${fmtMoney(ship)} ${curr}</strong></div>` : ''}
+    ${(!q.vatInclusive && vatPct > 0) ? `<div class="qt-summary-row"><span>VAT (${vatPct}%)</span><strong class="money-blur">${fmtMoney(vatVal)} ${curr}</strong></div>` : ''}
+    <div class="qt-summary-row total"><span>Grand Total</span><strong class="money-blur">${fmtMoney(grandTotal)} ${curr}</strong></div>
+    ${paid > 0 ? `<div class="qt-summary-row"><span>Amount Paid</span><strong class="money-blur">${fmtMoney(paid)} ${curr}</strong></div>
+    <div class="qt-summary-row total" style="color:var(--gold-dark);"><span>Remaining Balance</span><strong class="money-blur">${fmtMoney(remaining)} ${curr}</strong></div>` : ''}
+    <div class="qt-summary-row"><span>65% Down Payment</span><strong class="money-blur">${fmtMoney(down65)} ${curr}</strong></div>
+    <div class="qt-summary-row"><span>35% Remaining</span><strong class="money-blur">${fmtMoney(rem35)} ${curr}</strong></div>`;
 }
 
 function updateTuftedTotalsHint() {
@@ -11550,9 +11697,16 @@ function updateTuftedTotalsHint() {
 
 function renderQuoteTufted() {
   const q = STATE.quoteTufted;
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
+  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+  const vatMult = q.vatInclusive ? (1 + (rawVatPct / 100)) : 1;
+  const exRate = curr === 'EGP' ? 1 : Math.max(0.01, Number(q.exchangeRate || 1));
   const rows = q.items.map((it, i) => {
-    const calc = calcTuftedItem(it);
-    const matOpts = Object.keys(TUFTED_RATES).map(m => `<option value="${esc(m)}" ${it.material === m ? 'selected' : ''}>${esc(m)} (${fmtMoney(TUFTED_RATES[m])}/m²)</option>`).join('');
+    const calc = calcTuftedItem(it, q);
+    const matOpts = Object.keys(TUFTED_RATES).map(m => {
+      const rDisp = curr === 'EGP' ? +(TUFTED_RATES[m] * vatMult).toFixed(2) : +((TUFTED_RATES[m] * vatMult) / exRate).toFixed(2);
+      return `<option value="${esc(m)}" ${it.material === m ? 'selected' : ''}>${esc(m)} (${fmtMoney(rDisp)} ${curr}/m²)</option>`;
+    }).join('');
     const shapeOpts = ['Rectangular', 'U-Shape', 'Round', 'Irregular'].map(s => `<option value="${esc(s)}" ${it.shape === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
     return `
       <div class="qt-item-box">
@@ -11580,7 +11734,7 @@ function renderQuoteTufted() {
             <div class="field-group" style="margin-bottom:6px;"><label>Direct SQM (m²)</label><input type="number" step="0.01" value="${esc(it.sqm)}" oninput="STATE.quoteTufted.items[${i}].sqm=Number(this.value||0);updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
             <div class="field-group" style="margin-bottom:6px;"><label>QTY</label><input type="number" min="1" value="${esc(it.qty)}" oninput="STATE.quoteTufted.items[${i}].qty=Math.max(1,Number(this.value||1));updateTuftedItemSubtotal(${i});updateTuftedTotalsHint()" /></div>
           </div>`}
-        <div id="qtTufSub_${i}" style="font-size:12px;color:var(--muted);text-align:right;">${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong></div>
+        <div id="qtTufSub_${i}" style="font-size:12px;color:var(--muted);text-align:right;">${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} ${curr}</strong></div>
       </div>`;
   }).join('');
 
@@ -11592,6 +11746,7 @@ function renderQuoteTufted() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('tufted')">Download Excel (.xlsx)</button>` : ''}
         <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="qtSendQuotationWhatsApp('tufted')">WhatsApp Client Summary</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -11607,14 +11762,62 @@ function renderQuoteTufted() {
       <div class="qt-grid-2">
         <div class="field-group"><label>Client Name *</label><input id="qtTufClientInp" autocomplete="off" value="${esc(q.client)}" placeholder="Full Name" onfocus="klShowClientAc_(this,'quoteTufted')" oninput="STATE.quoteTufted.client=this.value;klShowClientAc_(this,'quoteTufted')" /></div>
         <div class="field-group"><label>Tel.</label><input id="qtTufTelInp" autocomplete="off" value="${esc(q.tel)}" placeholder="010..." onfocus="klShowClientAc_(this,'quoteTufted')" oninput="STATE.quoteTufted.tel=this.value;klShowClientAc_(this,'quoteTufted')" /></div>
-        <div class="field-group"><label>Address</label><input value="${esc(q.address)}" placeholder="Address" oninput="STATE.quoteTufted.address=this.value" /></div>
+        <div class="field-group"><label>Address / Country</label><input value="${esc(q.address)}" placeholder="e.g. New Cairo or London, UK" oninput="qtOnTuftedAddressChange(this.value)" /></div>
         <div class="field-group"><label>Email</label><input value="${esc(q.email)}" placeholder="N/A if none" oninput="STATE.quoteTufted.email=this.value" /></div>
         <div class="field-group"><label>Date</label><input type="date" value="${esc(q.date)}" oninput="STATE.quoteTufted.date=this.value" /></div>
         <div class="field-group"><label>PO# (if confirmed)</label><input value="${esc(q.poNum)}" placeholder="e.g. POT26068" oninput="STATE.quoteTufted.poNum=this.value" /></div>
-        <div class="field-group"><label>Discount %</label><input type="number" min="0" max="100" value="${esc(q.discountPct)}" oninput="STATE.quoteTufted.discountPct=Number(this.value||0);updateTuftedTotalsHint()" /></div>
-        <div class="field-group"><label>Amount Paid (EGP)</label><input type="number" class="money-input" min="0" value="${esc(q.amountPaid)}" oninput="STATE.quoteTufted.amountPaid=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+        <div class="qt-grid-2" style="gap:8px;">
+          <div class="field-group"><label>Discount %</label><input type="number" min="0" max="100" value="${esc(q.discountPct)}" oninput="STATE.quoteTufted.discountPct=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+          <div class="field-group"><label>VAT %</label><input type="number" min="0" max="30" step="0.5" value="${esc(q.vatPct !== undefined ? q.vatPct : 14)}" ${q.vatInclusive ? 'disabled' : ''} oninput="STATE.quoteTufted.vatPct=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+        </div>
       </div>
-      <label class="admin-only" style="display:${isAdmin() ? 'flex' : 'none'};align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:4px;cursor:pointer;">
+      <div class="filter-chips" style="margin-top:4px;margin-bottom:4px;">
+        <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">Quick Discount:</span>
+        ${[0, 5, 10, 15].map(p => `<button type="button" class="f-chip ${Number(q.discountPct||0)===p?'active':''}" onclick="qtQuickDiscount('tufted',${p})">${p}%</button>`).join('')}
+      </div>
+
+      <div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:${q.vatInclusive ? 'rgba(31,110,74,0.10)' : 'var(--bg-soft, rgba(0,0,0,0.03))'};border:1px solid ${q.vatInclusive ? 'rgba(31,110,74,0.38)' : 'var(--border)'};">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;">
+          <input type="checkbox" ${q.vatInclusive ? 'checked' : ''} onchange="qtOnTuftedVatInclusiveToggle(this.checked)" />
+          Include VAT in Unit Prices at Top (Hide separate VAT line below)
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;padding-left:24px;">Works independently — whether DHL Shipping is enabled or not.</div>
+      </div>
+
+      <div style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
+        <label style="display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">Currency &amp; Exchange Rate</label>
+        <div class="filter-chips" style="margin-bottom:8px;">
+          <button class="f-chip ${curr==='EGP'?'active':''}" onclick="qtSetTuftedCurrency('EGP')">EGP</button>
+          <button class="f-chip ${curr==='USD'?'active':''}" onclick="qtSetTuftedCurrency('USD')">USD ($)</button>
+          <button class="f-chip ${curr==='EUR'?'active':''}" onclick="qtSetTuftedCurrency('EUR')">EUR (€)</button>
+        </div>
+        <div class="qt-grid-2">
+          ${curr !== 'EGP'
+            ? `<div class="field-group"><label>Exchange Rate (1 ${curr} = ? EGP)</label><input type="number" step="0.01" min="0.01" value="${esc(q.exchangeRate)}" onchange="qtOnTuftedRateChange(this.value)" /></div>`
+            : `<div></div>`}
+          <div class="field-group"><label>Amount Paid (${curr})</label><input type="number" class="money-input" min="0" step="0.01" value="${esc(q.amountPaid)}" oninput="STATE.quoteTufted.amountPaid=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+        </div>
+        <div class="filter-chips" style="margin-top:4px;">
+          <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">Quick Deposit:</span>
+          <button type="button" class="f-chip" onclick="qtQuickDeposit('tufted',50)">50%</button>
+          <button type="button" class="f-chip" onclick="qtQuickDeposit('tufted',65)">65%</button>
+          ${Number(q.amountPaid||0) > 0 ? `<button type="button" class="f-chip" onclick="qtQuickDeposit('tufted',0)">Clear</button>` : ''}
+        </div>
+      </div>
+
+      <div style="margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(179,144,103,0.10);border:1px solid rgba(179,144,103,0.32);">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;">
+          <input type="checkbox" ${q.includeShipping ? 'checked' : ''} onchange="STATE.quoteTufted.includeShipping=this.checked;if(this.checked&&!STATE.quoteTufted.shippingCountry){STATE.quoteTufted.shippingCountry=extractCountryFromAddress(STATE.quoteTufted.address);}render()" />
+          DHL Express Shipping Fees Door to Door
+        </label>
+        ${q.includeShipping ? `
+          <div class="qt-grid-2" style="margin-top:10px;">
+            <div class="field-group" style="margin-bottom:0;"><label>Shipping Fees (${curr})</label><input type="number" class="money-input" min="0" step="0.01" placeholder="Enter shipping fee" value="${esc(q.shippingCost)}" oninput="STATE.quoteTufted.shippingCost=Number(this.value||0);updateTuftedTotalsHint()" /></div>
+            <div class="field-group" style="margin-bottom:0;"><label>Country (auto from Address)</label><input id="qtTufShipCountryInp" value="${esc(q.shippingCountry || extractCountryFromAddress(q.address))}" placeholder="e.g. UK / USA / UAE" oninput="STATE.quoteTufted.shippingCountry=this.value;updateTuftedTotalsHint()" /></div>
+          </div>` : ''}
+      </div>
+
+      <label class="admin-only" style="display:${isAdmin() ? 'flex' : 'none'};align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px;cursor:pointer;">
         <input id="qtSyncToCommandCenter" type="checkbox" ${isAdmin() && q.syncToCommandCenter ? 'checked' : ''} ${isAdmin() ? '' : 'disabled'} onchange="STATE.quoteTufted.syncToCommandCenter=isAdmin()&&this.checked" />
         Sync confirmed order to Command Center (Orders_Samples & Cash_Receivables)
       </label>
@@ -11629,6 +11832,8 @@ function renderQuoteTufted() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         <button class="act-btn primary" style="flex:1;min-width:180px;" onclick="qtCreateTuftedExcel()">Generate Official Tufted Excel (Drive)</button>
         <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="qtSendQuotationWhatsApp('tufted')">WhatsApp Client</button>
+        <button class="act-btn" style="flex:1;min-width:175px;" onclick="qtTuftedToDesignApproval()">→ Send to Design Approval</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
     </div>
@@ -11643,8 +11848,8 @@ function updateTuftedItemSubtotal(i) {
   const el = document.getElementById('qtTufSub_' + i);
   const it = STATE.quoteTufted.items[i];
   if (!el || !it) return;
-  const calc = calcTuftedItem(it);
-  el.innerHTML = `${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} EGP</strong>`;
+  const calc = calcTuftedItem(it, STATE.quoteTufted);
+  el.innerHTML = `${(calc.sqm * calc.qty).toFixed(2)} m² × ${fmtMoney(calc.rate)} = <strong style="color:var(--ink);" class="money-blur">${fmtMoney(calc.total)} ${calc.curr}</strong>`;
 }
 function qtTuftedAdd() {
   if (STATE.quoteTufted.items.length >= 6) return toast('Tufted template supports max 6 rugs per file — split into 2 quotations');
@@ -11691,6 +11896,12 @@ async function qtCreateTuftedExcel() {
       requestId: qReqId,
       client: q.client, tel: q.tel, address: q.address, email: q.email,
       poNum: q.poNum, date: q.date, discountPct: q.discountPct, vatPct: q.vatPct,
+      vatInclusive: !!q.vatInclusive,
+      currency: q.currency || 'EGP',
+      exchangeRate: q.exchangeRate || 1,
+      includeShipping: !!q.includeShipping,
+      shippingCost: Number(q.shippingCost || 0),
+      shippingCountry: String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address),
       amountPaid: q.amountPaid, syncToCommandCenter: syncToCc,
       items: q.items
     });
@@ -11701,6 +11912,97 @@ async function qtCreateTuftedExcel() {
     q.statusMsg = err.message;
   }
   render();
+}
+
+function qtSendQuotationWhatsApp(kind) {
+  const isTufted = kind === 'tufted';
+  const q = isTufted ? STATE.quoteTufted : STATE.quoteStock;
+  const clientName = String(q.client || '').trim() || 'Valued Client';
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
+  const rawItems = isTufted
+    ? (q.items || [])
+    : (q.items || []).filter(it => String(it.sku || '').trim() || String(it.description || '').trim() || Number(it.unitPrice || 0) > 0);
+  if (!rawItems.length) {
+    toast(isTufted ? 'Add at least one custom rug first' : 'Add at least one SKU first');
+    return;
+  }
+
+  let subtotal = 0;
+  const itemLines = [];
+  if (isTufted) {
+    rawItems.forEach((it, idx) => {
+      const c = calcTuftedItem(it, q);
+      subtotal += c.total;
+      const isRect = !it.shape || it.shape === 'Rectangular';
+      const dim = isRect ? `${Number(it.length || 0).toFixed(2)}x${Number(it.width || 0).toFixed(2)}m` : `${it.shape} (${c.sqm.toFixed(2)} m²)`;
+      const lbl = [String(it.location || '').trim() || `Rug #${idx + 1}`, String(it.design || '').trim(), it.material || 'Hand Tufted', dim].filter(Boolean).join(' · ');
+      itemLines.push(`${idx + 1}. ${lbl} — ${fmtMoney(c.total)} ${curr}`);
+    });
+  } else {
+    rawItems.forEach((it, idx) => {
+      const qty = Math.max(1, Number(it.qty || 1));
+      const unitP = Number(it.unitPrice || 0);
+      const lineTot = +(qty * unitP).toFixed(2);
+      subtotal += lineTot;
+      const sku = String(it.sku || '').trim();
+      const desc = String(it.description || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+      const lbl = [sku, desc].filter(Boolean).join(' — ') || `Rug #${idx + 1}`;
+      itemLines.push(`${idx + 1}. ${lbl}${qty > 1 ? ` (×${qty})` : ''} — ${fmtMoney(lineTot)} ${curr}`);
+    });
+  }
+  subtotal = +subtotal.toFixed(2);
+  const discPct = Number(q.discountPct || 0);
+  const discVal = +(subtotal * (discPct / 100)).toFixed(2);
+  const afterDisc = +(subtotal - discVal).toFixed(2);
+  const ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
+  const shipCountry = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
+  const taxable = +(afterDisc + ship).toFixed(2);
+  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+  const vatPct = q.vatInclusive ? 0 : rawVatPct;
+  const vatVal = +(taxable * (vatPct / 100)).toFixed(2);
+  const grandTotal = +(taxable + vatVal).toFixed(2);
+  const paid = Number(q.amountPaid || 0);
+  const remaining = Math.max(0, +(grandTotal - paid).toFixed(2));
+
+  const lines = [
+    `Dear ${clientName},`,
+    '',
+    `Please find below your KAHHAL LOOMS ${isTufted ? 'Custom Hand-Tufted Rug' : 'Price'} Quotation summary:`,
+    '',
+    ...itemLines,
+    ''
+  ];
+  if (discPct > 0) lines.push(`Discount (${discPct}%): -${fmtMoney(discVal)} ${curr}`);
+  if (ship > 0) lines.push(`DHL Express Door-to-Door${shipCountry ? ' (' + shipCountry + ')' : ''}: +${fmtMoney(ship)} ${curr}`);
+  if (!q.vatInclusive && vatPct > 0) lines.push(`VAT (${vatPct}%): +${fmtMoney(vatVal)} ${curr}`);
+  lines.push(`Total Amount: ${fmtMoney(grandTotal)} ${curr}`);
+  if (paid > 0) {
+    lines.push(`Amount Paid: ${fmtMoney(paid)} ${curr}`);
+    lines.push(`Remaining Balance: ${fmtMoney(remaining)} ${curr}`);
+  }
+  if (isTufted) {
+    const down65 = +(grandTotal * 0.65).toFixed(2);
+    const rem35 = +(grandTotal - down65).toFixed(2);
+    lines.push(`Payment Terms: 65% Down Payment (${fmtMoney(down65)} ${curr}) / 35% Before Delivery (${fmtMoney(rem35)} ${curr})`);
+  }
+  lines.push('', 'Best regards,', 'KAHHAL LOOMS');
+
+  const msg = lines.join('\n');
+  let digits = String(q.tel || '').replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) digits = digits.slice(1);
+  else if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (/^01\d{9}$/.test(digits)) digits = '20' + digits.slice(1);
+
+  if (digits.length >= 8) {
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  } else {
+    try {
+      navigator.clipboard.writeText(msg);
+      toast('No client phone number — WhatsApp summary copied to clipboard');
+    } catch (e) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+  }
 }
 
 async function qtExportOfficialPdf(kind) {
@@ -11755,7 +12057,7 @@ async function qtExportOfficialPdf(kind) {
 
   const logoImg = await loadOfficialKlLogoImg_();
   const quoteDate = String(q.date || STATE.today || new Date().toISOString().slice(0, 10)).slice(0, 10);
-  const curr = isTufted ? 'EGP' : (['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP');
+  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
 
   // Safely load untainted rug thumbnail images for Stock quotations
   const itemThumbs = [];
@@ -11794,36 +12096,51 @@ async function qtExportOfficialPdf(kind) {
 
   if (isTufted) {
     rawItems.forEach(it => {
-      const c = calcTuftedItem(it);
+      const c = calcTuftedItem(it, q);
       subtotal += c.total;
       totalTuftedSqm += (c.sqm * c.qty);
     });
     subtotal = +subtotal.toFixed(2);
     discVal = +(subtotal * (discPct / 100)).toFixed(2);
     afterDisc = +(subtotal - discVal).toFixed(2);
-    vatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
-    vatVal = +(afterDisc * (vatPct / 100)).toFixed(2);
-    grandVal = +(afterDisc + vatVal).toFixed(2);
+    ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
+    shipCountry = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
+    const taxable = +(afterDisc + ship).toFixed(2);
+    rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
+    vatPct = q.vatInclusive ? 0 : rawVatPct;
+    vatVal = +(taxable * (vatPct / 100)).toFixed(2);
+    grandVal = +(taxable + vatVal).toFixed(2);
     remaining = Math.max(0, +(grandVal - paid).toFixed(2));
     down65 = +(grandVal * 0.65).toFixed(2);
     rem35 = +(grandVal - down65).toFixed(2);
 
-    summaryRows.push({ label: 'Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} EGP` });
+    summaryRows.push({ label: q.vatInclusive ? 'Rugs Subtotal' : 'Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} ${curr}` });
     if (discPct > 0) {
-      summaryRows.push({ label: `Discount (${discPct}%)`, val: `−${fmtMoney(discVal)} EGP`, color: '#C83E3B' });
-      summaryRows.push({ label: 'Net Taxable After Discount', val: `${fmtMoney(afterDisc)} EGP` });
+      summaryRows.push({ label: `Discount (${discPct}%)`, val: `−${fmtMoney(discVal)} ${curr}`, color: '#C83E3B' });
+      summaryRows.push({ label: 'After Discount', val: `${fmtMoney(afterDisc)} ${curr}` });
     }
-    summaryRows.push({ label: `VAT (${vatPct}%)`, val: `+${fmtMoney(vatVal)} EGP` });
-    summaryRows.push({ label: 'GRAND TOTAL (INC. VAT)', val: `${fmtMoney(grandVal)} EGP`, grand: true });
+    if (ship > 0) {
+      summaryRows.push({ label: `DHL Door-to-Door${shipCountry ? ' (' + shipCountry + ')' : ''}`, val: `+${fmtMoney(ship)} ${curr}` });
+    }
+    if (!q.vatInclusive && vatPct > 0) {
+      summaryRows.push({ label: `VAT (${vatPct}%)`, val: `+${fmtMoney(vatVal)} ${curr}` });
+    }
+    summaryRows.push({ label: `GRAND TOTAL (${curr})`, val: `${fmtMoney(grandVal)} ${curr}`, grand: true });
     if (paid > 0) {
-      summaryRows.push({ label: 'Amount Paid', val: `−${fmtMoney(paid)} EGP`, color: '#1F6E4A' });
-      summaryRows.push({ label: 'Remaining Balance Due', val: `${fmtMoney(remaining)} EGP`, bold: true, color: '#775A19' });
+      summaryRows.push({ label: 'Amount Paid', val: `−${fmtMoney(paid)} ${curr}`, color: '#1F6E4A' });
+      summaryRows.push({ label: 'Remaining Balance Due', val: `${fmtMoney(remaining)} ${curr}`, bold: true, color: '#775A19' });
     }
-    summaryRows.push({ label: '65% Down Payment (Order Confirmation)', val: `${fmtMoney(down65)} EGP`, muted: true });
-    summaryRows.push({ label: '35% Balance (Prior to Delivery)', val: `${fmtMoney(rem35)} EGP`, muted: true });
+    summaryRows.push({ label: '65% Down Payment (Order Confirmation)', val: `${fmtMoney(down65)} ${curr}`, muted: true });
+    summaryRows.push({ label: '35% Balance (Prior to Delivery)', val: `${fmtMoney(rem35)} ${curr}`, muted: true });
 
-    termsLines.push(`• Payment Schedule: 65% down payment (${fmtMoney(down65)} EGP) upon confirmation; 35% balance (${fmtMoney(rem35)} EGP) before delivery.`);
-    termsLines.push(`• Bespoke Hand-Tufted rugs are crafted to custom specifications and include standard ${vatPct}% Egyptian VAT.`);
+    termsLines.push(`• All amounts are quoted in ${curr}${curr !== 'EGP' ? ' (Exchange Rate: 1 ' + curr + ' = ' + fmtMoney(q.exchangeRate || 1) + ' EGP)' : ''}.`);
+    termsLines.push(`• Payment Schedule: 65% down payment (${fmtMoney(down65)} ${curr}) upon confirmation; 35% balance (${fmtMoney(rem35)} ${curr}) before delivery.`);
+    if (!q.vatInclusive && vatPct > 0) {
+      termsLines.push(`• Bespoke Hand-Tufted rugs are crafted to custom specifications and include standard ${vatPct}% Egyptian VAT.`);
+    }
+    if (ship > 0) {
+      termsLines.push(`• Includes DHL Express Door-to-Door international shipping${shipCountry ? ' to ' + shipCountry : ''}.`);
+    }
     termsLines.push('• Minor artisanal variations (±3% in hand-tufted dimensions/dye lot) are inherent to handcrafted luxury rugs.');
   } else {
     rawItems.forEach(it => {
@@ -11841,7 +12158,7 @@ async function qtExportOfficialPdf(kind) {
     grandVal = +(taxable + vatVal).toFixed(2);
     remaining = Math.max(0, +(grandVal - paid).toFixed(2));
 
-    summaryRows.push({ label: q.vatInclusive ? 'Rugs Subtotal (VAT-Inclusive)' : 'Rugs Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} ${curr}` });
+    summaryRows.push({ label: q.vatInclusive ? 'Rugs Subtotal' : 'Rugs Subtotal (Pre-VAT)', val: `${fmtMoney(subtotal)} ${curr}` });
     if (discPct > 0) {
       summaryRows.push({ label: `Discount (${discPct}%)`, val: `−${fmtMoney(discVal)} ${curr}`, color: '#C83E3B' });
       summaryRows.push({ label: 'After Discount', val: `${fmtMoney(afterDisc)} ${curr}` });
@@ -11849,14 +12166,7 @@ async function qtExportOfficialPdf(kind) {
     if (ship > 0) {
       summaryRows.push({ label: `DHL Door-to-Door${shipCountry ? ' (' + shipCountry + ')' : ''}`, val: `+${fmtMoney(ship)} ${curr}` });
     }
-    if (q.vatInclusive) {
-      const inclExtract = rawVatPct > 0 ? +(afterDisc - (afterDisc / (1 + rawVatPct / 100))).toFixed(2) : 0;
-      summaryRows.push({
-        label: `VAT (${rawVatPct}% Included)`,
-        val: rawVatPct > 0 ? `Incl. (${fmtMoney(inclExtract)} ${curr})` : 'Included',
-        muted: true
-      });
-    } else {
+    if (!q.vatInclusive && vatPct > 0) {
       summaryRows.push({ label: `VAT (${vatPct}%)`, val: `+${fmtMoney(vatVal)} ${curr}` });
     }
     summaryRows.push({ label: `GRAND TOTAL (${curr})`, val: `${fmtMoney(grandVal)} ${curr}`, grand: true });
@@ -11866,9 +12176,9 @@ async function qtExportOfficialPdf(kind) {
     }
 
     termsLines.push(`• All amounts are quoted in ${curr}${curr !== 'EGP' ? ' (Exchange Rate: 1 ' + curr + ' = ' + fmtMoney(q.exchangeRate || 1) + ' EGP)' : ''}.`);
-    termsLines.push(q.vatInclusive
-      ? `• Quoted unit prices are inclusive of ${rawVatPct}% VAT.`
-      : `• Official quotation includes itemized ${vatPct}% VAT breakdown.`);
+    if (!q.vatInclusive && vatPct > 0) {
+      termsLines.push(`• Official quotation includes itemized ${vatPct}% VAT breakdown.`);
+    }
     if (ship > 0) {
       termsLines.push(`• Includes DHL Express Door-to-Door international shipping${shipCountry ? ' to ' + shipCountry : ''}.`);
     }
@@ -11890,15 +12200,15 @@ async function qtExportOfficialPdf(kind) {
     { key: 'spec', label: 'MATERIAL, PILE & COLORS', w: 324, align: 'left', wrap: true },
     { key: 'dims', label: 'DIMENSIONS / SHAPE', w: 166, align: 'left', wrap: true },
     { key: 'area', label: 'AREA × QTY', w: 112, align: 'right' },
-    { key: 'rate', label: 'RATE / M²', w: 120, align: 'right' },
-    { key: 'total', label: 'TOTAL (EGP)', w: 142, align: 'right' }
+    { key: 'rate', label: `RATE / M² (${curr})`, w: 120, align: 'right' },
+    { key: 'total', label: `TOTAL (${curr})`, w: 142, align: 'right' }
   ] : [
     { key: 'num', label: '#', w: 46, align: 'left' },
     { key: 'thumb', label: 'PREVIEW', w: 124, align: 'left' },
     { key: 'sku', label: 'SKU CODE', w: 146, align: 'left', wrap: true },
     { key: 'desc', label: 'RUG DESCRIPTION & SPECIFICATIONS', w: 432, align: 'left', wrap: true },
     { key: 'qty', label: 'QTY', w: 66, align: 'right' },
-    { key: 'unit', label: (q.vatInclusive ? `UNIT (${curr}·INCL)` : `UNIT (${curr})`), w: 158, align: 'right' },
+    { key: 'unit', label: `UNIT (${curr})`, w: 158, align: 'right' },
     { key: 'total', label: `TOTAL (${curr})`, w: 164, align: 'right' }
   ];
 
@@ -12077,7 +12387,7 @@ async function qtExportOfficialPdf(kind) {
       drawField('EMAIL', [String(q.email || '').trim() || '—'], leftLblX, leftValX, leftMaxR, cy + 109, false);
 
       drawField('ISSUE DATE', [quoteDate], rightLblX, rightValX, rightMaxR, cy + 54, false);
-      drawField('REFERENCE', [isTufted ? (String(q.poNum || '').trim() ? ('PO# ' + String(q.poNum).trim()) : 'Bespoke Tufted Order') : (`${curr} · ${q.vatInclusive ? 'VAT-Inclusive' : (vatPct + '% VAT')}`)], rightLblX, rightValX, rightMaxR, cy + 82, false);
+      drawField('REFERENCE', [isTufted ? (String(q.poNum || '').trim() ? ('PO# ' + String(q.poNum).trim()) : (`Bespoke Tufted · ${curr}`)) : (q.vatInclusive ? curr : `${curr} · ${vatPct}% VAT`)], rightLblX, rightValX, rightMaxR, cy + 82, false);
       drawField('ADDRESS', addrLines, rightLblX, rightValX, rightMaxR, cy + 109, false);
       ctx.restore();
     } else {
@@ -14006,6 +14316,217 @@ function daDownloadExcel() {
   }
 }
 
+function daSendWhatsApp() {
+  const da = STATE.designApproval;
+  const clientName = String(da.client || '').trim() || 'Valued Client';
+  const items = da.items || [];
+  if (!items.length) { toast('Add at least one design option first'); return; }
+  const optLines = items.map((it, idx) => {
+    const lbl = [it.optionLabel || ('Option #' + (idx + 1)), it.location, it.design ? ('Design ' + it.design) : '', it.material, it.size].filter(Boolean).join(' · ');
+    return `${idx + 1}. ${lbl}`;
+  });
+  const lines = [
+    `Dear ${clientName},`,
+    '',
+    'Please review the attached KAHHAL LOOMS Design Approval specifications for your custom rug order:',
+    '',
+    ...optLines,
+    '',
+    'Kindly confirm your approval so we can proceed with production.',
+    '',
+    'Best regards,',
+    'KAHHAL LOOMS'
+  ];
+  const msg = lines.join('\n');
+  let digits = String(da.tel || '').replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) digits = digits.slice(1);
+  else if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (/^01\d{9}$/.test(digits)) digits = '20' + digits.slice(1);
+  if (digits.length >= 8) {
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  } else {
+    try {
+      navigator.clipboard.writeText(msg);
+      toast('No client phone number — WhatsApp message copied to clipboard');
+    } catch (e) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+  }
+}
+
+async function daExportOfficialPdf() {
+  const da = STATE.designApproval;
+  const clientName = String(da.client || '').trim();
+  if (!clientName) { toast('Client Name is required'); return; }
+  const items = da.items || [];
+  if (!items.length) { toast('Add at least one design option first'); return; }
+
+  toast('Generating official Design Approval A4 PDF...');
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  const logoImg = await loadOfficialKlLogoImg_();
+  const quoteDate = String(da.date || STATE.today || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const W = 1240, H = 1754, PAD = 52, INNER_W = W - PAD * 2, SCALE = 1.6;
+  const pageDataUrls = [];
+
+  for (let idx = 0; idx < items.length; idx++) {
+    const it = items[idx];
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * SCALE);
+    c.height = Math.round(H * SCALE);
+    const ctx = c.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    const optTag = it.optionLabel ? String(it.optionLabel).trim() : ('Option ' + (idx + 1));
+    const subLine = `Date: ${quoteDate}  ·  ${da.poNum ? ('PO# ' + String(da.poNum).trim() + '  ·  ') : ''}${optTag} (${idx + 1} of ${items.length})`;
+    _klPdfDrawHeaderBand_(ctx, W, PAD, 118, logoImg, 'DESIGN APPROVAL FORM', subLine, 'KAHHAL LOOMS', 'BESPOKE RUG SPECIFICATION');
+
+    // Client info box
+    let cy = 142;
+    ctx.save();
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, 110, 12);
+    ctx.fillStyle = '#FAF8F4';
+    ctx.fill();
+    ctx.strokeStyle = '#DFD5C3';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    const drawPair = (lbl, val, xL, xV, y, bold) => {
+      ctx.font = '700 12px "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#8C7A5B';
+      ctx.fillText(lbl, xL, y);
+      ctx.font = (bold ? '700 15px' : '600 14px') + ' "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#1B1C1F';
+      ctx.fillText(String(val || '—').slice(0, 48), xV, y);
+    };
+    drawPair('CLIENT NAME', clientName, PAD + 22, PAD + 145, cy + 34, true);
+    drawPair('TELEPHONE', da.tel || '—', PAD + 22, PAD + 145, cy + 64, false);
+    drawPair('EMAIL', da.email || '—', PAD + 22, PAD + 145, cy + 92, false);
+    drawPair('ISSUE DATE', quoteDate, PAD + 600, PAD + 715, cy + 34, false);
+    drawPair('PO / REF', da.poNum || optTag, PAD + 600, PAD + 715, cy + 64, false);
+    drawPair('ADDRESS', da.address || '—', PAD + 600, PAD + 715, cy + 92, false);
+    ctx.restore();
+
+    // Specification Table
+    cy += 130;
+    const specRows = [
+      ['OPTION / SHEET', optTag, 'ROOM / LOCATION', it.location || '—'],
+      ['CONSTRUCTION', it.construction || 'Hand Tufted', 'DESIGN #', it.design || '—'],
+      ['MATERIAL', it.material || 'Wool (100%)', 'DIMENSIONS / SIZE', it.size || '—'],
+      ['PILE HEIGHT', it.pile || 'Normal Pile', 'BACKGROUND COLOR', it.bgColor || '—'],
+      ['PATTERN COLOR', it.patternColor || '—', 'TOLERANCE', '±3% Artisanal Variation']
+    ];
+    const rowH = 44;
+    ctx.save();
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, specRows.length * rowH, 10);
+    ctx.strokeStyle = '#D9CEB8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    specRows.forEach((sr, rIdx) => {
+      const ry = cy + rIdx * rowH;
+      if (rIdx % 2 === 0) {
+        ctx.fillStyle = '#FDFBF7';
+        ctx.fillRect(PAD + 1, ry + 1, INNER_W - 2, rowH - 2);
+      }
+      if (rIdx > 0) {
+        ctx.beginPath(); ctx.moveTo(PAD, ry); ctx.lineTo(PAD + INNER_W, ry);
+        ctx.strokeStyle = '#E8E0D0'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.font = '700 12px "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#775A19';
+      ctx.fillText(sr[0], PAD + 18, ry + 27);
+      ctx.fillText(sr[2], PAD + INNER_W / 2 + 18, ry + 27);
+      ctx.font = '600 14px "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#1B1C1F';
+      ctx.fillText(String(sr[1]).slice(0, 34), PAD + 175, ry + 27);
+      ctx.fillText(String(sr[3]).slice(0, 34), PAD + INNER_W / 2 + 185, ry + 27);
+    });
+    ctx.restore();
+
+    // Shop Drawing Visual Preview Box
+    cy += specRows.length * rowH + 24;
+    const imgBoxH = 820;
+    ctx.save();
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, imgBoxH, 12);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#DFD5C3';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.font = '700 12px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#8C7A5B';
+    ctx.fillText('SHOP DRAWING / VISUAL ARTWORK APPROVAL', PAD + 22, cy + 28);
+
+    if (it.photoDataUrl) {
+      try {
+        const img = await _loadImageAsync(it.photoDataUrl);
+        const maxW = INNER_W - 64, maxH = imgBoxH - 68;
+        const ratio = Math.min(maxW / img.width, maxH / img.height);
+        const dw = Math.round(img.width * ratio);
+        const dh = Math.round(img.height * ratio);
+        const dx = PAD + Math.round((INNER_W - dw) / 2);
+        const dy = cy + 44 + Math.round((maxH - dh) / 2);
+        ctx.drawImage(img, dx, dy, dw, dh);
+      } catch (e) {
+        ctx.font = '500 15px "Cairo", "Inter", sans-serif';
+        ctx.fillStyle = '#999';
+        ctx.fillText('Artwork preview unavailable', PAD + 40, cy + 120);
+      }
+    } else {
+      ctx.font = '500 15px "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#9E9484';
+      ctx.fillText('No shop drawing image attached for this option.', PAD + 40, cy + imgBoxH / 2);
+    }
+    ctx.restore();
+
+    // Signature & Approval Block
+    cy += imgBoxH + 26;
+    ctx.save();
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, 130, 12);
+    ctx.fillStyle = '#FAF8F4';
+    ctx.fill();
+    ctx.strokeStyle = '#DFD5C3';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.font = '700 12px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#775A19';
+    ctx.fillText('CLIENT APPROVAL & SIGN-OFF', PAD + 22, cy + 28);
+    ctx.font = '500 13px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#4A4740';
+    ctx.fillText('By signing below, the client approves the above design, dimensions, material, pile height, and color specifications for production.', PAD + 22, cy + 54);
+    ctx.strokeStyle = '#9E9484';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD + 22, cy + 104); ctx.lineTo(PAD + 440, cy + 104);
+    ctx.moveTo(PAD + 520, cy + 104); ctx.lineTo(PAD + 820, cy + 104);
+    ctx.moveTo(PAD + 880, cy + 104); ctx.lineTo(PAD + INNER_W - 22, cy + 104);
+    ctx.stroke();
+    ctx.font = '600 11.5px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#8C7A5B';
+    ctx.fillText('CLIENT NAME & SIGNATURE', PAD + 22, cy + 121);
+    ctx.fillText('APPROVAL DATE', PAD + 520, cy + 121);
+    ctx.fillText('KAHHAL LOOMS REP', PAD + 880, cy + 121);
+    ctx.restore();
+
+    _klPdfDrawFooterBand_(ctx, W, H, PAD, idx + 1, items.length, 'KAHHAL LOOMS · Official Design Approval Form');
+    pageDataUrls.push(c.toDataURL('image/jpeg', 0.92));
+  }
+
+  const pdfBlob = _buildPdfFromJpegPages(pageDataUrls);
+  const safeClient = clientName.replace(/[^a-zA-Z0-9\u0600-\u06FF\s_-]/g, '').trim() || 'Client';
+  const fileName = `${safeClient}_Kahhal Looms Design Approval ${quoteDate}.pdf`;
+  const url = URL.createObjectURL(pdfBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+  toast('Design Approval PDF downloaded');
+}
+
 function renderDesignApproval() {
   const da = STATE.designApproval;
   const r = da.result;
@@ -14083,12 +14604,18 @@ function renderDesignApproval() {
       </div>
       ${itemsHtml}
       ${da.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(da.statusMsg)}</div>` : ''}
-      <button class="act-btn primary" style="width:100%;" onclick="daGenerateExcel()" ${da.loading ? 'disabled' : ''}>${da.loading ? 'Generating Official Excel...' : 'Generate Design Approval Excel (.xlsx)'}</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="act-btn primary" style="flex:1;min-width:190px;" onclick="daGenerateExcel()" ${da.loading ? 'disabled' : ''}>${da.loading ? 'Generating Official Excel...' : 'Generate Design Approval Excel (.xlsx)'}</button>
+        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="daExportOfficialPdf()">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="daSendWhatsApp()">WhatsApp Client</button>
+      </div>
       ${r && r.ok ? `
         <div style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft);">
           <div style="font-weight:700;font-size:13px;margin-bottom:8px;">${esc(r.fileName)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="act-btn primary" style="flex:1;" onclick="daDownloadExcel()">Download Excel (.xlsx)</button>
+            <button class="act-btn" style="flex:1;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="daExportOfficialPdf()">${KL_SVG.doc} Official PDF</button>
+            <button class="act-btn" style="flex:1;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="daSendWhatsApp()">WhatsApp Client</button>
             ${r.folderUrl ? `<a class="act-btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(r.folderUrl))}">Open Client Folder</a>` : ''}
           </div>
         </div>
@@ -18843,7 +19370,10 @@ function saveFormDraftsNow_() {
       quoteTufted: {
         client: qt.client || '', tel: qt.tel || '', address: qt.address || '', email: qt.email || '', poNum: qt.poNum || '',
         date: qt.date || '', discountPct: Number(qt.discountPct || 0), vatPct: Number(qt.vatPct !== undefined ? qt.vatPct : 14),
-        amountPaid: Number(qt.amountPaid || 0), syncToCommandCenter: !!qt.syncToCommandCenter,
+        amountPaid: Number(qt.amountPaid || 0), vatInclusive: !!qt.vatInclusive,
+        currency: qt.currency || 'EGP', exchangeRate: Number(qt.exchangeRate || 1),
+        includeShipping: !!qt.includeShipping, shippingCost: Number(qt.shippingCost || 0), shippingCountry: qt.shippingCountry || '',
+        syncToCommandCenter: !!qt.syncToCommandCenter,
         items: (qt.items || []).slice(0, 6).map(it => ({
           location: it.location || '', design: it.design || '', material: it.material || 'Wool (100%)',
           pile: it.pile || 'Normal Pile', colors: it.colors || '', shape: it.shape || 'Rectangular',
@@ -18901,7 +19431,8 @@ function restoreFormDraftsOnLoad(expectedRole) {
       }
     }
     if (d.quoteTufted && (d.quoteTufted.client || d.quoteTufted.poNum || (Array.isArray(d.quoteTufted.items) && d.quoteTufted.items.some(x => x && (x.location || x.design || x.colors))))) {
-      safeCopyKeys_(STATE.quoteTufted, d.quoteTufted, ['client','tel','address','email','poNum','date','discountPct','vatPct','amountPaid','syncToCommandCenter','items']);
+      safeCopyKeys_(STATE.quoteTufted, d.quoteTufted, ['client','tel','address','email','poNum','date','discountPct','vatPct','amountPaid','vatInclusive','exchangeRate','includeShipping','shippingCost','shippingCountry','syncToCommandCenter','items']);
+      STATE.quoteTufted.currency = ['EGP','USD','EUR'].includes(d.quoteTufted.currency) ? d.quoteTufted.currency : 'EGP';
       if (!Array.isArray(STATE.quoteTufted.items) || !STATE.quoteTufted.items.length) {
         STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }];
       }
@@ -18933,7 +19464,9 @@ function resetFormDraft(kind) {
   } else if (kind === 'tufted') {
     STATE.quoteTufted = {
       client: '', tel: '', address: '', email: '', poNum: '', date: todayIso,
-      discountPct: 0, vatPct: 14, amountPaid: 0, syncToCommandCenter: false,
+      discountPct: 0, vatPct: 14, amountPaid: 0, vatInclusive: false,
+      currency: 'EGP', exchangeRate: 1, includeShipping: false, shippingCost: 0, shippingCountry: '',
+      syncToCommandCenter: false,
       items: [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }],
       result: null, statusMsg: ''
     };
