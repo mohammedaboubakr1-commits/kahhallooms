@@ -15925,7 +15925,8 @@ function exportCashFlowExcel(scope) {
 const STOCK_HK_SUBGROUPS = [
   'Hand Knotted - Heritage',
   'Hand Knotted - Vintage',
-  'Hand Knotted - Color Weave'
+  'Hand Knotted - Color Weave',
+  'Hand Knotted - Weaving Eternity'
 ];
 const STOCK_OTHER_CATEGORIES = ['Pure Silk', 'Kilim', 'Hand Tufted', 'Machine Made', 'Tapestry'];
 const STOCK_CATEGORIES = [...STOCK_HK_SUBGROUPS, ...STOCK_OTHER_CATEGORIES];
@@ -15933,7 +15934,7 @@ const STOCK_AUDIT_CATEGORIES = ['Hand Knotted', 'Hand Knotted - Pure Silk', 'Kil
 
 function _toBackendStockCategory_(cat) {
   const c = String(cat || '').trim();
-  if (!c || c === 'All' || c === 'Hand Knotted (All)' || c === 'Hand Knotted - Heritage' || c === 'Hand Knotted - Color Weave') return 'Hand Knotted';
+  if (!c || c === 'All' || c === 'Hand Knotted (All)' || c === 'Hand Knotted - Heritage' || c === 'Hand Knotted - Color Weave' || c === 'Hand Knotted - Weaving Eternity') return 'Hand Knotted';
   if (c === 'Hand Knotted - Vintage') return 'Vintage';
   if (c === 'Pure Silk') return 'Hand Knotted - Pure Silk';
   return STOCK_AUDIT_CATEGORIES.includes(c) ? c : 'Hand Knotted';
@@ -15959,11 +15960,13 @@ function getEffectiveStockCategory_(it) {
   const desc = String(it.description || '');
   if (rawCat === 'Hand Knotted - Pure Silk' || /^pure\s*silk$/i.test(rawCat)) return 'Pure Silk';
   if (rawCat === 'Hand Knotted - Color Weave') return 'Hand Knotted - Color Weave';
+  if (rawCat === 'Hand Knotted - Weaving Eternity') return 'Hand Knotted - Weaving Eternity';
   if (rawCat === 'Hand Knotted - Vintage' || rawCat === 'Vintage') return 'Hand Knotted - Vintage';
   if (rawCat === 'Hand Knotted - Heritage') return 'Hand Knotted - Heritage';
   const isHk = rawCat === 'Hand Knotted' || /^hand\s*knotted/i.test(rawCat);
   if (isHk) {
-    if (/(^|[-_\s/])TCW([-_\s/]|$)/i.test(code) || /\bTCW\b/i.test(desc)) return 'Hand Knotted - Color Weave';
+    if (/(^|[-_\s/])TCW\d*([-_\s/]|$)/i.test(code) || /\bTCW\d*\b/i.test(desc)) return 'Hand Knotted - Color Weave';
+    if (/\bweaving\s+eternity\b/i.test(desc) || /\b(shosha|shewekar|shewikar|jam\s*space|louis\s+barth)/i.test(desc) || /\b(?:SK\d*|SDS\d*|LB\d+|JS(?:\s+Cycas|\s+CM\d+|\s*\()|JS\d+)\b/i.test(desc)) return 'Hand Knotted - Weaving Eternity';
     if (/\bvintage\b/i.test(desc)) return 'Hand Knotted - Vintage';
     return 'Hand Knotted - Heritage';
   }
@@ -16301,6 +16304,9 @@ function _stockCategoryBadgeHtml_(catOrItem) {
     cls = 'amber';
   } else if (c === 'Hand Knotted - Color Weave') {
     cls = 'blue';
+  } else if (c === 'Hand Knotted - Weaving Eternity') {
+    cls = 'gold';
+    extraStyle = 'border:1px solid rgba(168,85,247,0.55);background:rgba(168,85,247,0.18);color:#d8b4fe;';
   } else if (c === 'Machine Made' || c === 'Olympus') {
     cls = 'blue';
   } else if (c === 'Kilim') {
@@ -16312,7 +16318,8 @@ function _stockCategoryBadgeHtml_(catOrItem) {
   }
   const shortLabel = c === 'Hand Knotted - Heritage' ? 'HK · Heritage'
     : (c === 'Hand Knotted - Vintage' ? 'HK · Vintage'
-    : (c === 'Hand Knotted - Color Weave' ? 'HK · Color Weave' : c));
+    : (c === 'Hand Knotted - Color Weave' ? 'HK · Color Weave'
+    : (c === 'Hand Knotted - Weaving Eternity' ? 'HK · Weaving Eternity' : c)));
   return `<span class="badge ${cls}" title="${esc(c)}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(shortLabel)}</span>`;
 }
 
@@ -17170,6 +17177,7 @@ function renderKnottedStock() {
             <button type="button" class="f-chip ${activeCat==='Hand Knotted - Heritage'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Heritage')">Heritage (${catCounts['Hand Knotted - Heritage'] || 0})</button>
             <button type="button" class="f-chip ${activeCat==='Hand Knotted - Vintage'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Vintage')">Vintage (${catCounts['Hand Knotted - Vintage'] || 0})</button>
             <button type="button" class="f-chip ${activeCat==='Hand Knotted - Color Weave'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Color Weave')">Color Weave · TCW (${catCounts['Hand Knotted - Color Weave'] || 0})</button>
+            <button type="button" class="f-chip ${activeCat==='Hand Knotted - Weaving Eternity'?'active':''}" onclick="setStockCategoryFilter('Hand Knotted - Weaving Eternity')">Weaving Eternity (${catCounts['Hand Knotted - Weaving Eternity'] || 0})</button>
           </div>
         </div>
         <div class="filter-chips" style="margin-bottom:0;">
