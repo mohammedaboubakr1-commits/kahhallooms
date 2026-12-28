@@ -17242,6 +17242,7 @@ function renderKnottedStock() {
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('sold')">${KL_SVG.download} Odoo Export: Sold</button>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('locations')">${KL_SVG.download} Odoo Export: Locations</button>
+            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Odoo Export: Pending Odoo (${kpiPendingOdoo})</button>
             <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} Export Full Stock (.xlsx)</button>
             ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>` : ''}
             <div class="kl-actions-sep"></div>
@@ -17260,6 +17261,7 @@ function renderKnottedStock() {
             <span>${esc(ch.label)}</span><span class="chip-x">×</span>
           </button>
         `).join('')}
+        ${ks.statusFilter === 'pendingOdoo' && kpiPendingOdoo > 0 ? `<button type="button" class="btn-sm gold" style="padding:3px 10px;font-size:11px;" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Export Pending Odoo (.xlsx)</button>` : ''}
         ${activeFilterCount ? `<button type="button" class="f-chip" style="padding:3px 9px;font-size:11px;" onclick="resetStockFilters_()">Reset All</button>` : '<span style="color:var(--muted);font-size:11px;">Showing all stock</span>'}
       </div>
     </div>
@@ -17422,6 +17424,25 @@ function exportKnottedStockExcel() {
     });
   }
 
+  const pendingItems = _getOdooPendingItems_();
+  if (pendingItems.length) {
+    sheets.push({
+      name: 'Pending Odoo',
+      title: 'KAHHAL LOOMS — Pending Odoo Entries (Ready to Enter in Odoo)',
+      subtitle: `Date: ${STATE.today} · ${pendingItems.length} Rugs not yet in Odoo`,
+      headers: ['Internal Reference', 'Product Category', 'Description', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
+      colWidths: [18, 22, 34, 13, 9, 20, 16, 12, 28, 13],
+      rows: pendingItems.map(x => {
+        const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+        const qty = String(x.status || '') === 'Sold' ? 0 : 1;
+        return {
+          cells: [x.code, getEffectiveStockCategory_(x), cleanDesc, x.size || '', Number(x.sqm || 0), normalizeStockLocation_(x.location) || '', qty, x.status || 'Available', x.notes || '', x.lastAudited || '']
+        };
+      }),
+      orientation: 'landscape'
+    });
+  }
+
   const catFileTag = activeCat === 'All' ? 'All_Categories' : activeCat.replace(/[^A-Za-z0-9]+/g, '_');
   const blob = buildA4PrintXlsxBlob(sheets);
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Stock_Audit_${catFileTag}_${STATE.today}.xlsx`, 'Stock Audit Excel');
@@ -17431,6 +17452,10 @@ function exportKnottedStockExcel() {
 
 function _getOdooSoldItems_() {
   return (STATE.knottedStock.items || []).filter(x => String(x.status || '') === 'Sold');
+}
+
+function _getOdooPendingItems_() {
+  return (STATE.knottedStock.items || []).filter(x => !!x.pendingOdoo);
 }
 
 function _getOdooLocationItems_(auditedOnly) {
@@ -17452,6 +17477,85 @@ function _toOdooProductLabel_(it) {
 
 function openOdooExportModal_(mode, auditedOnlyOpt) {
   if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
+  if (mode === 'pending') {
+    const items = _getOdooPendingItems_();
+    const byLoc = {};
+    const byCat = {};
+    items.forEach(x => {
+      const l = normalizeStockLocation_(x.location) || 'Unassigned';
+      byLoc[l] = (byLoc[l] || 0) + 1;
+      const c = getEffectiveStockCategory_(x) || 'Uncategorized';
+      byCat[c] = (byCat[c] || 0) + 1;
+    });
+    const locBreakdown = Object.entries(byLoc).sort((a, b) => b[1] - a[1]);
+    const catBreakdown = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const previewRows = items.slice(0, 40);
+
+    const html = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · PENDING ODOO</div>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:20px;color:#fbbf24;font-variant-numeric:tabular-nums;">${items.length}</strong>
+            <span style="font-size:12px;color:rgba(255,255,255,0.78);">rug(s) pending entry on Odoo across ${locBreakdown.length} location(s)</span>
+          </div>
+          ${locBreakdown.length ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:10.5px;">${esc(l)}: ${cnt}</span>`).join('')}
+            </div>
+          ` : ''}
+          ${catBreakdown.length ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${catBreakdown.map(([c, cnt]) => `<span class="badge amber" style="font-size:10px;">${esc(c)}: ${cnt}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        ${items.length ? `
+          <div class="v44-table-wrap" style="max-height:42vh;overflow:auto;">
+            <table class="v44-table">
+              <thead>
+                <tr>
+                  <th>Internal Reference</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Size</th>
+                  <th>Location</th>
+                  <th>Notes</th>
+                  <th>Last Audited</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${previewRows.map(x => {
+                  const l = normalizeStockLocation_(x.location);
+                  const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+                  return `
+                  <tr>
+                    <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+                    <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
+                    <td style="max-width:200px;white-space:normal;">${esc(cleanDesc || '—')}</td>
+                    <td style="white-space:nowrap;">${esc(x.size || '—')}</td>
+                    <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
+                    <td style="max-width:180px;white-space:normal;">${esc(x.notes || '—')}</td>
+                    <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} pending rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
+        ` : `<div class="empty">No rugs are currently marked as Pending Odoo.</div>`}
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn-sm gold" onclick="downloadOdooPendingExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Pending Odoo (.xlsx)</button>
+        </div>
+      </div>
+    `;
+    openModal('Odoo Export — Pending Odoo Entries', html);
+    return;
+  }
+
   const isSold = mode === 'sold';
   const auditedOnly = !!auditedOnlyOpt;
 
@@ -17647,7 +17751,44 @@ function downloadOdooLocationsExcel_(auditedOnly) {
   shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Locations_${tag}_${STATE.today}.xlsx`, 'Odoo Locations Export');
   closeModal();
   toast(`Odoo Locations Excel exported (${items.length} rugs)!`);
-}/* ==================== 3. VAT (14%) MODULE ==================== */
+}
+
+function downloadOdooPendingExcel_() {
+  const items = _getOdooPendingItems_();
+  if (!items.length) { toast('No Pending Odoo rugs to export'); return; }
+  const rows = items.map(x => {
+    const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+    const qty = String(x.status || '') === 'Sold' ? 0 : 1;
+    return {
+      cells: [
+        x.code,
+        getEffectiveStockCategory_(x),
+        cleanDesc,
+        x.size || '',
+        Number(x.sqm || 0),
+        normalizeStockLocation_(x.location) || '',
+        qty,
+        x.status || 'Available',
+        x.notes || '',
+        x.lastAudited || ''
+      ]
+    };
+  });
+  const sheets = [{
+    name: 'Pending Odoo',
+    title: 'KAHHAL LOOMS — Pending Odoo Entries (Ready to Enter in Odoo)',
+    subtitle: `Date: ${STATE.today} · ${items.length} Rug(s) Pending Entry · Source: Stock Audit`,
+    headers: ['Internal Reference', 'Product Category', 'Description', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
+    colWidths: [18, 22, 34, 13, 9, 20, 16, 12, 28, 13],
+    rows: rows,
+    orientation: 'landscape'
+  }];
+  const blob = buildA4PrintXlsxBlob(sheets);
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Pending_${STATE.today}.xlsx`, 'Pending Odoo Export');
+  closeModal();
+  toast(`Pending Odoo Excel exported (${items.length} rugs)!`);
+}
+/* ==================== 3. VAT (14%) MODULE ==================== */
 
 async function loadVatData() {
   STATE.vat.loading = true;
