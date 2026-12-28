@@ -4427,16 +4427,27 @@ body:not(.theme-light) .kl-filter-toggle-btn.has-active {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 215px;
+  min-width: 220px;
+  max-width: calc(100vw - 24px);
   padding: 6px;
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
-  z-index: 95;
+  z-index: 120;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.kl-actions-menu.align-left {
+  left: 0;
+  right: auto;
+}
+@media (max-width: 680px) {
+  .kl-actions-menu {
+    left: 0;
+    right: auto;
+  }
 }
 .kl-actions-item {
   display: flex;
@@ -7061,12 +7072,71 @@ function renderOrderCard(o) {
 }
 
 /* ==================== RENDER 4 TABS ==================== */
+let _klLastPillsTabKey_ = '';
+
+function syncActivePillsScroll_(rootEl, prevScrollLeft, sameTabKey) {
+  if (!rootEl) return;
+  const pills = rootEl.querySelector('.pills');
+  if (!pills) return;
+  const maxScroll = Math.max(0, pills.scrollWidth - pills.clientWidth);
+  if (maxScroll <= 0) return;
+
+  const activePill = pills.querySelector('.pill.active');
+  if (sameTabKey && prevScrollLeft > 0) {
+    pills.scrollLeft = Math.min(prevScrollLeft, maxScroll);
+  }
+  if (!activePill) return;
+
+  const pillsRect = pills.getBoundingClientRect();
+  const activeRect = activePill.getBoundingClientRect();
+  const isFullyVisible = (activeRect.left >= pillsRect.left + 8) && (activeRect.right <= pillsRect.right - 8);
+  if (!sameTabKey || !isFullyVisible) {
+    const activeCenterInScroll = (activeRect.left - pillsRect.left) + pills.scrollLeft + (activeRect.width / 2);
+    const targetScroll = activeCenterInScroll - (pills.clientWidth / 2);
+    pills.scrollLeft = Math.max(0, Math.min(targetScroll, maxScroll));
+  }
+}
+
+function alignOpenActionsMenus_(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('.kl-actions-menu').forEach(menu => {
+    const wrap = menu.closest('.kl-actions-wrap');
+    if (!wrap) return;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 375;
+    const wrapRect = wrap.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth || 220;
+    const fitsRight = (wrapRect.right - menuWidth) >= 12;
+    const fitsLeft = (wrapRect.left + menuWidth) <= (vw - 12);
+    if (!fitsRight && fitsLeft) {
+      menu.classList.add('align-left');
+      menu.style.left = '0';
+      menu.style.right = 'auto';
+    } else if (fitsRight && !fitsLeft) {
+      menu.classList.remove('align-left');
+      menu.style.left = 'auto';
+      menu.style.right = '0';
+    } else if (!fitsRight && !fitsLeft) {
+      menu.classList.add('align-left');
+      menu.style.left = Math.max(12 - wrapRect.left, -wrapRect.left + 12) + 'px';
+      menu.style.right = 'auto';
+    }
+  });
+}
+
 function render() {
   const el = document.getElementById('mainContent');
+  const prevPills = el ? el.querySelector('.pills') : null;
+  const prevScrollLeft = prevPills ? prevPills.scrollLeft : 0;
+  const curTabKey = STATE.activeTab + ':' + ((STATE.subTab && STATE.subTab[STATE.activeTab]) || '');
+  const sameTabKey = curTabKey === _klLastPillsTabKey_;
+  _klLastPillsTabKey_ = curTabKey;
+
   if (STATE.activeTab === 'today') el.innerHTML = renderToday();
   else if (STATE.activeTab === 'sales' || STATE.activeTab === 'inventory') el.innerHTML = renderSales();
   else if (STATE.activeTab === 'finance') el.innerHTML = renderFinance();
   else if (STATE.activeTab === 'quotes') el.innerHTML = renderQuotes();
+  syncActivePillsScroll_(el, prevScrollLeft, sameTabKey);
+  alignOpenActionsMenus_(el);
   applyPrivacyState();
   updateDockBadges();
 }
