@@ -8,3 +8,7 @@ config.local.js
 *.bak
 Code.gs
 Code_Modular/
+Index_Modular/
+build_index.py
+_backup*/
+_old_to_delete*/
