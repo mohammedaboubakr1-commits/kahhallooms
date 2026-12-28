@@ -4968,6 +4968,7 @@ const PROD_STAGES = [
   { key: 'Photoshop Rcvd', label: 'Prod. Drw.', dateKey: 'Photoshop_Date' },
   { key: 'Sent to Qalyub', label: 'Qalyub', dateKey: 'Qalyub_Date' },
   { key: 'Ready for Delivery', label: 'Ready', dateKey: 'Ready_Date' },
+  { key: 'Scheduled Delivery', label: 'Scheduled', dateKey: 'Expected_Delivery' },
   { key: 'Delivered', label: 'Delivered', dateKey: 'Delivered_Date' }
 ];
 const SAMPLE_PS_STAGES = [
@@ -5110,6 +5111,7 @@ function daysBetween(aIso, bIso) {
 function getStageIndex(stageStr) {
   const s = String(stageStr || '').toLowerCase();
   if (s.includes('delivered') || s === 'done') return 4;
+  if (s.includes('scheduled')) return 3.5;
   if (s.includes('ready')) return 3;
   if (s.includes('qalyub') || s.includes('production')) return 2;
   if (s.includes('photoshop rcvd') || s.includes('photoshop received') || s.includes('sample drawing')) return 1;
@@ -5127,25 +5129,29 @@ function getNextStage(order) {
     if (idx === 1) return { stage: 'Delivered', label: chk + ' Sent to Client' };
     return null;
   }
+  const cal = '<svg class="ico-svg sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
   if (flow === 'sample_ps') {
     if (idx === 0) return { stage: 'Photoshop Rcvd', label: chk + ' Full PS Rcvd' };
     if (idx === 1 && !stLower.includes('sample drawing')) return { stage: 'Sample Drawing Rcvd', label: chk + ' Sample Drw. Rcvd' };
     if (idx === 1) return { stage: 'Sent to Qalyub', label: arr + ' Send to Qalyub' };
     if (idx === 2) return { stage: 'Ready for Delivery', label: chk + ' At Showroom' };
-    if (idx === 3) return { stage: 'Delivered', label: chk + ' Delivered' };
+    if (idx === 3) return { stage: 'Scheduled Delivery', label: cal + ' Schedule Delivery', promptDate: true };
+    if (idx === 3.5) return { stage: 'Delivered', label: chk + ' Delivered' };
     return null;
   }
   if (flow === 'sample') {
     if (idx === 0) return { stage: 'Sample Drawing Rcvd', label: chk + ' Sample Drw. Rcvd' };
     if (idx === 1) return { stage: 'Sent to Qalyub', label: arr + ' Send to Qalyub' };
     if (idx === 2) return { stage: 'Ready for Delivery', label: chk + ' At Showroom' };
-    if (idx === 3) return { stage: 'Delivered', label: chk + ' Delivered' };
+    if (idx === 3) return { stage: 'Scheduled Delivery', label: cal + ' Schedule Delivery', promptDate: true };
+    if (idx === 3.5) return { stage: 'Delivered', label: chk + ' Delivered' };
     return null;
   }
   if (idx === 0) return { stage: 'Photoshop Rcvd', label: chk + ' Prod. Drw. Rcvd' };
   if (idx === 1) return { stage: 'Sent to Qalyub', label: arr + ' Send to Qalyub' };
   if (idx === 2) return { stage: 'Ready for Delivery', label: chk + ' Mark Ready' };
-  if (idx === 3) return { stage: 'Delivered', label: chk + ' Mark Delivered' };
+  if (idx === 3) return { stage: 'Scheduled Delivery', label: cal + ' Schedule Delivery', promptDate: true };
+  if (idx === 3.5) return { stage: 'Delivered', label: chk + ' Mark Delivered' };
   return null;
 }
 
@@ -6937,8 +6943,10 @@ function renderOrderCard(o) {
   const isPsOnly = flow === 'photoshop';
   const stLower = String(o.Stage || '').toLowerCase();
 
+  const isScheduled = stageIdx === 3.5;
   let borderCls = isPsOnly ? 'border-blue' : (isSample ? 'border-amber' : 'border-gold');
   if (isDelivered) borderCls = 'border-green';
+  else if (isScheduled) borderCls = 'border-blue';
   else if (String(o.Priority).toLowerCase() === 'red' || (diff !== null && diff < 0)) borderCls = 'border-red';
   else if (stageIdx === 3) borderCls = 'border-amber';
 
@@ -6959,7 +6967,7 @@ function renderOrderCard(o) {
   } else if (isPsOnly && stageIdx === 1) {
     etaText = `Photoshop received ${shortDate(o.Photoshop_Date) || ''} — Ready to send to client`.trim();
   } else if (expDate) {
-    const kindLbl = isSample ? 'Sample ETA (7 bus. days)' : 'Expected Delivery';
+    const kindLbl = isScheduled ? 'Scheduled Delivery' : (isSample ? 'Sample ETA (7 bus. days)' : 'Expected Delivery');
     if (diff < 0) {
       etaCls = 'overdue';
       etaText = `Overdue by ${Math.abs(diff)}d (${kindLbl}: ${shortDate(expDate)})`;
@@ -7005,13 +7013,18 @@ function renderOrderCard(o) {
     }).join('');
   } else {
     const stages = isSample ? SAMPLE_ONLY_STAGES : PROD_STAGES;
+    if (!isSample) stepperCls = 'steps-6';
+    const curStep = isSample
+      ? (isDelivered ? 4 : (stageIdx >= 3 ? 3 : stageIdx))
+      : (isDelivered ? 5 : (isScheduled ? 4 : stageIdx));
+    const lastIdx = stages.length - 1;
     stepperHtml = stages.map((st, idx) => {
-      const cls = idx < stageIdx ? 'done' : (idx === stageIdx ? (isDelivered ? 'done' : 'current') : '');
+      const cls = idx < curStep ? 'done' : (idx === curStep ? (isDelivered ? 'done' : 'current') : '');
       const rawDt = o[st.dateKey] || (isSample && st.dateKey === 'Sample_Drawing_Date' ? o.Photoshop_Date : '');
       const dt = rawDt ? shortDate(rawDt) : '';
       return `
         <div class="step-item ${cls}" style="cursor:pointer;" title="Tap to set date" onclick="openStepDateModal(${o._row}, '${escJsAttr(st.dateKey)}', '${escJsAttr(st.label)}')">
-          <div class="step-dot">${idx < stageIdx || (isDelivered && idx === 4) ? '✓' : (idx + 1)}</div>
+          <div class="step-dot">${idx < curStep || (isDelivered && idx === lastIdx) ? '✓' : (idx + 1)}</div>
           <div class="step-lbl">${st.label}</div>
           <div class="step-date">${dt}</div>
         </div>`;
@@ -7037,7 +7050,9 @@ function renderOrderCard(o) {
   ];
 
   const primaryActionBtn = next
-    ? `<button class="act-btn primary" onclick="advanceStage(${Number(o._row)}, '${escJsAttr(next.stage)}')">${next.label}</button>`
+    ? (next.promptDate
+        ? `<button class="act-btn primary" onclick="openScheduleDeliveryModal_(${Number(o._row)})">${next.label}</button>`
+        : `<button class="act-btn primary" onclick="advanceStage(${Number(o._row)}, '${escJsAttr(next.stage)}')">${next.label}</button>`)
     : (flow !== 'order'
         ? `<button class="act-btn primary" onclick="openConvertToOrderModal(${o._row})">${KL_SVG.refresh} Convert to PO</button>`
         : `<button class="act-btn green" disabled>${KL_SVG.check} Completed</button>`);
@@ -7052,7 +7067,7 @@ function renderOrderCard(o) {
           <div class="card-sub">${typePill}${esc(o.ID)} · ${esc(o.Category)} · ${esc(o.Rugs || 1)} Rug(s)</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <span class="badge ${isDelivered?'green':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold'))}">${esc(displayStage)}</span>
+          <span class="badge ${isDelivered?'green':(isScheduled?'blue':(stageIdx===3?'amber':(stageIdx===0&&etaCls==='overdue'?'red':'gold')))}">${esc(displayStage)}</span>
           ${cardMenuHtml(menuItems)}
         </div>
       </div>
@@ -7945,9 +7960,29 @@ function renderSales() {
     const atSameh = basePool.filter(o => getStageIndex(o.Stage) <= 1);
     const atQalyub = basePool.filter(o => getStageIndex(o.Stage) === 2);
     const ready = basePool.filter(o => getStageIndex(o.Stage) === 3);
+    const scheduled = sortChronoTodayFirst(basePool.filter(o => getStageIndex(o.Stage) === 3.5), o => computeExpectedDelivery(o));
     const showSameh = ['all', 'orders', 'samples', 'sameh'].includes(pf);
     const showQalyub = ['all', 'orders', 'samples', 'qalyub'].includes(pf);
     const showReady = ['all', 'orders', 'samples', 'ready'].includes(pf);
+    const showScheduled = ['all', 'orders', 'samples', 'scheduled'].includes(pf);
+    const renderSplitGroup_ = (keyPrefix, list, emptyMsg) => {
+      if (!list.length) return `<div class="empty">${emptyMsg}</div>`;
+      if (pf === 'orders' || pf === 'samples') {
+        return renderReorderableList(keyPrefix, list, renderOrderCard, emptyMsg);
+      }
+      const ordList = list.filter(o => getOrderFlowType(o) === 'order');
+      const smpList = list.filter(o => getOrderFlowType(o) !== 'order');
+      let out = '';
+      if (ordList.length) {
+        out += `<div style="display:flex;align-items:center;gap:6px;margin:6px 0 8px;"><span style="font-size:10px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:#2C2824;color:#F1D3A2;border:1px solid rgba(197,160,89,0.4);">ORDERS · ${ordList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
+          + renderReorderableList(keyPrefix + '_ord', ordList, renderOrderCard, '');
+      }
+      if (smpList.length) {
+        out += `<div style="display:flex;align-items:center;gap:6px;margin:${ordList.length ? '12px' : '6px'} 0 8px;"><span style="font-size:10px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">SAMPLES &amp; PS · ${smpList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
+          + renderReorderableList(keyPrefix + '_smp', smpList, renderOrderCard, '');
+      }
+      return out;
+    };
     body = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div class="filter-chips" style="margin-bottom:0;">
@@ -7957,12 +7992,14 @@ function renderSales() {
           <button class="f-chip ${pf==='sameh'?'active':''}" onclick="setPipelineFilter('sameh')">Sameh (${activeOrders.filter(o => getStageIndex(o.Stage) <= 1).length})</button>
           <button class="f-chip ${pf==='qalyub'?'active':''}" onclick="setPipelineFilter('qalyub')">Qalyub (${activeOrders.filter(o => getStageIndex(o.Stage) === 2).length})</button>
           <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPipelineFilter('ready')">Ready (${activeOrders.filter(o => getStageIndex(o.Stage) === 3).length})</button>
+          <button class="f-chip ${pf==='scheduled'?'active':''}" onclick="setPipelineFilter('scheduled')">Scheduled (${activeOrders.filter(o => getStageIndex(o.Stage) === 3.5).length})</button>
         </div>
         <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
       </div>
-      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh / Client Review <span class="sec-count">${atSameh.length}</span></div>${(atSameh.length || confirmedOnly.length) ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderReorderableList('prod_sameh', atSameh, renderOrderCard, 'Nothing waiting on Sameh.') : ''}
-      ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderReorderableList('prod_qalyub', atQalyub, renderOrderCard, 'No items currently in Qalyub production.') : ''}
-      ${showReady ? `<div class="sec-head"><div class="sec-title">Ready / At Showroom <span class="sec-count">${ready.length}</span></div></div>` + renderReorderableList('prod_ready', ready, renderOrderCard, 'No items waiting for delivery.') : ''}
+      ${showScheduled ? `<div class="sec-head"><div class="sec-title">Scheduled Delivery <span class="sec-count">${scheduled.length}</span></div></div>` + renderSplitGroup_('prod_scheduled', scheduled, 'No deliveries scheduled yet.') : ''}
+      ${showReady ? `<div class="sec-head"><div class="sec-title">Ready / At Showroom <span class="sec-count">${ready.length}</span></div></div>` + renderSplitGroup_('prod_ready', ready, 'No items waiting for delivery.') : ''}
+      ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderSplitGroup_('prod_qalyub', atQalyub, 'No items currently in Qalyub production.') : ''}
+      ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh / Client Review <span class="sec-count">${atSameh.length}</span></div>${(atSameh.length || confirmedOnly.length) ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderSplitGroup_('prod_sameh', atSameh, 'Nothing waiting on Sameh.') : ''}
     `;
   } else if (sub === 'stock') {
     body = renderStockChecker();
@@ -9299,7 +9336,34 @@ function renderReceivableCard(r) {
 }
 
 /* ==================== ACTIONS & MODALS ==================== */
-function advanceStage(row, stage, skipUndo) {
+function openScheduleDeliveryModal_(row) {
+  const o = STATE.orders.find(x => x._row === row);
+  if (!o) return;
+  const defDate = (o.Expected_Delivery && String(o.Expected_Delivery).slice(0, 10) >= (STATE.today || ''))
+    ? String(o.Expected_Delivery).slice(0, 10)
+    : addDaysIso(STATE.today || new Date().toISOString().slice(0, 10), 1);
+  openModal('Schedule Delivery', `
+    <div style="font-size:13px;font-weight:700;margin-bottom:4px;">${esc(o.Client || '')}</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">${esc(o.ID || '')} · ${esc(o.Category || '')}</div>
+    <div class="field-group">
+      <label class="field-lbl">Delivery Appointment Date *</label>
+      <input id="schedDelDateInp" class="field-inp" type="date" value="${esc(defDate)}" />
+    </div>
+    <div class="btn-grid" style="margin-top:12px;">
+      <button type="button" class="act-btn primary" onclick="submitScheduleDelivery_(${Number(row)})">Save Scheduled Date</button>
+      <button type="button" class="act-btn green" onclick="closeModal();advanceStage(${Number(row)}, 'Delivered')">Mark Delivered Now</button>
+    </div>
+  `);
+}
+
+function submitScheduleDelivery_(row) {
+  const dt = (document.getElementById('schedDelDateInp')?.value || '').trim();
+  if (!dt) { toast('Please pick a delivery date'); return; }
+  closeModal();
+  advanceStage(row, 'Scheduled Delivery', false, dt);
+}
+
+function advanceStage(row, stage, skipUndo, scheduledDate) {
   const existing = STATE.orders.find(x => x._row === row);
   const prev = existing ? JSON.parse(JSON.stringify(existing)) : null;
   if (prev && !skipUndo) {
@@ -9314,7 +9378,9 @@ function advanceStage(row, stage, skipUndo) {
       await apiPost({ action: 'saveOrder', row: targetRow, id: prev.ID || '', data: restoreData });
     });
   }
-  apiPostFast({ action: 'advanceOrderStage', row, id: existing ? existing.ID : '', stage }, 'orders', () => {
+  const payload = { action: 'advanceOrderStage', row, id: existing ? existing.ID : '', stage };
+  if (scheduledDate) payload.scheduledDate = scheduledDate;
+  apiPostFast(payload, 'orders', () => {
     const o = STATE.orders.find(x => x._row === row);
     if (!o) return;
     o.Stage = stage;
@@ -9323,8 +9389,14 @@ function advanceStage(row, stage, skipUndo) {
     else if (stage === 'Photoshop Rcvd') { o.Photoshop_Date = today; o.Priority = 'Yellow'; o.Overdue_Days = 0; }
     else if (stage === 'Sent to Qalyub') { o.Qalyub_Date = today; o.Priority = 'Green'; o.Overdue_Days = 0; }
     else if (stage === 'Ready for Delivery') { o.Ready_Date = today; o.Priority = 'Bell'; }
+    else if (stage === 'Scheduled Delivery') {
+      if (!o.Ready_Date) o.Ready_Date = today;
+      if (scheduledDate) o.Expected_Delivery = scheduledDate;
+      o.Priority = 'Bell';
+      o.Overdue_Days = 0;
+    }
     else if (stage === 'Delivered') { o.Delivered_Date = today; o.Priority = 'Done'; o.Overdue_Days = 0; }
-  }, 'Stage → ' + stage);
+  }, scheduledDate ? ('Scheduled → ' + shortDate(scheduledDate)) : ('Stage → ' + stage));
 }
 function toggleTask(row) {
   const existing = STATE.tasks.find(x => x._row === row);
@@ -9775,7 +9847,8 @@ function getStageOptionsForCategory_(cat) {
       { v: 'Photoshop Rcvd', l: '2. Prod. Drawing Received' },
       { v: 'Sent to Qalyub', l: '3. Sent to Qalyub' },
       { v: 'Ready for Delivery', l: '4. Ready for Delivery' },
-      { v: 'Delivered', l: '5. Delivered' }
+      { v: 'Scheduled Delivery', l: '5. Scheduled Delivery' },
+      { v: 'Delivered', l: '6. Delivered' }
     ];
   }
   if (c.includes('sample') && c.includes('photoshop')) {
@@ -9786,7 +9859,8 @@ function getStageOptionsForCategory_(cat) {
       { v: 'Sample Drawing Rcvd', l: '3. Sample Prod. Drawing Rcvd' },
       { v: 'Sent to Qalyub', l: '4. Sample Sent to Qalyub' },
       { v: 'Ready for Delivery', l: '5. At Showroom' },
-      { v: 'Delivered', l: '6. Delivered to Client' }
+      { v: 'Scheduled Delivery', l: '6. Scheduled Delivery' },
+      { v: 'Delivered', l: '7. Delivered to Client' }
     ];
   }
   if (c.includes('photoshop') && !c.includes('sample')) {
@@ -9803,7 +9877,8 @@ function getStageOptionsForCategory_(cat) {
     { v: 'Sample Drawing Rcvd', l: '2. Sample Prod. Drawing Rcvd' },
     { v: 'Sent to Qalyub', l: '3. Sample Sent to Qalyub' },
     { v: 'Ready for Delivery', l: '4. At Showroom' },
-    { v: 'Delivered', l: '5. Delivered to Client' }
+    { v: 'Scheduled Delivery', l: '5. Scheduled Delivery' },
+    { v: 'Delivered', l: '6. Delivered to Client' }
   ];
 }
 
