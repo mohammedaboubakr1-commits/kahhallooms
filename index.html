@@ -4888,6 +4888,24 @@ body:not(.theme-light) .kl-size-btn.active {
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
+const APP_VERSION = 'v4.9.11';
+const MIN_BACKEND_VERSION = 'v4.9.10';
+function compareSemver_(a, b) {
+  const parse = (v) => {
+    const m = String(v || '').trim().replace(/^v/i, '').match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+    return m ? [Number(m[1] || 0), Number(m[2] || 0), Number(m[3] || 0)] : null;
+  };
+  const pa = parse(a), pb = parse(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+  }
+  return 0;
+}
+try {
+  const _vb = document.getElementById('appVerBadge');
+  if (_vb) _vb.textContent = APP_VERSION;
+} catch (e) {}
 const STORAGE_URL = 'kl_v13_api_url';
 const STORAGE_TOKEN = 'kl_v18_session_token';
 function getStoredToken_() {
@@ -4975,7 +4993,7 @@ let STATE = {
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
-    uploading: false, uploadQueue: [], savingIdx: -1, lastError: ''
+    uploading: false, uploadProgress: '', uploadQueue: [], savingIdx: -1, lastError: ''
   },
   designApproval: {
     client: '', tel: '', address: '', email: '', poNum: '',
@@ -5337,15 +5355,6 @@ function invalidateCrmCache_() {
   _crmDirectoryCache = null;
 }
 
-function formatLastUpdated_() {
-  if (!_lastSyncedAt) return '';
-  const diffSec = Math.max(0, Math.floor((Date.now() - _lastSyncedAt) / 1000));
-  if (diffSec < 45) return 'Updated just now';
-  const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `Updated ${mins}m ago`;
-  return `Updated ${Math.floor(mins / 60)}h ago`;
-}
-
 function _offlineQueueRoleKey_() {
   return OFFLINE_QUEUE_KEY + '_' + (STATE && STATE.role === 'admin' ? 'admin' : 'showroom');
 }
@@ -5591,7 +5600,7 @@ async function fetchWithTimeout_(url, options, timeoutMs) {
   }
 }
 
-async function apiPost(payload) {
+async function apiPost(payload, opts) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     toast('No internet connection — please try again when online');
     throw new Error('Offline');
@@ -5616,13 +5625,16 @@ async function apiPost(payload) {
       }
       const apiErr = new Error(data.error || 'Request failed');
       if (data.needApiKey) apiErr.needApiKey = true;
+      if (data.highAmountWarning) apiErr.highAmountWarning = true;
+      if (data.isLikelyDuplicate) apiErr.isLikelyDuplicate = true;
+      if (data.isDuplicate) apiErr.isDuplicate = true;
       throw apiErr;
     }
     if (hasAnyStateKey(data)) applyData(data);
     return data;
   } catch (err) {
     setLoading(false);
-    toast('Error: ' + err.message);
+    if (!(opts && opts.silentToast)) toast('Error: ' + err.message);
     throw err;
   }
 }
@@ -5896,9 +5908,12 @@ function applyData(data, skipCacheSave) {
     });
   }
   invalidateCrmCache_();
-  if (!skipCacheSave && data.scriptVersion && data.scriptVersion !== 'v4.9.6' && !window._klVerWarned) {
-    window._klVerWarned = true;
-    setTimeout(() => toast('⚠️ Backend Code.gs is ' + (data.scriptVersion || 'outdated') + ' (App is v4.9.6) — please deploy latest Code.gs'), 1200);
+  if (!skipCacheSave && data.scriptVersion && !window._klVerWarned) {
+    const _verCmp = compareSemver_(data.scriptVersion, MIN_BACKEND_VERSION);
+    if (_verCmp !== null && _verCmp < 0) {
+      window._klVerWarned = true;
+      setTimeout(() => toast('⚠️ Backend Code.gs is ' + data.scriptVersion + ' (requires ' + MIN_BACKEND_VERSION + '+, App is ' + APP_VERSION + ') — please deploy latest Code.gs'), 1200);
+    }
   }
   _lastSyncedAt = Date.now();
   updateSyncIndicator();
@@ -7504,19 +7519,6 @@ function saveListOrder(listKey, keys) {
   localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(all));
 }
 
-function sortByCustomOrder(listKey, items) {
-  if (!items || !items.length) return [];
-  const saved = loadAllCustomOrders()[listKey];
-  if (!Array.isArray(saved) || !saved.length) return items.slice();
-  const rank = new Map();
-  saved.forEach((k, i) => rank.set(k, i));
-  return items.slice().sort((a, b) => {
-    const ra = rank.has(getCardKey(a)) ? rank.get(getCardKey(a)) : 999999;
-    const rb = rank.has(getCardKey(b)) ? rank.get(getCardKey(b)) : 999999;
-    return ra - rb;
-  });
-}
-
 
 const SHEET_TO_STATE_KEY = {
   Orders_Samples: 'orders', Tasks: 'tasks', Cash_Receivables: 'receivables',
@@ -7632,24 +7634,6 @@ async function restoreFromArchiveModal(archiveId, label, btnEl) {
   }
 }
 
-function toggleReorderMode() {
-  STATE.reorderMode = !STATE.reorderMode;
-  render();
-  toast(STATE.reorderMode ? 'Reorder mode ON: drag cards or tap Up / Down' : 'Card order saved');
-}
-
-function resetCustomOrder(listKey) {
-  const all = loadAllCustomOrders();
-  if (listKey === '*') {
-    localStorage.removeItem(ORDER_STORAGE_KEY);
-  } else {
-    delete all[listKey];
-    localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(all));
-  }
-  render();
-  toast('Order reset to default');
-}
-
 function applyKeyMove(listKey, allKeys, fromKey, toIdx) {
   const curIdx = allKeys.indexOf(fromKey);
   if (curIdx < 0) return;
@@ -7660,89 +7644,6 @@ function applyKeyMove(listKey, allKeys, fromKey, toIdx) {
   next.splice(target, 0, fromKey);
   saveListOrder(listKey, next);
   render();
-}
-
-function moveCardOrder(listKey, itemKey, dir) {
-  const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
-  const keys = wraps.map(el => el.getAttribute('data-key'));
-  const idx = keys.indexOf(itemKey);
-  if (idx < 0) return;
-  const toIdx = dir === 'top' ? 0 : idx + dir;
-  applyKeyMove(listKey, keys, itemKey, toIdx);
-}
-
-function onCardDragStart(ev, listKey, itemKey) {
-  _dragState = { listKey, fromKey: itemKey };
-  ev.currentTarget.classList.add('dragging');
-  if (ev.dataTransfer) {
-    ev.dataTransfer.effectAllowed = 'move';
-    ev.dataTransfer.setData('text/plain', itemKey);
-  }
-}
-
-function onCardDragOver(ev, listKey) {
-  if (_dragState.listKey !== listKey) return;
-  ev.preventDefault();
-  ev.currentTarget.classList.add('drag-over');
-}
-
-function onCardDragLeave(ev) {
-  ev.currentTarget.classList.remove('drag-over');
-}
-
-function onCardDrop(ev, listKey, targetKey) {
-  ev.preventDefault();
-  ev.currentTarget.classList.remove('drag-over');
-  if (_dragState.listKey !== listKey || !_dragState.fromKey || _dragState.fromKey === targetKey) return;
-  const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
-  const keys = wraps.map(el => el.getAttribute('data-key'));
-  const targetIdx = keys.indexOf(targetKey);
-  applyKeyMove(listKey, keys, _dragState.fromKey, targetIdx);
-  _dragState = { listKey: null, fromKey: null };
-}
-
-function onCardDragEnd(ev) {
-  ev.currentTarget.classList.remove('dragging');
-  document.querySelectorAll('.reorder-wrap.drag-over').forEach(el => el.classList.remove('drag-over'));
-  _dragState = { listKey: null, fromKey: null };
-}
-
-// Mobile touch-drag support on the drag grip
-let _touchDrag = null;
-function onGripTouchStart(ev, listKey, itemKey) {
-  if (!ev.touches || !ev.touches.length) return;
-  const wrap = ev.currentTarget.closest('.reorder-wrap');
-  if (!wrap) return;
-  _touchDrag = { listKey, fromKey: itemKey, wrap, overKey: null };
-  wrap.classList.add('dragging');
-}
-function onGripTouchMove(ev) {
-  if (!_touchDrag || !ev.touches || !ev.touches.length) return;
-  ev.preventDefault();
-  const t = ev.touches[0];
-  const el = document.elementFromPoint(t.clientX, t.clientY);
-  const targetWrap = el && el.closest ? el.closest('.reorder-wrap[data-list="' + _touchDrag.listKey + '"]') : null;
-  document.querySelectorAll('.reorder-wrap.drag-over').forEach(x => x.classList.remove('drag-over'));
-  if (targetWrap) {
-    const tk = targetWrap.getAttribute('data-key');
-    if (tk && tk !== _touchDrag.fromKey) {
-      targetWrap.classList.add('drag-over');
-      _touchDrag.overKey = tk;
-    }
-  }
-}
-function onGripTouchEnd() {
-  if (!_touchDrag) return;
-  const { listKey, fromKey, overKey, wrap } = _touchDrag;
-  wrap.classList.remove('dragging');
-  document.querySelectorAll('.reorder-wrap.drag-over').forEach(x => x.classList.remove('drag-over'));
-  _touchDrag = null;
-  if (overKey && overKey !== fromKey) {
-    const wraps = Array.from(document.querySelectorAll('.reorder-wrap[data-list="' + listKey + '"]'));
-    const keys = wraps.map(el => el.getAttribute('data-key'));
-    const targetIdx = keys.indexOf(overKey);
-    applyKeyMove(listKey, keys, fromKey, targetIdx);
-  }
 }
 
 function renderReorderableList(listKey, items, renderFn, emptyText) {
@@ -7906,7 +7807,6 @@ function getChronoOutflows_(sourceList) {
 }
 
 function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
-function setSalesOrdersFilter(f) { STATE.ordersFilter = f; render(); }
 
 function renderSales() {
   // Map legacy subtab names seamlessly into unified Sales & Showroom tab
@@ -11933,97 +11833,6 @@ async function qtCreateTuftedExcel() {
   render();
 }
 
-function qtSendQuotationWhatsApp(kind) {
-  const isTufted = kind === 'tufted';
-  const q = isTufted ? STATE.quoteTufted : STATE.quoteStock;
-  const clientName = String(q.client || '').trim() || 'Valued Client';
-  const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
-  const rawItems = isTufted
-    ? (q.items || [])
-    : (q.items || []).filter(it => String(it.sku || '').trim() || String(it.description || '').trim() || Number(it.unitPrice || 0) > 0);
-  if (!rawItems.length) {
-    toast(isTufted ? 'Add at least one custom rug first' : 'Add at least one SKU first');
-    return;
-  }
-
-  let subtotal = 0;
-  const itemLines = [];
-  if (isTufted) {
-    rawItems.forEach((it, idx) => {
-      const c = calcTuftedItem(it, q);
-      subtotal += c.total;
-      const isRect = !it.shape || it.shape === 'Rectangular';
-      const dim = isRect ? `${Number(it.length || 0).toFixed(2)}x${Number(it.width || 0).toFixed(2)}m` : `${it.shape} (${c.sqm.toFixed(2)} m²)`;
-      const lbl = [String(it.location || '').trim() || `Rug #${idx + 1}`, String(it.design || '').trim(), it.material || 'Hand Tufted', dim].filter(Boolean).join(' · ');
-      itemLines.push(`${idx + 1}. ${lbl} — ${fmtMoney(c.total)} ${curr}`);
-    });
-  } else {
-    rawItems.forEach((it, idx) => {
-      const qty = Math.max(1, Number(it.qty || 1));
-      const unitP = Number(it.unitPrice || 0);
-      const lineTot = +(qty * unitP).toFixed(2);
-      subtotal += lineTot;
-      const sku = String(it.sku || '').trim();
-      const desc = String(it.description || '').replace(/^\[[^\]]+\]\s*/, '').trim();
-      const lbl = [sku, desc].filter(Boolean).join(' — ') || `Rug #${idx + 1}`;
-      itemLines.push(`${idx + 1}. ${lbl}${qty > 1 ? ` (×${qty})` : ''} — ${fmtMoney(lineTot)} ${curr}`);
-    });
-  }
-  subtotal = +subtotal.toFixed(2);
-  const discPct = Number(q.discountPct || 0);
-  const discVal = +(subtotal * (discPct / 100)).toFixed(2);
-  const afterDisc = +(subtotal - discVal).toFixed(2);
-  const ship = q.includeShipping ? Math.max(0, Number(q.shippingCost || 0)) : 0;
-  const shipCountry = String(q.shippingCountry || '').trim() || extractCountryFromAddress(q.address);
-  const taxable = +(afterDisc + ship).toFixed(2);
-  const rawVatPct = (q.vatPct !== undefined && q.vatPct !== '') ? Number(q.vatPct) : 14;
-  const vatPct = q.vatInclusive ? 0 : rawVatPct;
-  const vatVal = +(taxable * (vatPct / 100)).toFixed(2);
-  const grandTotal = +(taxable + vatVal).toFixed(2);
-  const paid = Number(q.amountPaid || 0);
-  const remaining = Math.max(0, +(grandTotal - paid).toFixed(2));
-
-  const lines = [
-    `Dear ${clientName},`,
-    '',
-    `Please find below your KAHHAL LOOMS ${isTufted ? 'Custom Hand-Tufted Rug' : 'Price'} Quotation summary:`,
-    '',
-    ...itemLines,
-    ''
-  ];
-  if (discPct > 0) lines.push(`Discount (${discPct}%): -${fmtMoney(discVal)} ${curr}`);
-  if (ship > 0) lines.push(`DHL Express Door-to-Door${shipCountry ? ' (' + shipCountry + ')' : ''}: +${fmtMoney(ship)} ${curr}`);
-  if (!q.vatInclusive && vatPct > 0) lines.push(`VAT (${vatPct}%): +${fmtMoney(vatVal)} ${curr}`);
-  lines.push(`Total Amount: ${fmtMoney(grandTotal)} ${curr}`);
-  if (paid > 0) {
-    lines.push(`Amount Paid: ${fmtMoney(paid)} ${curr}`);
-    lines.push(`Remaining Balance: ${fmtMoney(remaining)} ${curr}`);
-  }
-  if (isTufted) {
-    const down65 = +(grandTotal * 0.65).toFixed(2);
-    const rem35 = +(grandTotal - down65).toFixed(2);
-    lines.push(`Payment Terms: 65% Down Payment (${fmtMoney(down65)} ${curr}) / 35% Before Delivery (${fmtMoney(rem35)} ${curr})`);
-  }
-  lines.push('', 'Best regards,', 'KAHHAL LOOMS');
-
-  const msg = lines.join('\n');
-  let digits = String(q.tel || '').replace(/[^\d+]/g, '');
-  if (digits.startsWith('+')) digits = digits.slice(1);
-  else if (digits.startsWith('00')) digits = digits.slice(2);
-  else if (/^01\d{9}$/.test(digits)) digits = '20' + digits.slice(1);
-
-  if (digits.length >= 8) {
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-  } else {
-    try {
-      navigator.clipboard.writeText(msg);
-      toast('No client phone number — WhatsApp summary copied to clipboard');
-    } catch (e) {
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-    }
-  }
-}
-
 async function qtExportOfficialPdf(kind) {
   const isTufted = kind === 'tufted';
   const q = isTufted ? STATE.quoteTufted : STATE.quoteStock;
@@ -13028,21 +12837,6 @@ function startVoiceExpense() {
 }
 
 // One-Tap Sameh WhatsApp Follow-Up (Excludes CL samples & Sundays)
-function businessDaysExclSunday_(fromDateStr, toDateStr) {
-  if (!fromDateStr) return null;
-  const s = new Date(String(fromDateStr).slice(0,10) + 'T00:00:00');
-  const e = new Date(String(toDateStr || STATE.today).slice(0,10) + 'T00:00:00');
-  if (isNaN(s) || isNaN(e) || e <= s) return 0;
-  let days = 0;
-  const cur = new Date(s);
-  cur.setDate(cur.getDate() + 1);
-  while (cur <= e) {
-    if (cur.getDay() !== 0) days++; // Exclude Sunday (0)
-    cur.setDate(cur.getDate() + 1);
-  }
-  return days;
-}
-
 function describeSamehPendingStatus_(o) {
   const flow = getOrderFlowType(o);
   const idx = getStageIndex(o.Stage);
@@ -13152,14 +12946,6 @@ function openSamehFollowupModal() {
       <button class="act-btn primary" onclick="copySamehWa()">Copy Message</button>
     </div>
   `);
-}
-
-function sendSamehWa() {
-  const txt = (document.getElementById('samehWaTxt') || {}).value || '';
-  if (!txt) return;
-  const u = 'https://wa.me/?text=' + encodeURIComponent(txt);
-  const w = window.open(u, '_blank', 'noopener,noreferrer');
-  if (!w) window.location.href = u;
 }
 
 function copySamehWa() {
@@ -15495,7 +15281,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (v4.9.5)</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.11')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -16707,19 +16493,6 @@ function _getSelectedLocations_() {
   const ks = STATE.knottedStock;
   if (!Array.isArray(ks.locationFilters)) ks.locationFilters = [];
   return ks.locationFilters;
-}
-
-function setStockLocationFilter(loc) {
-  const ks = STATE.knottedStock;
-  if (!loc || loc === 'All') {
-    ks.locationFilters = [];
-    ks.locationFilter = 'All';
-  } else {
-    ks.locationFilters = [loc];
-    ks.locationFilter = loc;
-  }
-  ks.pageLimit = 60;
-  render();
 }
 
 function toggleStockLocationFilter_(loc) {
@@ -18363,7 +18136,7 @@ function openGeminiKeyModal() {
   const hasKey = !!(STATE.vat && STATE.vat.data && STATE.vat.data.hasGeminiKey);
   openModal('Configure Gemini API Key (Admin Verified)', `
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
-      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 2.5 Flash. Protected by Admin password &amp; daily quota cap (150/day).
+      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 3 Flash. Protected by Admin password &amp; daily quota cap (150/day).
     </div>
     <div class="field-group">
       <label>Confirm Admin Password *</label>
@@ -18417,12 +18190,17 @@ async function handleVatFileUpload(inputEl) {
   if (allFiles.length > 10) toast('Maximum 10 invoices per batch — processing first 10.');
 
   STATE.vat.uploading = true;
+  STATE.vat.uploadProgress = '';
   STATE.vat.lastError = '';
   const vatErrs = [];
   render();
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
+    STATE.vat.uploadProgress = files.length > 1
+      ? `Reading ${i + 1} of ${files.length}... (${file.name})`
+      : `Reading ${file.name}...`;
+    render();
     if (file.size > 8 * 1024 * 1024) {
       const msg = 'Skipped ' + file.name + ' (larger than 8 MB)';
       vatErrs.push(msg);
@@ -18440,7 +18218,7 @@ async function handleVatFileUpload(inputEl) {
       let b64 = '';
       let mime = detectedMime;
       if (mime.startsWith('image/')) {
-        const dataUrl = await compressImageToDataUrl(file, 1600, 0.85);
+        const dataUrl = await compressImageToDataUrl(file, 1280, 0.80);
         b64 = dataUrl.split(',')[1] || '';
         mime = 'image/jpeg';
       } else {
@@ -18452,19 +18230,29 @@ async function handleVatFileUpload(inputEl) {
         });
       }
       if (!b64) throw new Error('Empty file content (' + file.name + ')');
-      const res = await apiPost({ action: 'extractVatInvoice', base64Data: b64, mimeType: mime, fileName: file.name });
+      const res = await apiPost({ action: 'extractVatInvoice', base64Data: b64, mimeType: mime, fileName: file.name }, { silentToast: true });
       if (res && res.ok && res.extracted) {
         STATE.vat.uploadQueue.push(res.extracted);
+        if (!res.extracted.is14Pct) {
+          toast(`Excluded (Non-14% VAT: ${Number(res.extracted.vatRatePct) || 0}%): ${file.name}`);
+        }
       } else {
         const msg = (res && res.error) || ('Failed to read ' + file.name);
-        STATE.vat.lastError = msg;
+        vatErrs.push(file.name + ': ' + msg);
         toast(msg);
       }
     } catch (e) {
-      const errMsg = (e && e.message) ? e.message : ('Error reading ' + file.name);
-      vatErrs.push(file.name + ': ' + errMsg);
-      toast(errMsg);
-      if ((e && e.needApiKey) || /api\s*key|not configured|api_key_invalid/i.test(errMsg)) {
+      const rawMsg = (e && e.message) ? String(e.message) : ('Error reading ' + file.name);
+      const isApiKeyErr = !!(e && e.needApiKey) || /api\s*key|not configured|api_key_invalid|permission/i.test(rawMsg);
+      const isTimeoutErr = /timed?\s*out|timeout|abort|service busy/i.test(rawMsg);
+      const isNon14Err = /14%-only|only standard 14%/i.test(rawMsg);
+      let displayMsg = rawMsg;
+      if (isApiKeyErr) displayMsg = 'API Key Error: ' + rawMsg;
+      else if (isTimeoutErr) displayMsg = 'Timeout / AI Busy: ' + file.name + ' — please retry.';
+      else if (isNon14Err) displayMsg = 'Non-14% VAT Invoice: ' + rawMsg;
+      vatErrs.push(file.name + ': ' + displayMsg);
+      toast(displayMsg);
+      if (isApiKeyErr) {
         openGeminiKeyModal();
         break;
       }
@@ -18472,6 +18260,7 @@ async function handleVatFileUpload(inputEl) {
   }
   if (vatErrs.length) STATE.vat.lastError = vatErrs.join(' · ');
   STATE.vat.uploading = false;
+  STATE.vat.uploadProgress = '';
   render();
 }
 function vatOnPreVatEdit(idx, rawVal) {
@@ -18517,7 +18306,7 @@ function vatRemoveQueueItem(idx) {
   render();
 }
 
-async function vatSaveQueueItem(idx) {
+async function vatSaveQueueItem(idx, confirmOpts) {
   const item = STATE.vat.uploadQueue[idx];
   if (!item) return;
   if (Math.abs(Number(item.vatRatePct || 0) - 14) >= 0.6) {
@@ -18530,25 +18319,55 @@ async function vatSaveQueueItem(idx) {
     render();
     return;
   }
+  const opts = Object.assign({}, confirmOpts || {});
   STATE.vat.savingIdx = idx;
   render();
-  const res = await apiPost({
-    action: 'saveVatEntry',
-    invoiceNo: item.invoiceNo,
-    date: item.date,
-    partyName: item.partyName,
-    direction: item.direction,
-    isReturn: !!item.isReturn || Number(item.preVat || 0) < 0,
-    preVat: Number(item.preVat || 0),
-    vatRatePct: Number(item.vatRatePct || 14)
-  });
-  STATE.vat.savingIdx = -1;
-  if (res && res.ok) {
-    STATE.vat.uploadQueue.splice(idx, 1);
-    if (res.vatData) STATE.vat.data = res.vatData;
-    toast(res.quarterlySyncError ? `Saved to 3_Input_VAT, but quarterly sheet sync failed: ${res.quarterlySyncError}` : `Saved & dual-synced to 3_Input_VAT${res.quarterlySynced ? ' + ' + res.quarterlySheetName : ''}!`);
-  } else {
-    toast((res && res.error) || 'Failed to save VAT entry');
+  try {
+    const payload = {
+      action: 'saveVatEntry',
+      invoiceNo: item.invoiceNo,
+      date: item.date,
+      partyName: item.partyName,
+      direction: item.direction,
+      isReturn: !!item.isReturn || Number(item.preVat || 0) < 0,
+      preVat: Number(item.preVat || 0),
+      vatRatePct: Number(item.vatRatePct || 14)
+    };
+    if (opts.confirmHighAmount) payload.confirmHighAmount = true;
+    if (opts.allowSoftDuplicate) payload.allowSoftDuplicate = true;
+    const res = await apiPost(payload, { silentToast: true });
+    STATE.vat.savingIdx = -1;
+    if (res && res.ok) {
+      STATE.vat.uploadQueue.splice(idx, 1);
+      if (res.vatData) STATE.vat.data = res.vatData;
+      toast(res.quarterlySyncError ? `Saved to 3_Input_VAT, but quarterly sheet sync failed: ${res.quarterlySyncError}` : `Saved & dual-synced to 3_Input_VAT${res.quarterlySynced ? ' + ' + res.quarterlySheetName : ''}!`);
+    } else {
+      toast((res && res.error) || 'Failed to save VAT entry');
+    }
+  } catch (err) {
+    STATE.vat.savingIdx = -1;
+    const msg = (err && err.message) ? err.message : 'Failed to save VAT entry';
+    if (err && err.highAmountWarning) {
+      openModal('⚠️ تأكيد مبلغ مرتفع (High Amount Guard)', `
+        <div style="font-size:13px;line-height:1.55;margin-bottom:14px;color:var(--ink);">${esc(msg)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Pre-VAT: <b>${fmtMoney(item.preVat)} EGP</b></div>
+        <div class="btn-grid">
+          <button class="act-btn primary" onclick="closeModal();vatSaveQueueItem(${idx}, {confirmHighAmount:true,allowSoftDuplicate:${!!opts.allowSoftDuplicate}})">✓ تأكيد وحفظ المبلغ (Confirm &amp; Save)</button>
+          <button class="act-btn" onclick="closeModal()">Cancel / مراجعة الرقم</button>
+        </div>
+      `);
+    } else if (err && err.isLikelyDuplicate) {
+      openModal('⚠️ تنبيه فاتورة محتمل تكرارها (Possible Duplicate)', `
+        <div style="font-size:13px;line-height:1.55;margin-bottom:14px;color:var(--ink);">${esc(msg)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Date: <b>${esc(item.date)}</b> · Pre-VAT: <b>${fmtMoney(item.preVat)} EGP</b></div>
+        <div class="btn-grid">
+          <button class="act-btn primary" onclick="closeModal();vatSaveQueueItem(${idx}, {confirmHighAmount:${!!opts.confirmHighAmount},allowSoftDuplicate:true})">✓ ليست مكررة — احفظها (Save Anyway)</button>
+          <button class="act-btn" onclick="closeModal()">Cancel / إلغاء</button>
+        </div>
+      `);
+    } else {
+      toast(msg);
+    }
   }
   render();
 }
@@ -18750,7 +18569,7 @@ function renderVatTab() {
 
     <label class="vat-dropzone" style="display:block;">
       <div style="margin-bottom:6px;color:var(--gold-dark);">${KL_SVG.doc}</div>
-      <div style="font-size:13.5px;font-weight:800;color:var(--ink);">${v.uploading ? 'Extracting Invoice Data via AI...' : 'Upload eTax Receipts / Invoices (Images or PDF)'}</div>
+      <div style="font-size:13.5px;font-weight:800;color:var(--ink);">${v.uploading ? esc(v.uploadProgress || 'Extracting Invoice Data via AI...') : 'Upload eTax Receipts / Invoices (Images or PDF)'}</div>
       <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Auto-classifies Submitted vs. Received · Enforces 14%-only rule · Dual-syncs to Google Sheets</div>
       <input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleVatFileUpload(this)" ${v.uploading ? 'disabled' : ''} />
     </label>
@@ -19188,7 +19007,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to v4.9.11 — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.11') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
@@ -20566,7 +20385,7 @@ function renderExecutiveAnalyticsTab() {
     if (/^\d{4}/.test(ds)) return Number(ds.slice(0, 4)) === yr;
     const refM = String(c.Ref_ID || '').trim().match(/^(?:POT|POHK|POK|ST|INV|CL)(\d{2})\d+/i);
     if (refM) return (2000 + Number(refM[1])) === yr;
-    return yr === 2026;
+    return yr === Number(STATE.activeYear || new Date().getFullYear());
   });
   let stockDealVal = 0, stockDealCnt = 0, customDealVal = 0, customDealCnt = 0;
   yearClosing.forEach(c => {

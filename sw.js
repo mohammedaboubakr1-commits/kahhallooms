@@ -15,7 +15,7 @@
  * ============================================================================ */
 
 const APP_VERSION = 'v4.9.11';
-const CACHE_NAME = 'kl-command-center-v4.9.11';
+const CACHE_NAME = 'kl-command-center-' + APP_VERSION;
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
 const INDEX_HTML_URL = new URL('./index.html', self.location.href).href;
