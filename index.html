@@ -1802,7 +1802,14 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .kl-hdr-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.kl-brand-text { min-width: 0; }
+.kl-brand-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#klFullLogoAsset {
+  height: 28px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 .kl-wordmark {
   font-family: Georgia, 'Times New Roman', serif !important;
   font-size: 16.5px !important;
@@ -4697,6 +4704,88 @@ body:not(.theme-light) .kl-size-btn.active {
   max-width: 100%;
   width: auto;
 }
+
+/* ==================== DESKTOP HEADER LOGO PROMINENCE & ALIGNMENT (>= 1024px ONLY) ==================== */
+@media (min-width: 1024px) {
+  .topbar {
+    height: 76px !important;
+    padding: 0 24px 0 0 !important;
+    padding-top: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+  }
+  .topbar-row {
+    display: contents !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .topbar .kl-brand-group {
+    order: 1;
+    flex: 0 0 215px;
+    width: 215px;
+    height: 100%;
+    padding: 0 16px 0 20px;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    border-right: 1px solid rgba(197, 160, 89, 0.16);
+    transition: border-color 0.2s ease;
+  }
+  body.sidebar-collapsed .topbar .kl-brand-group {
+    border-right-color: transparent;
+  }
+  .topbar .kl-brand-text {
+    gap: 4px;
+    align-items: flex-start;
+  }
+  #klFullLogoAsset {
+    height: 44px;
+    width: auto;
+    max-width: 175px;
+    object-fit: contain;
+    object-position: left center;
+    image-rendering: -webkit-optimize-contrast;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.28));
+  }
+  .topbar .kl-status-line {
+    margin-top: 0;
+    gap: 6px;
+    padding-left: 1px;
+  }
+  .topbar .kl-status-line .brand-ver {
+    font-size: 11px !important;
+    letter-spacing: 0.35px;
+  }
+  .topbar .crm-search-wrap {
+    order: 2;
+    flex: 1 1 380px;
+    max-width: 520px;
+    margin: 0 auto !important;
+  }
+  .topbar .top-actions {
+    order: 3;
+    flex: 0 0 auto;
+    gap: 8px !important;
+  }
+  .topbar .kl-offline-banner {
+    order: 4;
+    margin: 0 !important;
+  }
+  .desktop-sidebar {
+    top: 76px !important;
+  }
+  .main {
+    margin-top: 76px !important;
+  }
+}
+@media (min-width: 1280px) {
+  #klFullLogoAsset {
+    height: 46px;
+  }
+}
 </style>
 </head>
 <body>
@@ -4745,8 +4834,8 @@ body:not(.theme-light) .kl-size-btn.active {
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand-inline kl-brand-group">
-        <div class="kl-brand-text" style="gap:3px;">
-          <img id="klFullLogoAsset" src="./KL-Horizontal.png" alt="KAHHAL LOOMS" style="height:28px;width:auto;display:block;object-fit:contain;" />
+        <div class="kl-brand-text">
+          <img id="klFullLogoAsset" src="./KL-Horizontal.png" alt="KAHHAL LOOMS" />
           <div class="kl-status-line">
             <span class="kl-live-dot"></span>
             <span class="brand-ver" id="todayLabel">Command Center</span>
