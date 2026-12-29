@@ -5099,7 +5099,7 @@ textarea:focus-visible,
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.12</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.13</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -5207,7 +5207,7 @@ textarea:focus-visible,
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v4.9.12';
+const APP_VERSION = 'v4.9.13';
 const MIN_BACKEND_VERSION = 'v4.9.10';
 function compareSemver_(a, b) {
   const parse = (v) => {
@@ -5947,6 +5947,8 @@ async function apiPost(payload, opts) {
       if (data.highAmountWarning) apiErr.highAmountWarning = true;
       if (data.isLikelyDuplicate) apiErr.isLikelyDuplicate = true;
       if (data.isDuplicate) apiErr.isDuplicate = true;
+      if (data.duplicate) apiErr.duplicate = true;
+      if (data.duplicates) apiErr.duplicates = data.duplicates;
       throw apiErr;
     }
     if (hasAnyStateKey(data)) applyData(data);
@@ -7283,6 +7285,77 @@ function klConfirmModal(opts) {
     bd.classList.add('open');
     setTimeout(() => { try { confirmBtn.focus(); } catch (e) {} }, 20);
   });
+}
+
+function klAlertModal(opts) {
+  const o = opts || {};
+  return new Promise(resolve => {
+    const bd = document.getElementById('klDialogBackdrop');
+    const titleEl = document.getElementById('klDialogTitle');
+    const msgEl = document.getElementById('klDialogMsg');
+    const dateWrap = document.getElementById('klDialogDateWrap');
+    const actionsEl = document.getElementById('klDialogActions');
+    if (!bd || !titleEl || !msgEl || !actionsEl) { resolve(true); return; }
+
+    titleEl.textContent = o.title || 'تنبيه (Alert)';
+    msgEl.textContent = o.message || '';
+    if (dateWrap) dateWrap.style.display = 'none';
+    actionsEl.innerHTML = '';
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = o.danger ? 'act-btn danger' : 'act-btn primary';
+    okBtn.textContent = o.okText || 'حسناً';
+
+    actionsEl.appendChild(okBtn);
+
+    let done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      bd.classList.remove('open');
+      bd.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(true);
+    }
+    function onBackdrop(e) { if (e.target === bd) finish(); }
+    function onKey(e) {
+      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); finish(); }
+    }
+
+    okBtn.addEventListener('click', finish);
+    bd.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    bd.classList.add('open');
+    setTimeout(() => { try { okBtn.focus(); } catch (e) {} }, 20);
+  });
+}
+
+function klNormSkuKey_(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/[\s/_-]+/g, '');
+}
+
+function findExistingStockSku_(rawSku) {
+  const key = klNormSkuKey_(rawSku);
+  if (!key) return null;
+  const items = (STATE && STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
+    ? STATE.knottedStock.items
+    : [];
+  return items.find(x => x && klNormSkuKey_(x.code) === key) || null;
+}
+
+function formatStockSkuDetail_(stockItem) {
+  if (!stockItem) return '';
+  const st = String(stockItem.status || 'Available').trim();
+  const locRaw = (typeof normalizeStockLocation_ === 'function')
+    ? normalizeStockLocation_(stockItem.location)
+    : String(stockItem.location || '').trim();
+  const loc = locRaw || 'غير محدد';
+  const cat = (typeof getEffectiveStockCategory_ === 'function')
+    ? getEffectiveStockCategory_(stockItem)
+    : String(stockItem.category || 'Hand Knotted').trim();
+  const src = stockItem.pendingOdoo ? 'Pending Odoo' : 'Odoo Stock';
+  return `الحالة: ${st} · المكان: ${loc} · القسم: ${cat} (${src})`;
 }
 
 function klDatePromptModal(opts) {
@@ -9169,6 +9242,13 @@ function scAddToQuote(idx) {
   const item = (STATE.stockChecker.items || [])[idx];
   if (!item) return;
   const qs = STATE.quoteStock;
+  const cleanSku = String(item.sku || '').trim();
+  const normTarget = scNormSku(cleanSku);
+  if (normTarget && (qs.items || []).some(x => scNormSku(x.sku) === normTarget)) {
+    const curCount = (qs.items || []).filter(x => String(x.sku || '').trim()).length;
+    toast(`${cleanSku} is already in Stock Quotation`, () => { STATE.subTab.quotes = 'stock'; switchTab('quotes'); }, `Go to Quote (${curCount}) →`);
+    return;
+  }
   const rate = qs.currency === 'EGP' ? 1 : (Math.max(0.01, Number(qs.exchangeRate || 1)));
   const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
   const vatMult = 1 + (vatPct / 100);
@@ -11142,24 +11222,26 @@ async function submitTrial(row) {
     checkList.forEach(skuCode => {
       const conf = getSkuConflictStatus_(skuCode, row);
       if (!conf) return;
+      const stockHit = (typeof findExistingStockSku_ === 'function') ? findExistingStockSku_(skuCode) : null;
+      const locSuffix = (stockHit && stockHit.location) ? ` · المكان: ${normalizeStockLocation_(stockHit.location) || stockHit.location}` : '';
       if (conf.type === 'sold') {
-        warnings.push(`• ${skuCode} is already marked ${conf.label}`);
+        warnings.push(`• ${skuCode}: ${conf.label}${locSuffix}`);
       } else if (conf.type === 'reserved') {
         const sameClient = conf.client && normalizeName(conf.client) === normalizeName(data.Client);
         const isReservingAgain = !/trial|client/i.test(String(data.Category || '')) && stLow === 'reserved';
         if (!sameClient || isReservingAgain) {
-          warnings.push(`• ${skuCode} is already ${conf.label}${conf.date ? ' (since ' + shortDate(conf.date) + ')' : ''}`);
+          warnings.push(`• ${skuCode}: ${conf.label}${conf.date ? ' (منذ ' + shortDate(conf.date) + ')' : ''}${locSuffix}`);
         }
       }
     });
     if (warnings.length) {
-      const ok = await klConfirmModal({
-        title: 'Stock Conflict Detected',
-        message: `⚠️ Stock conflict detected:\n${warnings.join('\n')}\n\nProceed and save anyway?`,
-        confirmText: 'Save Anyway',
-        cancelText: 'Cancel'
+      await klAlertModal({
+        title: 'كود الصنف مسجل بالفعل / غير متاح (Duplicate SKU)',
+        message: `تم إيقاف الحفظ — لا يمكن حفظ هذا الكود لأنه محجوز أو مباع بالفعل:\n\n${warnings.join('\n')}`,
+        okText: 'حسناً',
+        danger: true
       });
-      if (!ok) return;
+      return;
     }
   }
   if (prev) {
@@ -11520,12 +11602,42 @@ function buildStockTotalsHtml(q) {
     <div class="qt-summary-row total" style="color:var(--gold-dark);"><span>Remaining Balance</span><strong class="money-blur">${fmtMoney(remaining)} ${curr}</strong></div>` : ''}`;
 }
 
+function findQuoteStockDupRow_(rawSku, currentIdx) {
+  const key = klNormSkuKey_(rawSku);
+  if (!key) return 0;
+  const items = (STATE.quoteStock && Array.isArray(STATE.quoteStock.items)) ? STATE.quoteStock.items : [];
+  for (let j = 0; j < items.length; j++) {
+    if (j === currentIdx) continue;
+    if (klNormSkuKey_(items[j] && items[j].sku) === key) return j + 1;
+  }
+  return 0;
+}
+
+function qtOnStockSkuInput_(i, val) {
+  if (!STATE.quoteStock || !Array.isArray(STATE.quoteStock.items) || !STATE.quoteStock.items[i]) return;
+  STATE.quoteStock.items[i].sku = val;
+  STATE.quoteStock.items.forEach((rowItem, idx) => {
+    const dupRow = findQuoteStockDupRow_(rowItem && rowItem.sku, idx);
+    const badgeEl = document.getElementById('qtStockDupBadge_' + idx);
+    if (badgeEl) {
+      badgeEl.textContent = dupRow ? `⛔ Duplicate (Rug #${dupRow})` : '';
+      badgeEl.style.display = dupRow ? 'inline-flex' : 'none';
+    }
+    const warnEl = document.getElementById('qtStockDupWarn_' + idx);
+    if (warnEl) {
+      warnEl.textContent = dupRow ? `⛔ كود مكرر مع Rug #${dupRow}` : '';
+      warnEl.style.display = dupRow ? 'block' : 'none';
+    }
+  });
+}
+
 function renderQuoteStock() {
   const q = STATE.quoteStock;
   const curr = ['EGP', 'USD', 'EUR'].includes(q.currency) ? q.currency : 'EGP';
   const rows = q.items.map((it, i) => {
     const trHit = it.sku ? getActiveHomeTrialForSku_(it.sku) : null;
     const confHit = it.sku ? getSkuConflictStatus_(it.sku) : null;
+    const dupRow = findQuoteStockDupRow_(it.sku, i);
     const isSoldBadge = !!(it.soldWarning || (confHit && confHit.type === 'sold'));
     const isResOtherBadge = !!(confHit && confHit.type === 'reserved' && (!confHit.client || !q.client || normalizeName(confHit.client) !== normalizeName(q.client)));
     return `
@@ -11533,6 +11645,7 @@ function renderQuoteStock() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px;">
         <div style="font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
           <span>Rug #${i + 1}</span>
+          <span id="qtStockDupBadge_${i}" class="badge red" style="display:${dupRow ? 'inline-flex' : 'none'};">${dupRow ? esc('⛔ Duplicate (Rug #' + dupRow + ')') : ''}</span>
           ${isSoldBadge ? '<span class="badge red">SOLD RUG WARNING</span>' : ''}
           ${!isSoldBadge && isResOtherBadge ? `<span class="badge amber">${esc(confHit.label)}</span>` : ''}
           ${!isSoldBadge && trHit ? `<span class="badge blue" title="Active Home Trial — still quotable">Out on Trial · ${esc(trHit.Client || 'Client')}</span>` : ''}
@@ -11542,7 +11655,8 @@ function renderQuoteStock() {
       <div class="qt-mini-inputs">
         <div class="field-group">
           <label>SKU Code</label>
-          <input id="qtStockSku_${i}" value="${esc(it.sku)}" placeholder="add code" oninput="STATE.quoteStock.items[${i}].sku=this.value" />
+          <input id="qtStockSku_${i}" value="${esc(it.sku)}" placeholder="add code" oninput="qtOnStockSkuInput_(${i}, this.value)" />
+          <div id="qtStockDupWarn_${i}" style="display:${dupRow ? 'block' : 'none'};margin-top:4px;font-size:11px;font-weight:700;color:#ef4444;">${dupRow ? esc('⛔ كود مكرر مع Rug #' + dupRow) : ''}</div>
         </div>
         <div class="field-group">
           <label>QTY</label>
@@ -11805,6 +11919,27 @@ function updateStockTotalsHint() {
 async function qtLookupStockSkus() {
   const skus = STATE.quoteStock.items.map(x => String(x.sku || '').trim()).filter(Boolean);
   if (!skus.length) { toast('Enter at least one SKU first'); return; }
+  const seenLookup = new Map();
+  const lookupDups = [];
+  STATE.quoteStock.items.forEach((it, idx) => {
+    const skuCode = String(it.sku || '').trim();
+    const k = klNormSkuKey_(skuCode);
+    if (!k) return;
+    if (seenLookup.has(k)) {
+      lookupDups.push(`• ${skuCode.toUpperCase()} (Rug #${idx + 1} مكرر مع Rug #${seenLookup.get(k)})`);
+    } else {
+      seenLookup.set(k, idx + 1);
+    }
+  });
+  if (lookupDups.length) {
+    await klAlertModal({
+      title: 'كود الصنف مكرر في عرض السعر (Duplicate SKU)',
+      message: `تم إيقاف البحث — لا يمكن تكرار نفس كود الصنف داخل عرض السعر:\n\n${lookupDups.join('\n')}`,
+      okText: 'حسناً',
+      danger: true
+    });
+    return;
+  }
   STATE.quoteStock.statusMsg = 'Searching Product Variant Master, active Catalog Slides & Rugs Picture...';
   render();
   try {
@@ -11899,6 +12034,27 @@ async function qtCreateStockExcel() {
   const q = STATE.quoteStock;
   if (!String(q.client || '').trim()) { toast('Client Name is required'); return; }
   if (!q.items.some(x => String(x.sku || '').trim())) { toast('Add at least one SKU'); return; }
+  const seenQuoteSkus = new Map();
+  const quoteDupLines = [];
+  q.items.forEach((it, idx) => {
+    const skuCode = String(it.sku || '').trim();
+    const k = klNormSkuKey_(skuCode);
+    if (!k) return;
+    if (seenQuoteSkus.has(k)) {
+      quoteDupLines.push(`• ${skuCode.toUpperCase()} (صف #${idx + 1} مكرر مع صف #${seenQuoteSkus.get(k)})`);
+    } else {
+      seenQuoteSkus.set(k, idx + 1);
+    }
+  });
+  if (quoteDupLines.length) {
+    await klAlertModal({
+      title: 'كود الصنف مكرر في عرض السعر (Duplicate SKU)',
+      message: `تم إيقاف الإنشاء — لا يمكن تكرار نفس كود الصنف داخل عرض السعر:\n\n${quoteDupLines.join('\n')}`,
+      okText: 'حسناً',
+      danger: true
+    });
+    return;
+  }
   const quoteWarnings = [];
   q.items.forEach(it => {
     const skuCode = String(it.sku || '').trim();
@@ -14281,16 +14437,87 @@ async function nsLoadQueue() {
     render();
   }
 }
+function findNewStockDupDetail_(rawCode, currentIdx) {
+  const key = klNormSkuKey_(rawCode);
+  if (!key) return null;
+  const nsItems = (STATE.newStock && Array.isArray(STATE.newStock.items)) ? STATE.newStock.items : [];
+  for (let idx = 0; idx < nsItems.length; idx++) {
+    if (idx === currentIdx) continue;
+    if (klNormSkuKey_(nsItems[idx] && nsItems[idx].code) === key) {
+      return {
+        source: 'batch',
+        label: `مكرر في نفس الدفعة (صف #${idx + 1})`
+      };
+    }
+  }
+  const stockHit = findExistingStockSku_(rawCode);
+  if (stockHit) {
+    return {
+      source: 'stock',
+      item: stockHit,
+      label: formatStockSkuDetail_(stockHit)
+    };
+  }
+  const recent = (STATE.newStock && Array.isArray(STATE.newStock.recentArrivals)) ? STATE.newStock.recentArrivals : [];
+  const arrHit = recent.find(q => q && klNormSkuKey_(q.Code) === key);
+  if (arrHit) {
+    const st = String(arrHit.SyncStatus || 'Pending').trim();
+    const cat = String(arrHit.Catalog || 'غير محدد').trim();
+    return {
+      source: 'arrivals',
+      item: arrHit,
+      label: `موجود في New Arrivals · الحالة: ${st} · الكتالوج: ${cat}`
+    };
+  }
+  return null;
+}
+
+function nsOnCodeInput_(i, val) {
+  if (!STATE.newStock || !Array.isArray(STATE.newStock.items) || !STATE.newStock.items[i]) return;
+  STATE.newStock.items[i].code = val;
+  STATE.newStock.items.forEach((rowItem, idx) => {
+    const warnEl = document.getElementById('nsDupWarn_' + idx);
+    if (!warnEl) return;
+    const dup = findNewStockDupDetail_(rowItem && rowItem.code, idx);
+    if (dup) {
+      warnEl.textContent = `⛔ كود الصنف مكرر — ${dup.label}`;
+      warnEl.style.display = 'block';
+    } else {
+      warnEl.textContent = '';
+      warnEl.style.display = 'none';
+    }
+  });
+}
+
 async function nsSubmitBatch() {
   const ns = STATE.newStock;
-  const valid = ns.items.filter(x => String(x.code || '').trim());
+  const valid = [];
+  const dupWarnings = [];
+  ns.items.forEach((x, idx) => {
+    const code = String(x && x.code || '').trim();
+    if (!code) return;
+    valid.push(x);
+    const dup = findNewStockDupDetail_(code, idx);
+    if (dup) {
+      dupWarnings.push(`• ${code.toUpperCase()} (صف #${idx + 1}): ${dup.label}`);
+    }
+  });
   if (!valid.length) { toast('Enter at least 1 SKU code'); return; }
+  if (dupWarnings.length) {
+    await klAlertModal({
+      title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+      message: `تم إيقاف الحفظ — لا يمكن إضافة أكواد أصناف مكررة:\n\n${dupWarnings.join('\n')}`,
+      okText: 'حسناً',
+      danger: true
+    });
+    return;
+  }
   ns.submitting = true;
   ns.statusMsg = 'Uploading ' + valid.length + ' rug(s) to Drive & New Arrivals...';
   render();
   try {
     const reqId = 'NS_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    const res = await apiPost({ action: 'batchAddNewStock', items: valid, requestId: reqId });
+    const res = await apiPost({ action: 'batchAddNewStock', items: valid, requestId: reqId }, { silentToast: true });
     if (res && res.ok) {
       ns.lastResult = res;
       if (Array.isArray(res.recentArrivals)) ns.recentArrivals = res.recentArrivals;
@@ -14299,13 +14526,31 @@ async function nsSubmitBatch() {
       if (res.addedCount > 0 && (!res.errors || !res.errors.length)) {
         ns.items = [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', notes: '', photoDataUrl: '' }];
       }
+    } else if (res && res.duplicate) {
+      ns.statusMsg = '⛔ ' + (res.error || 'تم إيقاف الحفظ — كود الصنف مسجل بالفعل.');
+      await klAlertModal({
+        title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+        message: res.error || 'تم إيقاف الحفظ لأن أحد أكواد الأصناف مسجل بالفعل.',
+        okText: 'حسناً',
+        danger: true
+      });
     } else {
       ns.statusMsg = '⚠️ ' + (res && res.error ? res.error : 'Batch upload failed');
       toast(ns.statusMsg);
     }
   } catch (e) {
-    ns.statusMsg = '⚠️ Network error';
-    toast('Network error');
+    if (e && e.duplicate) {
+      ns.statusMsg = '⛔ ' + (e.message || 'تم إيقاف الحفظ — كود الصنف مسجل بالفعل.');
+      await klAlertModal({
+        title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+        message: e.message || 'تم إيقاف الحفظ لأن أحد أكواد الأصناف مسجل بالفعل.',
+        okText: 'حسناً',
+        danger: true
+      });
+    } else {
+      ns.statusMsg = '⚠️ ' + (e && e.message ? e.message : 'Network error');
+      toast(ns.statusMsg);
+    }
   } finally {
     ns.submitting = false;
     render();
@@ -14315,14 +14560,20 @@ async function nsSubmitBatch() {
 function renderNewStockIntake() {
   const ns = STATE.newStock;
   const catOpts = ['', '400x300', '350x250', '300x200', '240x170', '200x140', 'Vintage', 'Olympus', 'GEM'];
-  const rowsHtml = ns.items.map((it, i) => `
+  const rowsHtml = ns.items.map((it, i) => {
+    const dupInfo = findNewStockDupDetail_(it.code, i);
+    return `
     <div class="card" style="padding:12px;margin-bottom:10px;border:1px solid var(--border);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div style="font-weight:700;font-size:13px;color:var(--gold-dark);">New Rug #${i + 1}</div>
         ${ns.items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="nsRemoveRow(${i})">Remove</button>` : ''}
       </div>
       <div class="form-row">
-        <div class="field-group" style="margin-bottom:8px;"><label>SKU Code *</label><input value="${esc(it.code)}" placeholder="2605-411-012" oninput="STATE.newStock.items[${i}].code=this.value" /></div>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label>SKU Code *</label>
+          <input value="${esc(it.code)}" placeholder="2605-411-012" oninput="nsOnCodeInput_(${i}, this.value)" />
+          <div id="nsDupWarn_${i}" style="display:${dupInfo ? 'block' : 'none'};margin-top:5px;padding:6px 9px;border-radius:7px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.45);color:#ef4444;font-size:11.5px;line-height:1.4;font-weight:600;">${dupInfo ? esc('⛔ كود الصنف مكرر — ' + dupInfo.label) : ''}</div>
+        </div>
         <div class="field-group" style="margin-bottom:8px;"><label>Size (cm)</label><input value="${esc(it.size)}" placeholder="300x200 cm" oninput="STATE.newStock.items[${i}].size=this.value" /></div>
       </div>
       <div class="form-row">
@@ -14346,7 +14597,8 @@ function renderNewStockIntake() {
         ${it.photoDataUrl ? `<button class="act-btn" onclick="nsClearPhoto(${i})">Clear Photo</button>` : ''}
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   const queueHtml = ns.recentArrivals.length
     ? ns.recentArrivals.slice(0, 15).map(q => `
@@ -14386,7 +14638,12 @@ function scAddToClientPdf(idx) {
   if (!item || !item.sku) return;
   const cur = String(STATE.clientPdf.skusText || '').trim();
   const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
-  if (!list.includes(item.sku)) list.push(item.sku);
+  const normSku = scNormSku(item.sku);
+  if (normSku && list.some(s => scNormSku(s) === normSku)) {
+    toast(item.sku + ' is already in Client PDF');
+    return;
+  }
+  list.push(item.sku);
   STATE.clientPdf.skusText = list.join('\n');
   if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   toast('Added ' + item.sku + ' to Client PDF (' + list.length + ')');
@@ -14398,25 +14655,66 @@ async function cpGeneratePdf() {
   const skus = String(cp.skusText || '').split(/[\s,;\n]+/).map(s => s.trim()).filter(Boolean);
   if (!client) { toast('Enter client name'); return; }
   if (!skus.length) { toast('Enter at least 1 SKU code'); return; }
+  const seenPdf = new Map();
+  const pdfDups = [];
+  skus.forEach((s, idx) => {
+    const k = klNormSkuKey_(s);
+    if (!k) return;
+    if (seenPdf.has(k)) {
+      const stockHit = findExistingStockSku_(s);
+      const det = stockHit ? ` — ${formatStockSkuDetail_(stockHit)}` : '';
+      pdfDups.push(`• ${s.toUpperCase()} (سطر #${idx + 1} مكرر مع سطر #${seenPdf.get(k)})${det}`);
+    } else {
+      seenPdf.set(k, idx + 1);
+    }
+  });
+  if (pdfDups.length) {
+    await klAlertModal({
+      title: 'كود الصنف مكرر في قائمة الـ PDF (Duplicate SKU)',
+      message: `تم إيقاف الإنشاء — توجد أكواد أصناف مكررة في القائمة:\n\n${pdfDups.join('\n')}`,
+      okText: 'حسناً',
+      danger: true
+    });
+    return;
+  }
   cp.loading = true;
   cp.statusMsg = 'Matching ' + skus.length + ' SKU(s) across active catalogs & building PDF...';
   cp.result = null;
   render();
   try {
     const reqId = 'CPDF_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    const res = await apiPost({ action: 'createClientSelectionPdf', client, skus, preserveOrder: !!cp.preserveOrder, requestId: reqId });
+    const res = await apiPost({ action: 'createClientSelectionPdf', client, skus, preserveOrder: !!cp.preserveOrder, requestId: reqId }, { silentToast: true });
     if (res && res.ok) {
       cp.result = res;
       cp.statusMsg = '✓ PDF Ready (' + res.totalPages + ' pages · ' + (res.matchedSkus || []).length + ' matched)';
       toast('Client Selection PDF ready!');
+    } else if (res && res.duplicate) {
+      cp.result = res;
+      cp.statusMsg = '⛔ ' + (res.error || 'Duplicate SKU detected');
+      await klAlertModal({
+        title: 'كود الصنف مكرر في قائمة الـ PDF (Duplicate SKU)',
+        message: res.error || 'توجد أكواد أصناف مكررة في القائمة.',
+        okText: 'حسناً',
+        danger: true
+      });
     } else {
       cp.result = res;
       cp.statusMsg = '⚠️ ' + (res && res.error ? res.error : 'Failed to build PDF');
       toast(cp.statusMsg);
     }
   } catch (e) {
-    cp.statusMsg = '⚠️ Network error';
-    toast('Network error');
+    if (e && e.duplicate) {
+      cp.statusMsg = '⛔ ' + (e.message || 'Duplicate SKU detected');
+      await klAlertModal({
+        title: 'كود الصنف مكرر في قائمة الـ PDF (Duplicate SKU)',
+        message: e.message || 'توجد أكواد أصناف مكررة في القائمة.',
+        okText: 'حسناً',
+        danger: true
+      });
+    } else {
+      cp.statusMsg = '⚠️ ' + (e && e.message ? e.message : 'Network error');
+      toast(cp.statusMsg);
+    }
   } finally {
     cp.loading = false;
     render();
@@ -15760,7 +16058,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.12')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.13')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -17430,7 +17728,8 @@ function openAddStockAuditModal() {
       </div>
       <div class="field-group">
         <label class="field-lbl">SKU / Item Code *</label>
-        <input id="addStockSkuInp" type="text" class="field-inp" placeholder="e.g. 2512-411-015" autocomplete="off" />
+        <input id="addStockSkuInp" type="text" class="field-inp" placeholder="e.g. 2512-411-015" autocomplete="off" oninput="checkAddStockSkuDup_()" />
+        <div id="addStockDupWarn" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.45);color:#ef4444;font-size:12px;line-height:1.45;font-weight:600;"></div>
       </div>
       <div class="field-group">
         <label class="field-lbl">Category</label>
@@ -17473,9 +17772,39 @@ function openAddStockAuditModal() {
   setTimeout(() => { const el = document.getElementById('addStockSkuInp'); if (el) el.focus(); }, 60);
 }
 
+function checkAddStockSkuDup_() {
+  const inp = document.getElementById('addStockSkuInp');
+  const warn = document.getElementById('addStockDupWarn');
+  const btn = document.getElementById('addStockSaveBtn');
+  if (!inp || !warn) return null;
+  const raw = String(inp.value || '').trim();
+  const hit = raw ? findExistingStockSku_(raw) : null;
+  if (hit) {
+    warn.textContent = `⛔ كود الصنف ${hit.code || raw.toUpperCase()} مسجل بالفعل — ${formatStockSkuDetail_(hit)}`;
+    warn.style.display = 'block';
+    if (btn) btn.disabled = true;
+    return hit;
+  }
+  warn.textContent = '';
+  warn.style.display = 'none';
+  if (btn) btn.disabled = false;
+  return null;
+}
+
 async function submitAddStockAudit_() {
   const rawSku = String((document.getElementById('addStockSkuInp') || {}).value || '').trim().toUpperCase();
   if (!rawSku) { toast('Please enter a SKU / Item Code'); return; }
+  const localDup = findExistingStockSku_(rawSku);
+  if (localDup) {
+    checkAddStockSkuDup_();
+    await klAlertModal({
+      title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+      message: `لا يمكن حفظ كود الصنف "${rawSku}" لأنه مسجل بالفعل في المخزون.\n\n${formatStockSkuDetail_(localDup)}`,
+      okText: 'حسناً',
+      danger: true
+    });
+    return;
+  }
   const cat = _toBackendStockCategory_((document.getElementById('addStockCatSel') || {}).value || 'Hand Knotted');
   let loc = (document.getElementById('addStockLocSel') || {}).value || '';
   if (loc === '__OTHER__') {
@@ -17488,15 +17817,24 @@ async function submitAddStockAudit_() {
   const btn = document.getElementById('addStockSaveBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
   try {
-    const res = await apiPost({ action: 'saveStockAudit', sku: rawSku, category: cat, status: st, location: loc, notes: notes, description: desc });
+    const res = await apiPost({ action: 'saveStockAudit', sku: rawSku, category: cat, status: st, location: loc, notes: notes, description: desc, preventDuplicate: true }, { silentToast: true });
     if (!res || !res.ok) {
-      toast((res && res.error) ? res.error : 'Could not add stock item');
+      if (res && res.duplicate) {
+        await klAlertModal({
+          title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+          message: res.error || `كود الصنف "${rawSku}" مسجل بالفعل في المخزون.`,
+          okText: 'حسناً',
+          danger: true
+        });
+      } else {
+        toast((res && res.error) ? res.error : 'Could not add stock item');
+      }
       if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
       return;
     }
     const items = STATE.knottedStock.items || [];
-    const normNew = rawSku.replace(/[\s/_-]+/g, '');
-    const existing = items.find(x => String(x.code || '').toUpperCase().replace(/[\s/_-]+/g, '') === normNew);
+    const normNew = klNormSkuKey_(rawSku);
+    const existing = items.find(x => klNormSkuKey_(x.code) === normNew);
     const audDate = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
     const savedDesc = (res.audit && res.audit.description) ? res.audit.description : desc;
     const savedSize = (res.audit && res.audit.size) ? res.audit.size : '';
@@ -17533,7 +17871,16 @@ async function submitAddStockAudit_() {
     render();
     toast(`Added ${rawSku} (${cat}${loc ? ' · ' + loc : ''})`);
   } catch (e) {
-    toast(e.message || 'Network error adding stock item');
+    if (e && e.duplicate) {
+      await klAlertModal({
+        title: 'كود الصنف مسجل بالفعل (Duplicate SKU)',
+        message: e.message || `كود الصنف "${rawSku}" مسجل بالفعل في المخزون.`,
+        okText: 'حسناً',
+        danger: true
+      });
+    } else {
+      toast(e.message || 'Network error adding stock item');
+    }
     if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
   }
 }
@@ -19451,7 +19798,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.12 · kl-command-center-v4.9.12) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.13 · kl-command-center-v4.9.13) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -19486,7 +19833,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.12') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.13') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
