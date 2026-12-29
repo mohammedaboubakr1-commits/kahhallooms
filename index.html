@@ -5121,7 +5121,7 @@ textarea:focus-visible,
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.16</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.17</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -5229,7 +5229,7 @@ textarea:focus-visible,
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v4.9.16';
+const APP_VERSION = 'v4.9.17';
 const MIN_BACKEND_VERSION = 'v4.9.10';
 function compareSemver_(a, b) {
   const parse = (v) => {
@@ -16141,7 +16141,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.16')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.17')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -17346,7 +17346,8 @@ async function refreshStockRugPhotos() {
   try {
     const res = await apiPost({ action: 'refreshRugPhotos' }, { silentToast: true, timeoutMs: 120000 });
     if (!res || !res.ok) {
-      toast('Failed to refresh photos: ' + ((res && res.error) ? res.error : 'Please try again.'));
+      const errMsg = (res && res.error) ? res.error : 'Please try again.';
+      toast('Failed to refresh photos: ' + errMsg);
     } else {
       ks.items = (res.items || []).map(it => {
         const merged = Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' });
@@ -17356,12 +17357,22 @@ async function refreshStockRugPhotos() {
       if (res.summary) ks.summary = res.summary;
       ks.error = '';
       const idxCount = Number(res.photoIndexCount || 0);
-      toast(idxCount > 0
-        ? `Photos refreshed — ${idxCount.toLocaleString()} rug photos indexed`
-        : 'Photos refreshed');
+      if (res.partial) {
+        const partialNote = res.usedFastApi
+          ? 'Partial scan (time budget reached) — merged with cached photos.'
+          : 'Partial scan — enable Advanced Drive API in Apps Script Services for fast full scans.';
+        toast(idxCount > 0
+          ? `Photos updated (${idxCount.toLocaleString()} indexed) — ${partialNote}`
+          : partialNote);
+      } else {
+        toast(idxCount > 0
+          ? `Photos refreshed — ${idxCount.toLocaleString()} rug photos indexed`
+          : 'Photos refreshed');
+      }
     }
   } catch (e) {
-    toast('Failed to refresh photos: ' + (e && e.message ? e.message : 'Network error'));
+    const errMsg = (e && e.message) ? e.message : (typeof e === 'string' && e ? e : 'Network error');
+    toast('Failed to refresh photos: ' + errMsg);
   } finally {
     ks.refreshingPhotos = false;
     render();
@@ -20062,7 +20073,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.16 · kl-command-center-v4.9.16) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.17 · kl-command-center-v4.9.17) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -20097,7 +20108,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.16') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.17') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
