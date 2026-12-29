@@ -5099,7 +5099,7 @@ textarea:focus-visible,
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.14</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.15</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -5207,7 +5207,7 @@ textarea:focus-visible,
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v4.9.14';
+const APP_VERSION = 'v4.9.15';
 const MIN_BACKEND_VERSION = 'v4.9.10';
 function compareSemver_(a, b) {
   const parse = (v) => {
@@ -16119,7 +16119,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.14')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.15')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -17681,11 +17681,29 @@ function getFilteredKnottedItems_() {
   });
 }
 
+function _stripSkuBracketPrefix_(text) {
+  return String(text || '').replace(/^\s*\[[^\]]+\]\s*/, '').trim();
+}
+
+function _descSyncStatusBadgeHtml_(it) {
+  const st = (it && it.descSyncStatus) ? String(it.descSyncStatus) : (it && it.pendingOdoo ? 'pending_odoo' : 'synced');
+  if (st === 'app_updated') {
+    return '<span class="badge gold" style="font-size:10.5px;padding:1px 7px;">Updated in App · Ready for Odoo</span>';
+  }
+  if (st === 'pending_odoo') {
+    return '<span class="badge amber" style="font-size:10.5px;padding:1px 7px;">Pending Odoo</span>';
+  }
+  return '<span class="badge green" style="font-size:10.5px;padding:1px 7px;">Synced with Odoo</span>';
+}
+
 function openStockAuditModal(code) {
   if (!requireAdmin_()) return;
   const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
   if (!it) { toast('Rug not found in stock list'); return; }
   const normLoc = normalizeStockLocation_(it.location);
+  const editableDesc = (it.pendingOdoo && String(it.description || '').startsWith('Pending Odoo Entry'))
+    ? ''
+    : _stripSkuBracketPrefix_(it.description || '');
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div class="card" style="padding:10px 12px;gap:4px;">
@@ -17693,7 +17711,6 @@ function openStockAuditModal(code) {
           <strong style="font-size:14px;">${esc(it.code)}</strong>
           ${_stockCategoryBadgeHtml_(it)}
         </div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.35;">${esc(it.description)}</div>
         <div style="font-size:11.5px;color:var(--ink);margin-top:2px;">
           Size: <strong>${esc(it.size)}</strong> · Pre-VAT: <strong>${it.preVatPrice ? fmtMoney(it.preVatPrice) + ' EGP' : '—'}</strong> · Incl. 14% VAT: <strong>${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : '—'}</strong>
         </div>
@@ -17701,8 +17718,11 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
-        <label class="field-lbl">Description (Size &amp; SQM auto-recalculate · Leave blank to reset to Odoo default)</label>
-        <textarea id="auditDescInp" class="field-inp" rows="3" maxlength="600" placeholder="e.g. Rug_Machine Made/Olympus - Color: Gray - Size: 1.50x0.80=1.20sqm...">${esc(it.pendingOdoo && String(it.description || '').startsWith('Pending Odoo Entry') ? '' : (it.description || ''))}</textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+          <label class="field-lbl" style="margin:0;">Description (Unified with Odoo · Size &amp; SQM auto-recalculate)</label>
+          ${_descSyncStatusBadgeHtml_(it)}
+        </div>
+        <textarea id="auditDescInp" class="field-inp" rows="3" maxlength="600" placeholder="e.g. Rug_Machine Made/Olympus - Color: Gray - Size: 1.50x0.80=1.20sqm...">${esc(editableDesc)}</textarea>
       </div>
 
       <div class="field-group">
@@ -17779,17 +17799,21 @@ async function submitStockAudit_(code) {
       return;
     }
     const target = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
-    const clearedDesc = !desc && target && !target.pendingOdoo;
+    const clearedDesc = !desc && target && !target.pendingOdoo && !(res.audit && res.audit.description);
     if (target) {
       if (cat) target.category = cat;
       target.status = st;
       target.location = normalizeStockLocation_(loc);
       target.notes = notes;
-      if (desc) {
-        target.description = (res.audit && res.audit.description) ? res.audit.description : desc;
-        if (res.audit && res.audit.size) target.size = res.audit.size;
-        if (res.audit && res.audit.sqm) target.sqm = res.audit.sqm;
+      if (res.audit && res.audit.description) {
+        target.description = res.audit.description;
+      } else if (desc) {
+        target.description = _stripSkuBracketPrefix_(desc);
       }
+      if (res.audit && res.audit.descSyncStatus) target.descSyncStatus = res.audit.descSyncStatus;
+      if (res.audit && res.audit.odooDescription !== undefined) target.odooDescription = res.audit.odooDescription;
+      if (res.audit && res.audit.size) target.size = res.audit.size;
+      if (res.audit && res.audit.sqm) target.sqm = res.audit.sqm;
       target.lastAudited = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
       target.isAudited = true;
     }
@@ -17946,6 +17970,8 @@ async function submitAddStockAudit_() {
         code: rawSku,
         category: cat,
         description: savedDesc || 'Pending Odoo Entry (auto-completes on next Odoo export)',
+        odooDescription: '',
+        descSyncStatus: 'pending_odoo',
         size: savedSize || '—',
         sqm: savedSqm || 0,
         preVatPrice: 0,
@@ -18448,6 +18474,7 @@ function renderKnottedStock() {
   const legacyGemCount = allItems.filter(x => normalizeStockLocation_(x.location) === 'GEM').length;
   const hasBothFactory = STOCK_FACTORY_LOCATIONS.every(l => locFilters.includes(l));
   const bulkCount = Array.isArray(ks.bulkSelected) ? ks.bulkSelected.length : 0;
+  const kpiOdooSyncCount = allItems.filter(x => !!x.pendingOdoo || x.descSyncStatus === 'app_updated').length;
 
   return `
     <div class="card dark-hero border-gold" style="margin-bottom:10px;" onclick="closeStockActionsMenu_()">
@@ -18486,7 +18513,7 @@ function renderKnottedStock() {
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('sold')">${KL_SVG.download} Odoo Export: Sold</button>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('locations')">${KL_SVG.download} Odoo Export: Locations</button>
-            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Odoo Export: Pending Odoo (${kpiPendingOdoo})</button>
+            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Odoo Export: Products Sync (${kpiOdooSyncCount})</button>
             <button type="button" id="stockActionsExportBtn" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} ${hasAnyFilter ? `Export Filtered Stock (${filteredList.length}) (.xlsx)` : `Export Full Stock (${filteredList.length}) (.xlsx)`}</button>
             ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>` : ''}
             <div class="kl-actions-sep"></div>
@@ -18725,19 +18752,20 @@ function exportKnottedStockExcel() {
       });
     }
 
-    const pendingItems = _getOdooPendingItems_();
-    if (pendingItems.length) {
+    const syncItems = _getOdooProductsSyncItems_();
+    if (syncItems.length) {
       sheets.push({
-        name: 'Pending Odoo',
-        title: 'KAHHAL LOOMS — Pending Odoo Entries (Ready to Enter in Odoo)',
-        subtitle: `Date: ${STATE.today} · ${pendingItems.length} Rugs not yet in Odoo`,
-        headers: ['Internal Reference', 'Product Category', 'Description', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
-        colWidths: [18, 22, 34, 13, 9, 22, 16, 12, 28, 13],
-        rows: pendingItems.map(x => {
-          const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+        name: 'Odoo Products Sync',
+        title: 'KAHHAL LOOMS — Odoo Products Sync (New Products & Updated Descriptions)',
+        subtitle: `Date: ${STATE.today} · ${syncItems.length} Rug(s) ready for Odoo Products Import`,
+        headers: ['Internal Reference', 'Name', 'Product Category', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited', 'Sync Action'],
+        colWidths: [18, 38, 22, 13, 9, 20, 16, 12, 28, 13, 20],
+        rows: syncItems.map(x => {
+          const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
           const qty = String(x.status || '') === 'Sold' ? 0 : 1;
+          const syncAction = x.pendingOdoo ? 'New Product' : 'Update Description';
           return {
-            cells: [x.code, getEffectiveStockCategory_(x), cleanDesc, x.size || '', Number(x.sqm || 0), normalizeStockLocation_(x.location) || '', qty, x.status || 'Available', x.notes || '', x.lastAudited || '']
+            cells: [x.code, cleanName, getEffectiveStockCategory_(x), x.size || '', Number(x.sqm || 0), normalizeStockLocation_(x.location) || '', qty, x.status || 'Available', x.notes || '', x.lastAudited || '', syncAction]
           };
         }),
         orientation: 'landscape'
@@ -18760,6 +18788,10 @@ function _getOdooPendingItems_() {
   return (STATE.knottedStock.items || []).filter(x => !!x.pendingOdoo);
 }
 
+function _getOdooProductsSyncItems_() {
+  return (STATE.knottedStock.items || []).filter(x => !!x.pendingOdoo || x.descSyncStatus === 'app_updated');
+}
+
 function _getOdooLocationItems_(auditedOnly) {
   return (STATE.knottedStock.items || []).filter(x => {
     const loc = normalizeStockLocation_(x.location);
@@ -18780,7 +18812,9 @@ function _toOdooProductLabel_(it) {
 function openOdooExportModal_(mode, auditedOnlyOpt) {
   if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
   if (mode === 'pending') {
-    const items = _getOdooPendingItems_();
+    const items = _getOdooProductsSyncItems_();
+    const newCount = items.filter(x => !!x.pendingOdoo).length;
+    const updatedCount = items.length - newCount;
     const byLoc = {};
     const byCat = {};
     items.forEach(x => {
@@ -18796,10 +18830,14 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
     const html = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · PENDING ODOO</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · ODOO PRODUCTS SYNC</div>
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:20px;color:#fbbf24;font-variant-numeric:tabular-nums;">${items.length}</strong>
-            <span style="font-size:12px;color:rgba(255,255,255,0.78);">rug(s) pending entry on Odoo across ${locBreakdown.length} location(s)</span>
+            <span style="font-size:12px;color:rgba(255,255,255,0.78);">rug(s) ready for Odoo Products Import across ${locBreakdown.length} location(s)</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+            <span class="badge amber" style="font-size:11px;">New Product: ${newCount}</span>
+            <span class="badge gold" style="font-size:11px;">Update Description: ${updatedCount}</span>
           </div>
           ${locBreakdown.length ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
@@ -18819,42 +18857,43 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
               <thead>
                 <tr>
                   <th>Internal Reference</th>
-                  <th>Category</th>
-                  <th>Description</th>
+                  <th>Sync Action</th>
+                  <th>Name</th>
+                  <th>Product Category</th>
                   <th>Size</th>
                   <th>Location</th>
-                  <th>Notes</th>
                   <th>Last Audited</th>
                 </tr>
               </thead>
               <tbody>
                 ${previewRows.map(x => {
                   const l = normalizeStockLocation_(x.location);
-                  const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+                  const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
+                  const isNew = !!x.pendingOdoo;
                   return `
                   <tr>
                     <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+                    <td style="white-space:nowrap;"><span class="badge ${isNew ? 'amber' : 'gold'}" style="font-size:10.5px;">${isNew ? 'New Product' : 'Update Description'}</span></td>
+                    <td style="max-width:220px;white-space:normal;">${esc(cleanName || '—')}</td>
                     <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
-                    <td style="max-width:200px;white-space:normal;">${esc(cleanDesc || '—')}</td>
                     <td style="white-space:nowrap;">${esc(x.size || '—')}</td>
                     <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
-                    <td style="max-width:180px;white-space:normal;">${esc(x.notes || '—')}</td>
                     <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
             </table>
           </div>
-          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} pending rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
-        ` : `<div class="empty">No rugs are currently marked as Pending Odoo.</div>`}
+          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
+        ` : `<div class="empty">No Pending Odoo rugs or App-updated descriptions to sync.</div>`}
 
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-          <button type="button" class="btn-sm gold" onclick="downloadOdooPendingExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Pending Odoo (.xlsx)</button>
+          <button type="button" class="btn-sm gold" onclick="downloadOdooPendingExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Products Sync (.xlsx)</button>
         </div>
       </div>
     `;
-    openModal('Odoo Export — Pending Odoo Entries', html);
+    openModal('Odoo Export — Products Sync', html);
     return;
   }
 
@@ -19056,39 +19095,43 @@ function downloadOdooLocationsExcel_(auditedOnly) {
 }
 
 function downloadOdooPendingExcel_() {
-  const items = _getOdooPendingItems_();
-  if (!items.length) { toast('No Pending Odoo rugs to export'); return; }
+  const items = _getOdooProductsSyncItems_();
+  if (!items.length) { toast('No Pending Odoo rugs or updated descriptions to export'); return; }
+  const newCount = items.filter(x => !!x.pendingOdoo).length;
+  const updatedCount = items.length - newCount;
   const rows = items.map(x => {
-    const cleanDesc = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : (x.description || '');
+    const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
     const qty = String(x.status || '') === 'Sold' ? 0 : 1;
+    const syncAction = x.pendingOdoo ? 'New Product' : 'Update Description';
     return {
       cells: [
         x.code,
+        cleanName,
         getEffectiveStockCategory_(x),
-        cleanDesc,
         x.size || '',
         Number(x.sqm || 0),
         normalizeStockLocation_(x.location) || '',
         qty,
         x.status || 'Available',
         x.notes || '',
-        x.lastAudited || ''
+        x.lastAudited || '',
+        syncAction
       ]
     };
   });
   const sheets = [{
-    name: 'Pending Odoo',
-    title: 'KAHHAL LOOMS — Pending Odoo Entries (Ready to Enter in Odoo)',
-    subtitle: `Date: ${STATE.today} · ${items.length} Rug(s) Pending Entry · Source: Stock Audit`,
-    headers: ['Internal Reference', 'Product Category', 'Description', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
-    colWidths: [18, 22, 34, 13, 9, 20, 16, 12, 28, 13],
+    name: 'Odoo Products Sync',
+    title: 'KAHHAL LOOMS — Odoo Products Sync (New Products & Updated Descriptions)',
+    subtitle: `Date: ${STATE.today} · ${items.length} Rug(s) (${newCount} New Product · ${updatedCount} Update Description) · Odoo Products Import Format`,
+    headers: ['Internal Reference', 'Name', 'Product Category', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited', 'Sync Action'],
+    colWidths: [18, 38, 22, 13, 9, 20, 16, 12, 28, 13, 20],
     rows: rows,
     orientation: 'landscape'
   }];
   const blob = buildA4PrintXlsxBlob(sheets);
-  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Pending_${STATE.today}.xlsx`, 'Pending Odoo Export');
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Products_Sync_${STATE.today}.xlsx`, 'Odoo Products Sync Export');
   closeModal();
-  toast(`Pending Odoo Excel exported (${items.length} rugs)!`);
+  toast(`Odoo Products Sync Excel exported (${items.length} rugs)!`);
 }
 /* ==================== 3. VAT (14%) MODULE ==================== */
 
@@ -19963,7 +20006,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.14 · kl-command-center-v4.9.14) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.15 · kl-command-center-v4.9.15) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -19998,7 +20041,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.14') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.15') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
