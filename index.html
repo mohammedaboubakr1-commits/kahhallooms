@@ -4370,6 +4370,28 @@ body:not(.theme-light) .kl-filter-toggle-btn.has-active {
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
+.kl-photo-refresh-btn {
+  white-space: nowrap;
+}
+.kl-photo-refresh-btn:disabled,
+.kl-photo-refresh-btn.is-loading {
+  opacity: 0.78;
+  cursor: wait;
+  border-color: var(--gold) !important;
+}
+.kl-btn-spinner {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: klSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes klSpin {
+  to { transform: rotate(360deg); }
+}
 .kl-stock-search-inp {
   padding: 8px 12px;
   border-radius: 10px;
@@ -5099,7 +5121,7 @@ textarea:focus-visible,
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.15</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.16</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -5207,7 +5229,7 @@ textarea:focus-visible,
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v4.9.15';
+const APP_VERSION = 'v4.9.16';
 const MIN_BACKEND_VERSION = 'v4.9.10';
 function compareSemver_(a, b) {
   const parse = (v) => {
@@ -5308,7 +5330,7 @@ let STATE = {
   },
   desktopViewMode: (function(){ try { return localStorage.getItem('kl_desktop_view_mode') || 'grid'; } catch(e){ return 'grid'; } })(),
   cashFlow: { loading: false, error: '', data: null, activeSection: 'mk', monthFilter: 'ALL', hkViewMode: 'ledger', mkViewMode: 'ledger' },
-  knottedStock: { loading: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
+  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
@@ -5901,7 +5923,7 @@ const HEAVY_API_ACTIONS = new Set([
   'createStockQuotation', 'createTuftedQuotation', 'createClientSelectionPdf',
   'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
   'extractVatInvoice', 'saveVatEntry', 'initNewYearSheets', 'getKnottedStockInventory',
-  'getCashFlowBreakdown', 'configureMorningBriefing'
+  'refreshRugPhotos', 'getCashFlowBreakdown', 'configureMorningBriefing'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -5929,7 +5951,7 @@ async function apiPost(payload, opts) {
   if (!url || !token) { lockApp(true, true); throw new Error('Session expired'); }
   setLoading(true);
   try {
-    const timeoutMs = HEAVY_API_ACTIONS.has(payload && payload.action) ? 65000 : 25000;
+    const timeoutMs = (opts && opts.timeoutMs) || (HEAVY_API_ACTIONS.has(payload && payload.action) ? 65000 : 25000);
     const res = await fetchWithTimeout_(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -16119,7 +16141,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.15')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.16')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -17315,6 +17337,37 @@ async function loadKnottedStock(forceRefresh) {
   render();
 }
 
+async function refreshStockRugPhotos() {
+  const ks = STATE.knottedStock;
+  if (ks.refreshingPhotos || ks.loading) return;
+  ks.refreshingPhotos = true;
+  ks.actionsMenuOpen = false;
+  render();
+  try {
+    const res = await apiPost({ action: 'refreshRugPhotos' }, { silentToast: true, timeoutMs: 120000 });
+    if (!res || !res.ok) {
+      toast('Failed to refresh photos: ' + ((res && res.error) ? res.error : 'Please try again.'));
+    } else {
+      ks.items = (res.items || []).map(it => {
+        const merged = Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' });
+        merged.location = normalizeStockLocation_(merged.location);
+        return merged;
+      });
+      if (res.summary) ks.summary = res.summary;
+      ks.error = '';
+      const idxCount = Number(res.photoIndexCount || 0);
+      toast(idxCount > 0
+        ? `Photos refreshed — ${idxCount.toLocaleString()} rug photos indexed`
+        : 'Photos refreshed');
+    }
+  } catch (e) {
+    toast('Failed to refresh photos: ' + (e && e.message ? e.message : 'Network error'));
+  } finally {
+    ks.refreshingPhotos = false;
+    render();
+  }
+}
+
 function setStockCategoryFilter(cat) {
   STATE.knottedStock.categoryFilter = cat || 'All';
   STATE.knottedStock.pageLimit = 60;
@@ -18501,6 +18554,9 @@ function renderKnottedStock() {
              oninput="onKnottedSearchInput(this.value)" />
       <button type="button" id="stockFilterToggleBtn" class="kl-filter-toggle-btn ${activeFilterCount ? 'has-active' : ''} ${drawerOpen ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('stock')">
         ${KL_SVG.filter} <span>Filters</span>${activeFilterCount ? `<span class="kl-filter-count">${activeFilterCount}</span>` : ''}
+      </button>
+      <button type="button" id="stockRefreshPhotosBtn" class="kl-filter-toggle-btn kl-photo-refresh-btn ${ks.refreshingPhotos ? 'is-loading' : ''}" onclick="refreshStockRugPhotos()" ${ks.refreshingPhotos ? 'disabled' : ''} title="Rescan Rugs Picture &amp; under preparations in Drive to load newly uploaded photos immediately">
+        ${ks.refreshingPhotos ? '<span class="kl-btn-spinner" aria-hidden="true"></span><span>Refreshing photos...</span>' : `${KL_SVG.camera}<span>Refresh Photos</span>`}
       </button>
       <div class="kl-actions-wrap">
         <button type="button" class="btn-sm gold" style="padding:7px 12px;font-size:12.5px;" onclick="toggleStockActionsMenu_(event)">
@@ -20006,7 +20062,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.15 · kl-command-center-v4.9.15) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.16 · kl-command-center-v4.9.16) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -20041,7 +20097,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.15') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.16') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
