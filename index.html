@@ -147,7 +147,7 @@
       position: absolute; top: -4px; right: -4px;
       min-width: 16px; height: 16px; padding: 0 4px;
       border-radius: 999px; background: var(--gold); color: #1C1917;
-      font-size: 10px; font-weight: 800; line-height: 16px; text-align: center;
+      font-size: 11px; font-weight: 800; line-height: 16px; text-align: center;
       box-shadow: 0 1px 4px rgba(0,0,0,0.45);
       display: none; pointer-events: none;
     }
@@ -255,7 +255,7 @@
     }
     @media (max-width: 460px) {
       .floating-dock { gap: 1px; padding: 4px; }
-      .floating-dock .nav-tab { padding: 8px 8px; font-size: 10.5px; gap: 3px; flex-direction: column; }
+      .floating-dock .nav-tab { padding: 8px 8px; font-size: 11px; gap: 3px; flex-direction: column; }
       .floating-dock .nav-tab.active { padding: 8px 11px; }
       .floating-dock .nav-tab .ico-svg { width: 16px; height: 16px; }
     }
@@ -353,9 +353,9 @@
     }
     .step-item.done .step-dot { background: var(--green); color: #fff; }
     .step-item.current .step-dot { background: var(--gold); color: #1C1917; box-shadow: 0 0 0 3px rgba(197,160,89,0.28); }
-    .step-lbl { font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.15; }
+    .step-lbl { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.15; }
     .step-item.done .step-lbl, .step-item.current .step-lbl { color: var(--ink); }
-    .step-date { font-size: 9px; color: var(--gold-dark); font-weight: 600; min-height: 11px; }
+    .step-date { font-size: 11px; color: var(--gold-dark); font-weight: 600; min-height: 11px; }
 
     .eta-box {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -730,7 +730,7 @@
       padding: 7px 2px !important;
       flex-direction: column !important;
       gap: 3px !important;
-      font-size: 10px !important;
+      font-size: 11px !important;
       line-height: 1.1 !important;
       white-space: nowrap !important;
       overflow: hidden !important;
@@ -875,7 +875,7 @@
     .qt-opt1-body { display: flex; gap: 12px; align-items: stretch; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
     .qt-thumb-wrap { position: relative; width: 165px; height: 220px; flex-shrink: 0; border-radius: 16px; border: 1.5px solid var(--border); background: #FFFFFF; padding: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
     .qt-thumb-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 10px; }
-    .qt-hd-tag { position: absolute; bottom: 7px; right: 7px; background: rgba(28,25,23,0.78); color: #FFFFFF; font-size: 9.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; pointer-events: none; }
+    .qt-hd-tag { position: absolute; bottom: 7px; right: 7px; background: rgba(28,25,23,0.78); color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px; pointer-events: none; }
     .qt-opt1-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .qt-summary-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
     .qt-summary-row.total { font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: none; padding-top: 8px; }
@@ -886,24 +886,6 @@
       .qt-thumb-wrap { width: 138px; height: 188px; }
     }
 
-    /* === CARD REORDERING (DRAG & DROP + MOBILE UP/DOWN) === */
-    .reorder-wrap { position: relative; min-width: 0; transition: transform .15s ease, opacity .15s ease; }
-    .reorder-wrap.dragging { opacity: 0.45; transform: scale(0.98); }
-    .reorder-wrap.drag-over { outline: 2.5px dashed var(--gold); outline-offset: 3px; border-radius: 28px; }
-    .reorder-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: #3D3935; color: #FFFFFF; padding: 6px 10px;
-      border-radius: 16px 16px 6px 6px; margin-bottom: -10px; padding-bottom: 14px;
-      font-size: 11px; font-weight: 600;
-    }
-    .reorder-grip { display: inline-flex; align-items: center; gap: 5px; cursor: grab; touch-action: none; user-select: none; color: var(--gold); }
-    .reorder-btns { display: inline-flex; gap: 4px; }
-    .reorder-btn {
-      background: rgba(255,255,255,0.14); color: #FFFFFF; border: none;
-      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .reorder-btn:active { transform: scale(0.93); background: var(--gold); color: #1C1917; }
-    .reorder-btn:disabled { opacity: 0.32; cursor: default; }
     .today-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     @media (min-width: 768px) { .today-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
     .empty.compact { padding: 12px 14px; font-size: 12px; text-align: left; }
@@ -927,7 +909,7 @@
       position: absolute; top: 3px; right: 6px;
       min-width: 17px; height: 17px; padding: 0 5px;
       border-radius: 999px; background: #dc2626; color: #fff;
-      font-size: 10px; font-weight: 800; line-height: 17px;
+      font-size: 11px; font-weight: 800; line-height: 17px;
       text-align: center; box-shadow: 0 2px 6px rgba(220,38,38,0.45);
       pointer-events: none;
     }
@@ -945,7 +927,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       padding: 8px 4px; border-radius: 14px;
       border: 1px solid var(--border); background: var(--surface);
-      color: var(--ink); font-size: 10.5px; font-weight: 700; line-height: 1.15;
+      color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.15;
       cursor: pointer; transition: all 0.15s ease;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
       white-space: nowrap;
@@ -961,7 +943,7 @@
       padding: 10px 12px !important;
     }
     .today-kpi-grid .kpi-label {
-      font-size: 10.5px !important;
+      font-size: 11px !important;
       padding-right: 14px !important;
       white-space: nowrap;
       overflow: hidden;
@@ -1056,10 +1038,10 @@
   margin: 8px 0 6px; padding: 7px 6px; background: var(--surface-soft);
   border: 1px solid var(--border); border-radius: 10px;
 }
-.ws-step { text-align: center; font-size: 10px; color: var(--muted); font-weight: 600; position: relative; }
+.ws-step { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; position: relative; }
 .ws-dot {
   width: 18px; height: 18px; border-radius: 50%; margin: 0 auto 3px;
-  display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;
   background: #E7E2DA; color: #78716C;
 }
 .ws-step.done .ws-dot { background: #15803D; color: #fff; }
@@ -1221,14 +1203,14 @@ body {
 .act-btn svg { flex-shrink: 0 !important; }
 .stepper.steps-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 .stepper.steps-6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 2px !important; padding: 10px 4px !important; }
-.stepper.steps-6 .step-dot { width: 20px !important; height: 20px !important; font-size: 10px !important; }
-.stepper.steps-6 .step-lbl { font-size: 9px !important; line-height: 1.15 !important; letter-spacing: -0.2px; }
-.stepper.steps-6 .step-date { font-size: 8.5px !important; }
+.stepper.steps-6 .step-dot { width: 20px !important; height: 20px !important; font-size: 11px !important; }
+.stepper.steps-6 .step-lbl { font-size: 11px !important; line-height: 1.15 !important; letter-spacing: -0.2px; }
+.stepper.steps-6 .step-date { font-size: 11px !important; }
 @media (max-width: 420px) {
   .stepper.steps-6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; row-gap: 8px !important; column-gap: 4px !important; padding: 10px 6px !important; }
-  .stepper.steps-6 .step-dot { width: 22px !important; height: 22px !important; font-size: 10.5px !important; }
-  .stepper.steps-6 .step-lbl { font-size: 10px !important; letter-spacing: 0 !important; }
-  .stepper.steps-6 .step-date { font-size: 9px !important; }
+  .stepper.steps-6 .step-dot { width: 22px !important; height: 22px !important; font-size: 11px !important; }
+  .stepper.steps-6 .step-lbl { font-size: 11px !important; letter-spacing: 0 !important; }
+  .stepper.steps-6 .step-date { font-size: 11px !important; }
 }
 .act-btn.primary {
   background: rgba(28, 25, 23, 0.80) !important;
@@ -1578,7 +1560,7 @@ body.modal-open, html.modal-open {
     margin-left: auto;
     background: #dc2626;
     color: #fff;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 800;
     padding: 1px 6px;
     border-radius: 999px;
@@ -1586,7 +1568,7 @@ body.modal-open, html.modal-open {
   }
   .side-divider { height: 1px; background: var(--border); margin: 14px 4px; }
   .side-sec-title {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.7px;
     text-transform: uppercase;
@@ -1860,7 +1842,7 @@ body {
   min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: 999px;
   background: #B49068; color: #242321;
-  font-size: 9.5px; font-weight: 800;
+  font-size: 11px; font-weight: 800;
   align-items: center; justify-content: center;
   border: 1.5px solid #2E2D2B;
 }
@@ -1924,7 +1906,7 @@ body {
   background: rgba(180, 144, 104, 0.22);
   border: 1px solid rgba(180, 144, 104, 0.38);
   color: #E0C9AB;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
   pointer-events: none;
 }
 .crm-clear-btn { right: 52px !important; }
@@ -1997,7 +1979,7 @@ body {
 }
 .kl-open-balance-card:active { transform: scale(0.988); }
 .kl-ob-label {
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.9px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.9px;
   color: #7D7A74; margin-bottom: 4px;
 }
 .kl-ob-val {
@@ -2188,7 +2170,7 @@ body {
   gap: 3px !important;
   padding: 8px 2px !important;
   border-radius: 20px !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
   color: rgba(246, 245, 242, 0.84) !important;
   background: transparent !important;
@@ -2214,7 +2196,7 @@ body {
   border-radius: 999px !important;
   background: #CBB08D !important;
   color: #242321 !important;
-  font-size: 9.5px !important;
+  font-size: 11px !important;
   font-weight: 800 !important;
   line-height: 17px !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
@@ -3467,35 +3449,7 @@ body.theme-light .kl-quick-pills-3 .quick-btn.gold-accent .ico-svg {
   transform: scale(0.95) !important;
 }
 
-/* Tactile Pointer Specular Glare & Spring Press on Glass Cards */
-.card::before,
-.kpi-card::before,
-.kl-open-balance-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    180px circle at var(--kl-gx, 50%) var(--kl-gy, 20%),
-    rgba(255, 255, 255, 0.58) 0%,
-    rgba(197, 160, 89, 0.15) 36%,
-    transparent 72%
-  );
-  opacity: var(--kl-glare, 0);
-  transition: opacity 0.26s ease;
-  z-index: 1;
-}
-body:not(.theme-light) .card::before,
-body:not(.theme-light) .kpi-card::before,
-body:not(.theme-light) .kl-open-balance-card::before {
-  background: radial-gradient(
-    180px circle at var(--kl-gx, 50%) var(--kl-gy, 20%),
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(197, 160, 89, 0.16) 38%,
-    transparent 72%
-  );
-}
+/* Spring Press on Glass Cards */
 .kpi-card.clickable:hover,
 .kl-open-balance-card:hover {
   transform: translateY(-2px) scale(1.007) !important;
@@ -4377,7 +4331,7 @@ body:not(.theme-light) .kl-filter-toggle-btn.has-active {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   background: #C5A059;
   color: #1B1C1F;
@@ -4400,7 +4354,7 @@ body:not(.theme-light) .kl-filter-toggle-btn.has-active {
   margin-bottom: 0;
 }
 .kl-filter-drawer-lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -4543,7 +4497,7 @@ body:not(.theme-light) .kl-active-chip {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   background: var(--gold);
   color: #1B1C1F;
@@ -4556,7 +4510,7 @@ body:not(.theme-light) .kl-active-chip {
   margin-bottom: 8px;
 }
 .kl-hk-subbox-title {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--gold-dark);
   letter-spacing: 0.4px;
@@ -4588,7 +4542,7 @@ body:not(.theme-light) .kl-hk-subbox-title {
   font-variant-numeric: tabular-nums;
 }
 .kl-size-btn .sz-cnt {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -4786,6 +4740,265 @@ body:not(.theme-light) .kl-size-btn.active {
     height: 46px;
   }
 }
+
+/* ==================== v4.9.12 UNIFIED BUTTON VARIANTS (DARK & LIGHT MODE) ==================== */
+.act-btn.gold {
+  background: linear-gradient(135deg, #1E1F24 0%, #141519 100%) !important;
+  color: #F5D08A !important;
+  border: 1px solid rgba(197, 160, 89, 0.78) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(245, 208, 138, 0.14) !important;
+}
+.act-btn.gold:hover {
+  border-color: #E2B86B !important;
+  color: #FFE4AD !important;
+  box-shadow: 0 4px 14px rgba(197, 160, 89, 0.24) !important;
+}
+body.theme-light .act-btn.gold {
+  background: linear-gradient(135deg, #1B1C1F 0%, #262529 100%) !important;
+  color: #F5D08A !important;
+  border: 1px solid #C5A059 !important;
+}
+.act-btn.wa {
+  background: rgba(30, 127, 75, 0.22) !important;
+  color: #4ADE80 !important;
+  border: 1px solid rgba(37, 211, 102, 0.42) !important;
+  font-weight: 700 !important;
+}
+.act-btn.wa:hover {
+  background: rgba(30, 127, 75, 0.32) !important;
+  border-color: rgba(37, 211, 102, 0.65) !important;
+}
+body.theme-light .act-btn.wa {
+  background: #E9FBF0 !important;
+  color: #126E3A !important;
+  border: 1px solid #8CD9AC !important;
+}
+body.theme-light .act-btn.wa:hover {
+  background: #D6F5E3 !important;
+}
+.act-btn.danger {
+  background: rgba(220, 38, 38, 0.16) !important;
+  color: #FCA5A5 !important;
+  border: 1px solid rgba(239, 68, 68, 0.42) !important;
+  font-weight: 700 !important;
+}
+.act-btn.danger:hover {
+  background: rgba(220, 38, 38, 0.26) !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+}
+body.theme-light .act-btn.danger {
+  background: #FEF2F2 !important;
+  color: #B91C1C !important;
+  border: 1px solid #FCA5A5 !important;
+}
+body.theme-light .act-btn.danger:hover {
+  background: #FEE2E2 !important;
+}
+
+/* ==================== v4.9.12 BRANDED CONFIRM & DATE PROMPT DIALOG ==================== */
+.kl-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 9, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.kl-dialog-backdrop.open {
+  display: flex;
+  animation: klDialogFadeIn 0.16s ease-out;
+}
+@keyframes klDialogFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.kl-dialog-box {
+  width: 100%;
+  max-width: 440px;
+  background: #14151A;
+  color: #F4EFE6;
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  border-radius: 20px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(245, 208, 138, 0.08) inset;
+  animation: klDialogPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes klDialogPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+body.theme-light .kl-dialog-box {
+  background: #FFFFFF;
+  color: #1C1917;
+  border-color: rgba(197, 160, 89, 0.55);
+  box-shadow: 0 20px 56px rgba(28, 25, 23, 0.24);
+}
+.kl-dialog-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #F5D08A;
+  margin: 0 0 10px;
+  letter-spacing: 0.15px;
+}
+body.theme-light .kl-dialog-title {
+  color: #8A6525;
+}
+.kl-dialog-msg {
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: rgba(244, 239, 230, 0.9);
+  white-space: pre-line;
+  margin: 0 0 16px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+body.theme-light .kl-dialog-msg {
+  color: #44403C;
+}
+.kl-dialog-date-wrap {
+  margin: 0 0 16px;
+}
+.kl-dialog-date-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(197, 160, 89, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  color: #F4EFE6;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+}
+body.theme-light .kl-dialog-date-input {
+  background: #FAF8F5;
+  color: #1C1917;
+  border-color: #D6CEC2;
+}
+.kl-dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.kl-dialog-actions .act-btn {
+  min-width: 104px;
+  justify-content: center;
+}
+
+/* ==================== v4.9.12 SKELETON LOADERS ==================== */
+.kl-skeleton-wrap {
+  margin-bottom: 14px;
+}
+.kl-skeleton-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kl-skeleton-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .kl-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kl-skeleton-card {
+  border-radius: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.kl-skel-line {
+  height: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, rgba(197, 160, 89, 0.08) 25%, rgba(197, 160, 89, 0.22) 50%, rgba(197, 160, 89, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: klSkelShimmer 1.35s ease-in-out infinite;
+}
+body.theme-light .kl-skel-line {
+  background: linear-gradient(90deg, #EFECE6 25%, #E3DCD0 50%, #EFECE6 75%);
+  background-size: 200% 100%;
+}
+.kl-skel-line.lg { height: 16px; width: 64%; }
+.kl-skel-line.md { width: 88%; }
+.kl-skel-line.sm { width: 44%; margin-bottom: 0; }
+@keyframes klSkelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ==================== v4.9.12 FLOATING BACK-TO-TOP BUTTON ==================== */
+#klBackToTop {
+  position: fixed;
+  right: 18px;
+  bottom: 24px;
+  z-index: 420;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 160, 89, 0.72);
+  background: rgba(20, 21, 26, 0.92);
+  color: #F5D08A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.92);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease, border-color 0.2s ease;
+}
+#klBackToTop.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+#klBackToTop:hover {
+  border-color: #E2B86B;
+  color: #FFE5AE;
+  transform: translateY(-2px) scale(1.04);
+}
+body.theme-light #klBackToTop {
+  background: rgba(27, 28, 31, 0.94);
+  color: #F5D08A;
+  box-shadow: 0 8px 22px rgba(28, 25, 23, 0.24);
+}
+@media (max-width: 1023px) {
+  #klBackToTop {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    right: 14px;
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ==================== v4.9.12 KEYBOARD FOCUS-VISIBLE RINGS ==================== */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #D4AF37 !important;
+  outline-offset: 2px !important;
+}
 </style>
 </head>
 <body>
@@ -4886,7 +5099,7 @@ body:not(.theme-light) .kl-size-btn.active {
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v4.9.11</span>
+      <span id="appVerBadge" class="kl-search-ver">v4.9.12</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -4945,7 +5158,7 @@ body:not(.theme-light) .kl-size-btn.active {
       </button>
       <button class="nav-tab" data-tab="sales" onclick="switchTab('sales')">
         <svg class="ico-svg" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
-        <span style="font-size:9px;line-height:1.05;white-space:normal;text-align:center;">Sales &amp;<br>Showroom</span>
+        <span style="font-size:11px;line-height:1.05;white-space:normal;text-align:center;">Sales &amp;<br>Showroom</span>
         <span class="dock-badge" id="badge-sales" style="display:none;"></span>
       </button>
       <button type="button" class="dock-fab-center" title="Quick Actions & Quotes" aria-label="Quick Actions" onclick="openQuickAddSheet()">
@@ -4963,6 +5176,11 @@ body:not(.theme-light) .kl-size-btn.active {
     </nav>
   </div></div>
 
+<!-- FLOATING BACK TO TOP -->
+<button type="button" id="klBackToTop" aria-label="Back to top" title="Back to top">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+</button>
+
 <!-- REUSABLE MODAL -->
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal-box">
@@ -4974,10 +5192,22 @@ body:not(.theme-light) .kl-size-btn.active {
   </div>
 </div>
 
+<!-- BRANDED CONFIRM / DATE PROMPT DIALOG -->
+<div class="kl-dialog-backdrop" id="klDialogBackdrop" role="dialog" aria-modal="true" aria-labelledby="klDialogTitle">
+  <div class="kl-dialog-box">
+    <h3 class="kl-dialog-title" id="klDialogTitle">Confirm</h3>
+    <div class="kl-dialog-msg" id="klDialogMsg"></div>
+    <div class="kl-dialog-date-wrap" id="klDialogDateWrap" style="display:none;">
+      <input type="date" class="kl-dialog-date-input" id="klDialogDateInput" />
+    </div>
+    <div class="kl-dialog-actions" id="klDialogActions"></div>
+  </div>
+</div>
+
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v4.9.11';
+const APP_VERSION = 'v4.9.12';
 const MIN_BACKEND_VERSION = 'v4.9.10';
 function compareSemver_(a, b) {
   const parse = (v) => {
@@ -6110,6 +6340,7 @@ function switchYear(yr) {
   const y = Number(yr);
   if (!y || y === STATE.activeYear) return;
   STATE.selectedYear = y;
+  STATE.yearSwitching = true;
   STATE.safeMonth = '';
   STATE.safeMonthLoading = false;
   _safeMonthCache = {};
@@ -6117,12 +6348,19 @@ function switchYear(yr) {
   STATE.vat.data = null;
   const curCalYr = new Date().getFullYear();
   STATE.vat.quarter = (y < curCalYr) ? 'Q4' : ('Q' + Math.ceil((new Date().getMonth() + 1) / 3));
+  render();
   loadData(true);
 }
 
 async function initNewYearFromApp(targetYr) {
   const yr = Number(targetYr) || Math.max(2027, new Date().getFullYear());
-  if (!confirm(`Initialize "Master Financial System ${yr}" in Google Drive now?\n\nThis carries over Dec ${yr - 1} closing Cash & HK balances, prepares clean ${yr} tabs, and provisions VAT 1,2,3 ${yr}.`)) return;
+  const ok = await klConfirmModal({
+    title: `Initialize Master Financial System ${yr}`,
+    message: `Initialize "Master Financial System ${yr}" in Google Drive now?\n\nThis carries over Dec ${yr - 1} closing Cash & HK balances, prepares clean ${yr} tabs, and provisions VAT 1,2,3 ${yr}.`,
+    confirmText: `Initialize ${yr}`,
+    cancelText: 'Cancel'
+  });
+  if (!ok) return;
   toast(`Preparing Master Financial System ${yr} + VAT 1,2,3 ${yr}...`);
   try {
     const res = await apiPost({ action: 'initNewYearSheets', year: yr });
@@ -6163,9 +6401,11 @@ async function loadData(showToast, silentBg) {
     }
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
+    STATE.yearSwitching = false;
     applyData(data);
     if (showToast) toast('Synced with Command Center & Master Sheet');
   } catch (err) {
+    STATE.yearSwitching = false;
     if (!silentBg) setLoading(false);
     else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
     if (!silentBg) document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
@@ -6262,7 +6502,6 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
       body: JSON.stringify({ action: 'logout', token })
     }).catch(() => {});
   }
-  try { localStorage.removeItem(ORDER_STORAGE_KEY); } catch (e) {}
   // Wipe sensitive in-memory state and rendered DOM so nothing remains inspectable on a shared device
   if (typeof STATE === 'object' && STATE) {
     STATE.orders = []; STATE.tasks = []; STATE.receivables = []; STATE.trials = [];
@@ -6518,7 +6757,7 @@ function klRenderClientAcRows_() {
         <div style="font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</div>
         ${sub ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</div>` : ''}
       </div>
-      ${c.phone ? `<span class="badge gold" style="font-size:10px;padding:2px 7px;flex-shrink:0;">${esc(c.phone)}</span>` : ''}
+      ${c.phone ? `<span class="badge gold" style="font-size:11px;padding:2px 7px;flex-shrink:0;">${esc(c.phone)}</span>` : ''}
     </div>`;
   }).join('');
   el.style.display = 'block';
@@ -6985,6 +7224,145 @@ function copyWaMsg(id) {
   navigator.clipboard.writeText(msg.body).then(() => toast('Copied: ' + msg.title)).catch(() => toast('Ready to copy'));
 }
 
+/* ==================== v4.9.12 BRANDED MODALS, SKELETONS & BACK-TO-TOP ==================== */
+function klSkeletonCardsHtml_(count, subtitle) {
+  const n = Math.max(1, Number(count) || 4);
+  let cards = '';
+  for (let i = 0; i < n; i++) {
+    cards += `<div class="kl-skeleton-card" aria-hidden="true"><div class="kl-skel-line lg"></div><div class="kl-skel-line md"></div><div class="kl-skel-line sm"></div></div>`;
+  }
+  return `<div class="kl-skeleton-wrap" role="status" aria-live="polite">${subtitle ? `<div class="kl-skeleton-label">${esc(subtitle)}</div>` : ''}<div class="kl-skeleton-grid">${cards}</div></div>`;
+}
+
+function klConfirmModal(opts) {
+  const o = opts || {};
+  return new Promise(resolve => {
+    const bd = document.getElementById('klDialogBackdrop');
+    const titleEl = document.getElementById('klDialogTitle');
+    const msgEl = document.getElementById('klDialogMsg');
+    const dateWrap = document.getElementById('klDialogDateWrap');
+    const actionsEl = document.getElementById('klDialogActions');
+    if (!bd || !titleEl || !msgEl || !actionsEl) { resolve(false); return; }
+
+    titleEl.textContent = o.title || 'Confirm Action';
+    msgEl.textContent = o.message || '';
+    if (dateWrap) dateWrap.style.display = 'none';
+    actionsEl.innerHTML = '';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'act-btn';
+    cancelBtn.textContent = o.cancelText || 'Cancel';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.className = o.danger ? 'act-btn danger' : 'act-btn primary';
+    confirmBtn.textContent = o.confirmText || 'Confirm';
+
+    actionsEl.appendChild(cancelBtn);
+    actionsEl.appendChild(confirmBtn);
+
+    let done = false;
+    function finish(val) {
+      if (done) return;
+      done = true;
+      bd.classList.remove('open');
+      bd.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(val);
+    }
+    function onBackdrop(e) { if (e.target === bd) finish(false); }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    }
+
+    cancelBtn.addEventListener('click', () => finish(false));
+    confirmBtn.addEventListener('click', () => finish(true));
+    bd.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    bd.classList.add('open');
+    setTimeout(() => { try { confirmBtn.focus(); } catch (e) {} }, 20);
+  });
+}
+
+function klDatePromptModal(opts) {
+  const o = opts || {};
+  return new Promise(resolve => {
+    const bd = document.getElementById('klDialogBackdrop');
+    const titleEl = document.getElementById('klDialogTitle');
+    const msgEl = document.getElementById('klDialogMsg');
+    const dateWrap = document.getElementById('klDialogDateWrap');
+    const dateInp = document.getElementById('klDialogDateInput');
+    const actionsEl = document.getElementById('klDialogActions');
+    if (!bd || !titleEl || !msgEl || !dateWrap || !dateInp || !actionsEl) { resolve(null); return; }
+
+    titleEl.textContent = o.title || 'Select Date';
+    msgEl.textContent = o.message || '';
+    dateWrap.style.display = 'block';
+    dateInp.value = o.defaultValue || '';
+    actionsEl.innerHTML = '';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'act-btn';
+    cancelBtn.textContent = o.cancelText || 'Cancel';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.className = 'act-btn primary';
+    confirmBtn.textContent = o.confirmText || 'Confirm';
+
+    actionsEl.appendChild(cancelBtn);
+    actionsEl.appendChild(confirmBtn);
+
+    let done = false;
+    function finish(val) {
+      if (done) return;
+      done = true;
+      bd.classList.remove('open');
+      dateWrap.style.display = 'none';
+      bd.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(val);
+    }
+    function onBackdrop(e) { if (e.target === bd) finish(null); }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); finish(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); finish(String(dateInp.value || '').trim()); }
+    }
+
+    cancelBtn.addEventListener('click', () => finish(null));
+    confirmBtn.addEventListener('click', () => finish(String(dateInp.value || '').trim()));
+    bd.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    bd.classList.add('open');
+    setTimeout(() => { try { dateInp.focus(); } catch (e) {} }, 20);
+  });
+}
+
+(function initKlBackToTop_() {
+  function wire() {
+    const btn = document.getElementById('klBackToTop');
+    if (!btn || btn.dataset.klWired) return;
+    btn.dataset.klWired = '1';
+    let ticking = false;
+    function syncVis() {
+      ticking = false;
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      btn.classList.toggle('visible', y > 450);
+    }
+    window.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(syncVis); }
+    }, { passive: true });
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    syncVis();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
 /* ==================== NAVIGATION & MOBILE BACK SWIPE ==================== */
 const _navStack = [];
 let _modalHistoryPushed = false;
@@ -7165,10 +7543,10 @@ function renderOrderCard(o) {
   else if (flow !== 'order' && stageIdx === 0 && !String(o.Stage || '').toLowerCase().includes('overdue')) displayStage = 'Requested';
 
   const typePill = flow === 'order'
-    ? `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#2C2824;color:#F1D3A2;margin-right:5px;vertical-align:middle;">ORDER</span>`
+    ? `<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#2C2824;color:#F1D3A2;margin-right:5px;vertical-align:middle;">ORDER</span>`
     : (isPsOnly
-        ? `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#EBF4FF;color:#1D63B8;margin-right:5px;vertical-align:middle;">PHOTOSHOP</span>`
-        : `<span style="display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#FEF3C7;color:#92400E;margin-right:5px;vertical-align:middle;">SAMPLE</span>`);
+        ? `<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#EBF4FF;color:#1D63B8;margin-right:5px;vertical-align:middle;">PHOTOSHOP</span>`
+        : `<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#FEF3C7;color:#92400E;margin-right:5px;vertical-align:middle;">SAMPLE</span>`);
 
   const menuItems = [
     { act: 'editOrder', row: o._row, label: '✏️ Edit' },
@@ -7274,7 +7652,9 @@ function render() {
   const sameTabKey = curTabKey === _klLastPillsTabKey_;
   _klLastPillsTabKey_ = curTabKey;
 
-  if (STATE.activeTab === 'today') el.innerHTML = renderToday();
+  if (STATE.yearSwitching) {
+    el.innerHTML = klSkeletonCardsHtml_(6, `Loading ${STATE.selectedYear || ''} workspace data...`);
+  } else if (STATE.activeTab === 'today') el.innerHTML = renderToday();
   else if (STATE.activeTab === 'sales' || STATE.activeTab === 'inventory') el.innerHTML = renderSales();
   else if (STATE.activeTab === 'finance') el.innerHTML = renderFinance();
   else if (STATE.activeTab === 'quotes') el.innerHTML = renderQuotes();
@@ -7587,28 +7967,6 @@ function renderToday() {
 }
 
 
-/* ==================== CUSTOM CARD REORDERING (DRAG & DROP + MOBILE) ==================== */
-const ORDER_STORAGE_KEY = 'kl_custom_card_order_v1';
-let _dragState = { listKey: null, fromKey: null };
-
-function getCardKey(item) {
-  if (!item) return '';
-  if (item.Ref_ID) return 'ref:' + String(item.Ref_ID).trim();
-  return 'k:' + [item.Client, item.Due_Date || item.Date || '', item.Rugs_SKUs || item.Category || '', item.row || ''].join('|');
-}
-
-function loadAllCustomOrders() {
-  try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || '{}') || {}; }
-  catch (e) { return {}; }
-}
-
-function saveListOrder(listKey, keys) {
-  const all = loadAllCustomOrders();
-  all[listKey] = keys;
-  localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(all));
-}
-
-
 const SHEET_TO_STATE_KEY = {
   Orders_Samples: 'orders', Tasks: 'tasks', Cash_Receivables: 'receivables',
   Trials_Reserved: 'trials', Washing_Rugs: 'washing', Cash_Outflows: 'outflows', Accountability_Log: 'accountability'
@@ -7620,7 +7978,14 @@ function isAdmin() {
 async function deleteCardItem(sheet, row, label, idVal) {
   if (!isAdmin()) { toast('Admin access is required to archive items'); return; }
   const name = String(label || 'this item').trim();
-  if (!confirm('Archive "' + name + '"?\n\nYou can tap Undo right away or restore it from Archive_Trash anytime.')) return;
+  const ok = await klConfirmModal({
+    title: 'Archive Item',
+    message: 'Archive "' + name + '"?\n\nYou can tap Undo right away or restore it from Archive_Trash anytime.',
+    confirmText: 'Archive',
+    cancelText: 'Cancel',
+    danger: true
+  });
+  if (!ok) return;
   const key = SHEET_TO_STATE_KEY[sheet];
   try {
     const res = await apiPost({ action: 'deleteRow', sheet, row, id: idVal || '' });
@@ -7721,18 +8086,6 @@ async function restoreFromArchiveModal(archiveId, label, btnEl) {
     btnEl.disabled = false;
     btnEl.textContent = 'Restore';
   }
-}
-
-function applyKeyMove(listKey, allKeys, fromKey, toIdx) {
-  const curIdx = allKeys.indexOf(fromKey);
-  if (curIdx < 0) return;
-  const target = Math.max(0, Math.min(allKeys.length - 1, toIdx));
-  if (curIdx === target) return;
-  const next = allKeys.slice();
-  next.splice(curIdx, 1);
-  next.splice(target, 0, fromKey);
-  saveListOrder(listKey, next);
-  render();
 }
 
 function renderReorderableList(listKey, items, renderFn, emptyText) {
@@ -7987,11 +8340,11 @@ function renderSales() {
       const smpList = list.filter(o => getOrderFlowType(o) !== 'order');
       let out = '';
       if (ordList.length) {
-        out += `<div style="display:flex;align-items:center;gap:6px;margin:6px 0 8px;"><span style="font-size:10px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:#2C2824;color:#F1D3A2;border:1px solid rgba(197,160,89,0.4);">ORDERS · ${ordList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
+        out += `<div style="display:flex;align-items:center;gap:6px;margin:6px 0 8px;"><span style="font-size:11px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:#2C2824;color:#F1D3A2;border:1px solid rgba(197,160,89,0.4);">ORDERS · ${ordList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
           + renderReorderableList(keyPrefix + '_ord', ordList, renderOrderCard, '');
       }
       if (smpList.length) {
-        out += `<div style="display:flex;align-items:center;gap:6px;margin:${ordList.length ? '12px' : '6px'} 0 8px;"><span style="font-size:10px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">SAMPLES &amp; PS · ${smpList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
+        out += `<div style="display:flex;align-items:center;gap:6px;margin:${ordList.length ? '12px' : '6px'} 0 8px;"><span style="font-size:11px;font-weight:800;letter-spacing:0.6px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.16);color:#f59e0b;border:1px solid rgba(245,158,11,0.35);">SAMPLES &amp; PS · ${smpList.length}</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`
           + renderReorderableList(keyPrefix + '_smp', smpList, renderOrderCard, '');
       }
       return out;
@@ -8408,6 +8761,7 @@ function renderFinance() {
           </div>
         </div>
       </div>` + ((() => {
+        if (STATE.safeMonthLoading) return klSkeletonCardsHtml_(4, `Loading ${dispMonthTab} ${dispYear} Safe & Expenses ledger...`);
         const ofFilter = STATE.outflowFilter || 'all';
         const filteredOutflows = ofFilter === 'expenses'
           ? chronoOutflows.filter(o => !isExcludedOutflow_(o))
@@ -8986,19 +9340,19 @@ function renderStockChecker() {
       </div>
       <div class="sc-calc-grid">
         <div>
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Total Price (Inc. VAT)</div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Total Price (Inc. VAT)</div>
           <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);margin-top:2px;">${fmtMoney(totalVatIncl)} EGP</div>
         </div>
         <div class="field-group" style="margin-bottom:0;">
-          <label style="font-size:10.5px;">Discount % ${STATE.role === 'showroom' ? '(Max 15%)' : ''}</label>
+          <label style="font-size:11px;">Discount % ${STATE.role === 'showroom' ? '(Max 15%)' : ''}</label>
           <input id="scCalcDiscInput" type="number" min="0" max="${maxDisc}" step="0.5" value="${esc(curDisc)}" oninput="scOnDiscountInput(this.value)" style="padding:7px 10px !important;font-size:13.5px !important;" />
         </div>
         <div>
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Discount Amount</div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Discount Amount</div>
           <div id="scCalcDiscAmt" class="money-blur" style="font-size:14px;font-weight:700;color:var(--amber);margin-top:2px;">${curDisc > 0 ? '-' : ''}${fmtMoney(discAmt)} EGP</div>
         </div>
         <div>
-          <div style="font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;">Final After Discount (Inc. VAT)</div>
+          <div style="font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;">Final After Discount (Inc. VAT)</div>
           <div id="scCalcFinalPrice" class="money-blur" style="font-size:17px;font-weight:800;color:var(--gold);margin-top:2px;">${fmtMoney(finalAmt)} EGP</div>
         </div>
       </div>
@@ -9035,11 +9389,11 @@ function renderStockChecker() {
             <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">${esc(st.detail)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;background:var(--surface-soft);padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
               <div>
-                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Client Price (Inc. VAT)</div>
+                <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Client Price (Inc. VAT)</div>
                 <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);">${vatPrice > 0 ? fmtMoney(vatPrice) + ' EGP' : '—'}</div>
               </div>
               ${preVat > 0 ? `<div style="margin-left:auto;text-align:right;">
-                <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Before VAT</div>
+                <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Before VAT</div>
                 <div class="money-blur" style="font-size:12.5px;font-weight:700;color:var(--muted);">${fmtMoney(preVat)} EGP</div>
               </div>` : ''}
             </div>
@@ -9076,9 +9430,11 @@ function renderStockChecker() {
       </div>
       ${sc.error ? `<div style="color:var(--red);font-size:12.5px;margin-top:8px;">${esc(sc.error)}</div>` : ''}
     </div>
-    ${sc.items.length
-      ? `${calcBarHtml}<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div><button type="button" class="btn-sm" onclick="scToggleSelectAll()">${allSelected ? 'Clear Selection' : 'Select All'}</button></div><div class="card-grid two-col">${cards}</div>`
-      : `<div class="empty">Type any rug SKU above to see its live stock status, photo, size, and VAT-inclusive price in seconds.</div>`}
+    ${sc.loading
+      ? klSkeletonCardsHtml_(4, 'Checking live stock availability, photos & catalog prices...')
+      : (sc.items.length
+        ? `${calcBarHtml}<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div><button type="button" class="btn-sm" onclick="scToggleSelectAll()">${allSelected ? 'Clear Selection' : 'Select All'}</button></div><div class="card-grid two-col">${cards}</div>`
+        : `<div class="empty">Type any rug SKU above to see its live stock status, photo, size, and VAT-inclusive price in seconds.</div>`)}
   `;
 }
 
@@ -9454,13 +9810,18 @@ function setTrialStatus(row, status) {
     if (t) t.Status = status;
   }, 'Status → ' + status);
 }
-function setWashingStatus(row, status) {
+async function setWashingStatus(row, status) {
   const w = STATE.washing.find(x => x._row === row);
   const prev = w ? JSON.parse(JSON.stringify(w)) : null;
   let deliveryDate = '';
   if (status === 'Finished') {
     const defDt = (w && w.Delivery_Date) ? String(w.Delivery_Date).slice(0, 10) : '';
-    const entered = prompt('Optional: Delivery Date (YYYY-MM-DD), or leave blank if just Finished:', defDt);
+    const entered = await klDatePromptModal({
+      title: 'Delivery Date (Optional)',
+      message: 'Choose a delivery date, or leave blank if the rug is just Finished:',
+      defaultValue: defDt,
+      confirmText: 'Mark Finished'
+    });
     if (entered === null) return;
     deliveryDate = String(entered || '').trim();
   }
@@ -10188,7 +10549,7 @@ function openPaymentModal(row) {
     <button class="btn-primary btn-gold" onclick="submitPayment(${row})">Save Payment (Live Sync)</button>
   `);
 }
-function submitPayment(row) {
+async function submitPayment(row) {
   if (!requireAdmin_()) return;
   const amount = Number(document.getElementById('p_amt').value || 0);
   if (!Number.isFinite(amount) || amount <= 0) return toast('Enter valid amount');
@@ -10196,7 +10557,13 @@ function submitPayment(row) {
   const rem = r ? Number(r.Remaining_EGP || 0) : 0;
   const isOverpayment = amount > Math.max(0, rem);
   if (isOverpayment) {
-    if (!confirm(`Amount (${fmtMoney(amount)} EGP) is greater than remaining balance (${fmtMoney(Math.max(0, rem))} EGP).\n\nRecord this overpayment anyway?`)) return;
+    const ok = await klConfirmModal({
+      title: 'Over-Balance Payment',
+      message: `Amount (${fmtMoney(amount)} EGP) is greater than remaining balance (${fmtMoney(Math.max(0, rem))} EGP).\n\nRecord this overpayment anyway?`,
+      confirmText: 'Record Payment',
+      cancelText: 'Cancel'
+    });
+    if (!ok) return;
   }
   const method = document.getElementById('p_method').value;
   const note = document.getElementById('p_note').value.trim();
@@ -10681,7 +11048,14 @@ async function submitOutflow(row) {
 }
 
 async function deleteMasterOutflow(row, monthTab, label) {
-  if (!confirm(`Archive "${label}" from Master Financial System (${monthTab})?\n\nYou can tap Undo right away or restore it from Archive_Trash.`)) return;
+  const ok = await klConfirmModal({
+    title: 'Archive Expense',
+    message: `Archive "${label}" from Master Financial System (${monthTab})?\n\nYou can tap Undo right away or restore it from Archive_Trash.`,
+    confirmText: 'Archive',
+    cancelText: 'Cancel',
+    danger: true
+  });
+  if (!ok) return;
   setLoading(true);
   try {
     const curEntry = (STATE.outflows || []).find(x => Number(x._row) === Number(row) && String(x.Month_Tab || '') === String(monthTab || ''));
@@ -10748,7 +11122,7 @@ function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
   `);
   syncTrialModalByCategory_(t.Status || '', preserveLegacy);
 }
-function submitTrial(row) {
+async function submitTrial(row) {
   const existing = row ? STATE.trials.find(x => x._row === row) : null;
   const prev = existing ? JSON.parse(JSON.stringify(existing)) : null;
   const data = {
@@ -10779,7 +11153,13 @@ function submitTrial(row) {
       }
     });
     if (warnings.length) {
-      if (!confirm(`⚠️ Stock conflict detected:\n${warnings.join('\n')}\n\nProceed and save anyway?`)) return;
+      const ok = await klConfirmModal({
+        title: 'Stock Conflict Detected',
+        message: `⚠️ Stock conflict detected:\n${warnings.join('\n')}\n\nProceed and save anyway?`,
+        confirmText: 'Save Anyway',
+        cancelText: 'Cancel'
+      });
+      if (!ok) return;
     }
   }
   if (prev) {
@@ -11176,11 +11556,11 @@ function renderQuoteStock() {
       <div class="qt-opt1-body">
         ${(it.photoDataUrl || it.photoUrl)
           ? `<div class="qt-thumb-wrap" onclick="qtPreviewRugPhoto(${i})"><img src="${esc(it.photoDataUrl || it.photoUrl)}" alt="${esc(it.sku || 'Rug')}" /><span class="qt-hd-tag">HD · Tap</span></div>`
-          : `<div class="qt-thumb-wrap" style="flex-direction:column;font-size:12px;font-weight:600;color:var(--muted);text-align:center;cursor:default;">No Photo<br><span style="font-size:10px;font-weight:400;margin-top:3px;">Lookup or Upload</span></div>`}
+          : `<div class="qt-thumb-wrap" style="flex-direction:column;font-size:12px;font-weight:600;color:var(--muted);text-align:center;cursor:default;">No Photo<br><span style="font-size:11px;font-weight:400;margin-top:3px;">Lookup or Upload</span></div>`}
         <div class="qt-opt1-info">
           <div>
             <div style="font-size:12px;line-height:1.45;color:var(--ink);font-weight:600;">${esc(it.description || 'Enter SKU & click Lookup, or add photo')}</div>
-            ${it.catalogSource ? `<div style="font-size:10.5px;color:var(--muted);margin-top:5px;">Catalog: ${esc(it.catalogSource)}</div>` : ''}
+            ${it.catalogSource ? `<div style="font-size:11px;color:var(--muted);margin-top:5px;">Catalog: ${esc(it.catalogSource)}</div>` : ''}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${(it.photoDataUrl || it.photoUrl) ? `<button class="act-btn primary" style="height:32px !important;padding:0 11px;font-size:11px;" onclick="qtDownloadRugPhoto(${i})">Download HD</button>` : ''}
@@ -11202,7 +11582,7 @@ function renderQuoteStock() {
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('stock')">Download Excel (.xlsx)</button>` : ''}
-        <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn gold" style="flex:1;min-width:170px;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -11283,7 +11663,7 @@ function renderQuoteStock() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         <button class="act-btn" style="flex:1;min-width:140px;" onclick="qtLookupStockSkus()">Lookup SKUs (Desc + Price + Photo)</button>
         <button class="act-btn primary" style="flex:1;min-width:160px;" onclick="qtCreateStockExcel()">Generate Official Excel (${curr})</button>
-        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn gold" style="flex:1;min-width:180px;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
         <button class="act-btn" style="flex:1;min-width:150px;" onclick="qtReserveAllStockSkus()">Reserve All SKUs</button>
       </div>
       <div id="qtStockStatus" style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
@@ -11535,7 +11915,13 @@ async function qtCreateStockExcel() {
     }
   });
   if (quoteWarnings.length) {
-    if (!confirm(`⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nGenerate official quotation anyway?`)) return;
+    const ok = await klConfirmModal({
+      title: 'Stock Conflict Warning',
+      message: `⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nGenerate official quotation anyway?`,
+      confirmText: 'Generate Anyway',
+      cancelText: 'Cancel'
+    });
+    if (!ok) return;
   }
   const qReqId = 'QST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
   q.statusMsg = 'Preparing horizontal exact-proportion rug photos & saving Excel to Google Drive...';
@@ -11755,7 +12141,7 @@ function renderQuoteTufted() {
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('tufted')">Download Excel (.xlsx)</button>` : ''}
-        <button class="act-btn" style="flex:1;min-width:170px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn gold" style="flex:1;min-width:170px;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
         ${q.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.folderUrl))}">Open Client Folder</a>` : ''}
       </div>
@@ -11840,7 +12226,7 @@ function renderQuoteTufted() {
       <button class="act-btn" style="width:100%;margin-top:4px;margin-bottom:4px;border-style:dashed;" onclick="qtTuftedAdd()">+ Add Rug</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
         <button class="act-btn primary" style="flex:1;min-width:180px;" onclick="qtCreateTuftedExcel()">Generate Official Tufted Excel (Drive)</button>
-        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn gold" style="flex:1;min-width:180px;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
         <button class="act-btn" style="flex:1;min-width:175px;" onclick="qtTuftedToDesignApproval()">→ Send to Design Approval</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;">${esc(q.statusMsg || '')}</div>
@@ -11964,8 +12350,14 @@ async function qtExportOfficialPdf(kind) {
         }
       }
     });
-    if (quoteWarnings.length && !confirm(`⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nExport official PDF quotation anyway?`)) {
-      return;
+    if (quoteWarnings.length) {
+      const ok = await klConfirmModal({
+        title: 'Stock Conflict Warning',
+        message: `⚠️ Stock conflict warning:\n${quoteWarnings.join('\n')}\n\nExport official PDF quotation anyway?`,
+        confirmText: 'Export PDF Anyway',
+        cancelText: 'Cancel'
+      });
+      if (!ok) return;
     }
   }
 
@@ -14492,17 +14884,15 @@ function renderDesignApproval() {
       ${da.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(da.statusMsg)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="act-btn primary" style="flex:1;min-width:190px;" onclick="daGenerateExcel()" ${da.loading ? 'disabled' : ''}>${da.loading ? 'Generating Official Excel...' : 'Generate Design Approval Excel (.xlsx)'}</button>
-        <button class="act-btn" style="flex:1;min-width:180px;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="daExportOfficialPdf()">${KL_SVG.doc} Print / Save Official PDF</button>
-        <button class="act-btn" style="flex:1;min-width:155px;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="daSendWhatsApp()">WhatsApp Client</button>
+        <button class="act-btn gold" style="flex:1;min-width:180px;" onclick="daExportOfficialPdf()">${KL_SVG.doc} Print / Save Official PDF</button>
+        <button class="act-btn wa" style="flex:1;min-width:155px;" onclick="daSendWhatsApp()">${WA_SVG} WhatsApp Client</button>
       </div>
       ${r && r.ok ? `
         <div style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft);">
           <div style="font-weight:700;font-size:13px;margin-bottom:8px;">${esc(r.fileName)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="act-btn primary" style="flex:1;" onclick="daDownloadExcel()">Download Excel (.xlsx)</button>
-            <button class="act-btn" style="flex:1;background:#1B1C1F;color:#F5D08A;border:1px solid #C5A059;font-weight:700;" onclick="daExportOfficialPdf()">${KL_SVG.doc} Official PDF</button>
-            <button class="act-btn" style="flex:1;background:#1E7F4B;color:#FFFFFF;border:1px solid #1E7F4B;font-weight:700;" onclick="daSendWhatsApp()">WhatsApp Client</button>
-            ${r.folderUrl ? `<a class="act-btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(r.folderUrl))}">Open Client Folder</a>` : ''}
+            ${r.folderUrl ? `<a class="act-btn" style="flex:1;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(r.folderUrl))}">Open Client Folder</a>` : ''}
           </div>
         </div>
       ` : ''}
@@ -15061,7 +15451,7 @@ function _renderFullLedgerTableHtml_(rows, emptyMsg, isHk, isMk) {
         <tbody>
           ${rows.map(r => {
             const desc = r.description || r.title || 'Entry';
-            const subTag = (!isMk && r.title && r.title !== desc) ? `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${esc(r.title)}</div>` : '';
+            const subTag = (!isMk && r.title && r.title !== desc) ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(r.title)}</div>` : '';
             const col3 = isHk
               ? (r.category || r.group || 'HK')
               : (isMk ? (r.category || 'Client Cash') : [r.method, r.category].filter(Boolean).join(' · '));
@@ -15349,7 +15739,7 @@ function renderCashFlowTab() {
     setTimeout(() => loadCashFlowBreakdown(false), 10);
   }
   if (cf.loading) {
-    return `<div class="card" style="text-align:center;padding:30px;">Loading Cash Flow &amp; 11_HK_Account ledger (MK, HK &amp; CIB Cheques)...</div>`;
+    return klSkeletonCardsHtml_(4, 'Loading Cash Flow & 11_HK_Account ledger (MK, HK & CIB Cheques)...');
   }
   if (cf.error) {
     return `<div class="card border-red"><div class="card-title">Could not load Cash Flow</div><div class="card-sub">${esc(cf.error)}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="loadCashFlowBreakdown(true)">Retry</button></div>`;
@@ -15370,14 +15760,14 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.11')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.12')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
       <div class="card dark-hero border-gold" style="margin-bottom:12px;padding:16px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">MOHAMED EL KAHHAL (MK) · ${esc(mkData.source)} (${esc(mf === 'ALL' ? ('All Months ' + yrDisp) : (mf + ' ' + yrDisp))})</div>
+            <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">MOHAMED EL KAHHAL (MK) · ${esc(mkData.source)} (${esc(mf === 'ALL' ? ('All Months ' + yrDisp) : (mf + ' ' + yrDisp))})</div>
             <div style="font-size:12px;color:rgba(255,255,255,0.74);margin-top:2px;">Cash to MK reconciled against Total Cash In (Client Cash In + CIB Cheque Cashed)</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -15387,24 +15777,24 @@ function renderCashFlowTab() {
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
           <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">1. Client Cash In</div>
-            <div class="money-blur" style="font-size:17px;font-weight:800;color:#4ade80;margin-top:3px;">+${fmtMoney(mt.clientCashIn)} <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.70);">1. Client Cash In</div>
+            <div class="money-blur" style="font-size:17px;font-weight:800;color:#4ade80;margin-top:3px;">+${fmtMoney(mt.clientCashIn)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
           </div>
           <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">2. CIB Cheque Cashed</div>
-            <div class="money-blur" style="font-size:17px;font-weight:800;color:#93c5fd;margin-top:3px;">+${fmtMoney(mt.cibChequeCashed)} <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.70);">2. CIB Cheque Cashed</div>
+            <div class="money-blur" style="font-size:17px;font-weight:800;color:#93c5fd;margin-top:3px;">+${fmtMoney(mt.cibChequeCashed)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
           </div>
           <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">3. Total Cash In</div>
-            <div class="money-blur" style="font-size:17px;font-weight:800;color:#fff;margin-top:3px;">+${fmtMoney(mt.totalCashIn)} <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.70);">3. Total Cash In</div>
+            <div class="money-blur" style="font-size:17px;font-weight:800;color:#fff;margin-top:3px;">+${fmtMoney(mt.totalCashIn)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
           </div>
           <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10.5px;color:rgba(255,255,255,0.70);">4. Cash to MK</div>
-            <div class="money-blur" style="font-size:17px;font-weight:800;color:#f87171;margin-top:3px;">−${fmtMoney(mt.cashToMk)} <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.70);">4. Cash to MK</div>
+            <div class="money-blur" style="font-size:17px;font-weight:800;color:#f87171;margin-top:3px;">−${fmtMoney(mt.cashToMk)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
           </div>
           <div style="background:rgba(180,144,104,0.16);border:1px solid rgba(180,144,104,0.42);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10.5px;color:var(--gold);font-weight:700;">5. Net Retained (Safe Pool)</div>
-            <div class="money-blur" style="font-size:17px;font-weight:800;color:var(--gold);margin-top:3px;">${fmtMoney(mt.netRetained)} <span style="font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.75);">EGP</span></div>
+            <div style="font-size:11px;color:var(--gold);font-weight:700;">5. Net Retained (Safe Pool)</div>
+            <div class="money-blur" style="font-size:17px;font-weight:800;color:var(--gold);margin-top:3px;">${fmtMoney(mt.netRetained)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.75);">EGP</span></div>
           </div>
         </div>
         <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:10px;">
@@ -15430,19 +15820,19 @@ function renderCashFlowTab() {
         ? `<div class="card border-gold" style="margin-bottom:12px;padding:12px 14px;">
              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
                <div style="background:rgba(31,122,83,0.06);border:1px solid rgba(31,122,83,0.18);border-radius:8px;padding:8px 10px;">
-                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Client-Linked to MK</div>
-                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1F7A53;margin-top:2px;">−${fmtMoney(mkOnly.clientOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+                 <div style="font-size:11px;color:var(--muted);font-weight:700;">Client-Linked to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1F7A53;margin-top:2px;">−${fmtMoney(mkOnly.clientOut)} <span style="font-size:11px;font-weight:600;color:var(--muted);">EGP</span></div>
                </div>
                <div style="background:rgba(29,78,216,0.06);border:1px solid rgba(29,78,216,0.18);border-radius:8px;padding:8px 10px;">
-                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">CIB Cheque to MK</div>
-                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1D4ED8;margin-top:2px;">−${fmtMoney(mkOnly.cibOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+                 <div style="font-size:11px;color:var(--muted);font-weight:700;">CIB Cheque to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#1D4ED8;margin-top:2px;">−${fmtMoney(mkOnly.cibOut)} <span style="font-size:11px;font-weight:600;color:var(--muted);">EGP</span></div>
                </div>
                <div style="background:rgba(140,106,67,0.08);border:1px solid rgba(140,106,67,0.22);border-radius:8px;padding:8px 10px;">
-                 <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Direct Safe to MK</div>
-                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#8C6A43;margin-top:2px;">−${fmtMoney(mkOnly.safeOut)} <span style="font-size:10px;font-weight:600;color:var(--muted);">EGP</span></div>
+                 <div style="font-size:11px;color:var(--muted);font-weight:700;">Direct Safe to MK</div>
+                 <div class="money-blur" style="font-size:15px;font-weight:800;color:#8C6A43;margin-top:2px;">−${fmtMoney(mkOnly.safeOut)} <span style="font-size:11px;font-weight:600;color:var(--muted);">EGP</span></div>
                </div>
                <div style="background:rgba(184,66,59,0.08);border:1px solid rgba(184,66,59,0.25);border-radius:8px;padding:8px 10px;">
-                 <div style="font-size:10.5px;color:#B8423B;font-weight:800;">Total Cash to MK</div>
+                 <div style="font-size:11px;color:#B8423B;font-weight:800;">Total Cash to MK</div>
                  <div class="money-blur" style="font-size:15px;font-weight:800;color:#B8423B;margin-top:2px;">−${fmtMoney(mkOnly.totalOut)} EGP</div>
                </div>
              </div>
@@ -15494,7 +15884,7 @@ function renderCashFlowTab() {
       <div class="card dark-hero border-gold" style="margin-bottom:12px;padding:16px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">HEND EL KAHHAL (HK) · ${esc(d.hk.source || '11_HK_Account')}</div>
+            <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.8px;text-transform:uppercase;">HEND EL KAHHAL (HK) · ${esc(d.hk.source || '11_HK_Account')}</div>
             <div style="font-size:12px;color:rgba(255,255,255,0.72);margin-top:2px;">Master Financial System ${esc(d.year || STATE.activeYear)} · Exact values &amp; full descriptions</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -15503,19 +15893,19 @@ function renderCashFlowTab() {
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Opening Balance</div><div style="font-size:16px;font-weight:800;color:#fff;">${fmtMoney(hkSum.openingBalance)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total In (+)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(mf === 'ALL' ? hkSum.totalIn : hk2.combined.inTotal)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(mf === 'ALL' ? hkSum.totalOut : hk2.combined.outTotal)}</div></div>
-          <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Opening Balance</div><div style="font-size:16px;font-weight:800;color:#fff;">${fmtMoney(hkSum.openingBalance)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total In (+)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(mf === 'ALL' ? hkSum.totalIn : hk2.combined.inTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(mf === 'ALL' ? hkSum.totalOut : hk2.combined.outTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(180,144,104,0.28);">
           <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">1. Uber (Standalone)</div>
+            <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">1. Uber (Standalone)</div>
             <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:3px;">${fmtMoney(ubT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
             <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: +0 · Out: −${fmtMoney(ubT.outTotal)}</div>
           </div>
           <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
-            <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">2. All Other HK Payments (Net of Cash In)</div>
+            <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">2. All Other HK Payments (Net of Cash In)</div>
             <div style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(otT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
             <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: <span style="color:#4ade80;">+${fmtMoney(otT.inTotal)}</span> · Out: <span style="color:#f87171;">−${fmtMoney(otT.outTotal)}</span></div>
           </div>
@@ -16817,7 +17207,7 @@ function _stockCategoryBadgeHtml_(catOrItem) {
     : (c === 'Hand Knotted - Vintage' ? 'HK · Vintage'
     : (c === 'Hand Knotted - Color Weave' ? 'HK · Color Weave'
     : (c === 'Hand Knotted - Weaving Eternity' ? 'HK · Weaving Eternity' : c)));
-  return `<span class="badge ${cls}" title="${esc(c)}" style="font-size:10.5px;padding:2px 8px;${extraStyle}">${esc(shortLabel)}</span>`;
+  return `<span class="badge ${cls}" title="${esc(c)}" style="font-size:11px;padding:2px 8px;${extraStyle}">${esc(shortLabel)}</span>`;
 }
 
 function _stockStatusBadgeHtml_(st, skuCode) {
@@ -17179,7 +17569,7 @@ function renderReconcileModal_() {
   const rec = STATE.knottedStock.reconcile;
   const cat = rec.category || 'Hand Knotted';
   if (rec.loading) {
-    openModal('Odoo vs Slides Reconciliation', `<div style="text-align:center;padding:24px;">Comparing <strong>${esc(cat)}</strong> in Odoo against active Google Slides catalogs...</div>`);
+    openModal('Odoo vs Slides Reconciliation', klSkeletonCardsHtml_(4, `Comparing ${cat} in Odoo against active Google Slides catalogs...`));
     return;
   }
   const d = rec.data;
@@ -17294,7 +17684,7 @@ function _stockThumbHtml_(it, sizeW, sizeH) {
   const w = sizeW || 136;
   const h = sizeH || 176;
   if (!fid) {
-    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:10px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);cursor:pointer;flex-shrink:0;font-size:10px;">${KL_SVG.image}<span>No Photo</span></div>`;
+    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:10px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);cursor:pointer;flex-shrink:0;font-size:11px;">${KL_SVG.image}<span>No Photo</span></div>`;
   }
   const thumb1 = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w500';
   const thumb2 = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fid) + '=w500';
@@ -17412,7 +17802,7 @@ function buildKnottedTableHtml_() {
             <tr ${bulkMode && isChecked ? 'style="background:rgba(197,160,89,0.10);"' : ''}>
               ${bulkMode ? `<td style="text-align:center;"><input type="checkbox" class="kl-bulk-chk" ${isChecked ? 'checked' : ''} onchange="toggleStockBulkSelect_('${escJsAttr(it.code)}')" /></td>` : ''}
               <td style="padding:8px;width:152px;">${_stockThumbHtml_(it, 136, 176)}</td>
-              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
+              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:11px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
               <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(it)}</td>
               <td>
                 <div>${esc(it.description)}</div>
@@ -17457,13 +17847,13 @@ function buildKnottedTableHtml_() {
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                  <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:9.5px;padding:1px 6px;">Pending Odoo</span>' : ''}
+                  <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:11px;padding:1px 6px;">Pending Odoo</span>' : ''}
                 </div>
                 ${_stockStatusBadgeHtml_(it.status, it.code)}
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 ${_stockCategoryBadgeHtml_(it)}
-                ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}" style="font-size:10px;padding:2px 7px;">${esc(normLoc)}</span>` : ''}
+                ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}" style="font-size:11px;padding:2px 7px;">${esc(normLoc)}</span>` : ''}
               </div>
               <div style="font-size:12px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
               <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;">
@@ -17529,7 +17919,7 @@ function renderKnottedStock() {
     setTimeout(() => loadKnottedStock(false), 10);
   }
   if (ks.loading) {
-    return `<div class="card" style="text-align:center;padding:30px;">Loading latest Odoo Stock export &amp; Stock Audit records...</div>`;
+    return klSkeletonCardsHtml_(6, 'Loading latest Odoo Stock export & Stock Audit records...');
   }
   if (ks.error) {
     return `<div class="card border-red"><div class="card-title">Stock Load Error</div><div class="card-sub">${esc(ks.error)}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="loadKnottedStock(true)">Retry</button></div>`;
@@ -17615,12 +18005,12 @@ function renderKnottedStock() {
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:8px;">
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${kpiTotal}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Available</div><div style="font-size:17px;font-weight:800;color:#4ade80;font-variant-numeric:tabular-nums;">${kpiAvail}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Reserved</div><div style="font-size:17px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${kpiRes}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Sold</div><div style="font-size:17px;font-weight:800;color:#f87171;font-variant-numeric:tabular-nums;">${kpiSold}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Missing</div><div style="font-size:17px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;">${kpiMiss}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Total SQM</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${fmtMoney(kpiSqm)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${kpiTotal}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Available</div><div style="font-size:17px;font-weight:800;color:#4ade80;font-variant-numeric:tabular-nums;">${kpiAvail}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Reserved</div><div style="font-size:17px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${kpiRes}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Sold</div><div style="font-size:17px;font-weight:800;color:#f87171;font-variant-numeric:tabular-nums;">${kpiSold}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Missing</div><div style="font-size:17px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;">${kpiMiss}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total SQM</div><div style="font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;">${fmtMoney(kpiSqm)}</div></div>
       </div>
     </div>
 
@@ -17710,7 +18100,7 @@ function renderKnottedStock() {
 
       <!-- Step 3: Size Groups (3x2 Grid) -->
       <div class="kl-filter-drawer-sec">
-        <div class="kl-drawer-step-lbl"><span class="kl-step-num">3</span> Size Groups ${sizeFilters.length ? `<button type="button" class="f-chip" style="margin-left:auto;padding:2px 8px;font-size:10px;" onclick="toggleStockSizeFilter_('All')">Clear Sizes</button>` : ''}</div>
+        <div class="kl-drawer-step-lbl"><span class="kl-step-num">3</span> Size Groups ${sizeFilters.length ? `<button type="button" class="f-chip" style="margin-left:auto;padding:2px 8px;font-size:11px;" onclick="toggleStockSizeFilter_('All')">Clear Sizes</button>` : ''}</div>
         <div class="kl-size-grid">
           ${STOCK_SIZE_GROUPS.map(sz => `
             <button type="button" class="kl-size-btn ${sizeFilters.includes(sz)?'active':''}" onclick="toggleStockSizeFilter_('${escJsAttr(sz)}')">
@@ -17894,19 +18284,19 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
     const html = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · PENDING ODOO</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · PENDING ODOO</div>
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:20px;color:#fbbf24;font-variant-numeric:tabular-nums;">${items.length}</strong>
             <span style="font-size:12px;color:rgba(255,255,255,0.78);">rug(s) pending entry on Odoo across ${locBreakdown.length} location(s)</span>
           </div>
           ${locBreakdown.length ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:10.5px;">${esc(l)}: ${cnt}</span>`).join('')}
+              ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:11px;">${esc(l)}: ${cnt}</span>`).join('')}
             </div>
           ` : ''}
           ${catBreakdown.length ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              ${catBreakdown.map(([c, cnt]) => `<span class="badge amber" style="font-size:10px;">${esc(c)}: ${cnt}</span>`).join('')}
+              ${catBreakdown.map(([c, cnt]) => `<span class="badge amber" style="font-size:11px;">${esc(c)}: ${cnt}</span>`).join('')}
             </div>
           ` : ''}
         </div>
@@ -17970,12 +18360,12 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
     const html = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO SOLD</div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO SOLD</div>
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
-            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Sold Rugs</div><strong style="font-size:18px;color:#f87171;font-variant-numeric:tabular-nums;">${items.length}</strong></div>
-            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Matched Odoo</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${inOdooCount}</strong></div>
-            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Total SQM</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${totalSqm.toFixed(1)}</strong></div>
-            <div><div style="font-size:10px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Sold Rugs</div><strong style="font-size:18px;color:#f87171;font-variant-numeric:tabular-nums;">${items.length}</strong></div>
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Matched Odoo</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${inOdooCount}</strong></div>
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total SQM</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${totalSqm.toFixed(1)}</strong></div>
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
           </div>
           ${pendingCount > 0 ? `<div style="font-size:11px;color:#fbbf24;">Note: ${pendingCount} item(s) are marked Pending Odoo.</div>` : ''}
         </div>
@@ -18034,7 +18424,7 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-        <div style="font-size:10.5px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO LOCATIONS</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO LOCATIONS</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div>
             <strong style="font-size:20px;color:#fff;font-variant-numeric:tabular-nums;">${items.length}</strong>
@@ -18047,7 +18437,7 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
         </div>
         ${locBreakdown.length ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-            ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:10.5px;">${esc(l)}: ${cnt}</span>`).join('')}
+            ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:11px;">${esc(l)}: ${cnt}</span>`).join('')}
           </div>
         ` : ''}
       </div>
@@ -18527,7 +18917,7 @@ function renderVatTab() {
     setTimeout(() => loadVatData(), 10);
   }
   if (v.loading) {
-    return `<div class="card" style="text-align:center;padding:30px;">Loading VAT (14%) ledger from Master Financial System...</div>`;
+    return klSkeletonCardsHtml_(4, 'Loading VAT (14%) ledger from Master Financial System...');
   }
   if (v.error) {
     return `<div class="card border-red"><div class="card-title">VAT Load Error</div><div class="card-sub">${esc(v.error)}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="loadVatData()">Retry</button></div>`;
@@ -18643,9 +19033,9 @@ function renderVatTab() {
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Submitted VAT (Sales)</div><div style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(qInfo.submittedVat)}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Received VAT (Purchases)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(qInfo.receivedVat)}</div></div>
-        <div><div style="font-size:10.5px;color:rgba(255,255,255,0.68);">14% Invoices</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${qInfo.count}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Submitted VAT (Sales)</div><div style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(qInfo.submittedVat)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Received VAT (Purchases)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(qInfo.receivedVat)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">14% Invoices</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${qInfo.count}</div></div>
       </div>
     </div>
 
@@ -19061,7 +19451,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v4.9.11 · kl-command-center-v4.9.11) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v4.9.12 · kl-command-center-v4.9.12) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -19096,7 +19486,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.11') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v4.9.12') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
@@ -19806,7 +20196,7 @@ function openStockReserveOrTrial_(sku) {
   openTrialModal(null, cleanSku, detParts.join(' · '), 'Reserved Rug');
 }
 
-function knottedQuickQuote(sku, desc, category) {
+async function knottedQuickQuote(sku, desc, category) {
   const cleanSku = String(sku || '').trim();
   if (!cleanSku) return;
   const qs = STATE.quoteStock;
@@ -19822,7 +20212,13 @@ function knottedQuickQuote(sku, desc, category) {
   }
   const conf = getSkuConflictStatus_(cleanSku);
   if (conf && (conf.type === 'sold' || conf.type === 'reserved')) {
-    if (!confirm(`⚠️ ${cleanSku} is currently ${conf.label}.\n\nAdd to Stock Quotation anyway?`)) return;
+    const ok = await klConfirmModal({
+      title: 'Stock Conflict Warning',
+      message: `⚠️ ${cleanSku} is currently ${conf.label}.\n\nAdd to Stock Quotation anyway?`,
+      confirmText: 'Add Anyway',
+      cancelText: 'Cancel'
+    });
+    if (!ok) return;
   }
   const stockItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
     ? STATE.knottedStock.items.find(x => scNormSku(x.code) === scNormSku(cleanSku))
@@ -20539,19 +20935,19 @@ function renderExecutiveAnalyticsTab() {
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px;">
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
-          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Current Cash in Safe</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.68);">Current Cash in Safe</div>
           <div style="font-size:16px;font-weight:800;color:#fff;margin-top:2px;">${fmtMoney(safeBalance)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
-          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Immediate (&lt;2 Wks)</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.68);">Immediate (&lt;2 Wks)</div>
           <div style="font-size:16px;font-weight:800;color:#4ade80;margin-top:2px;">+${fmtMoney(immInflow)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
-          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Near-Term (2–4 Wks)</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.68);">Near-Term (2–4 Wks)</div>
           <div style="font-size:16px;font-weight:800;color:#facc15;margin-top:2px;">+${fmtMoney(nearInflow)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
-          <div style="font-size:10.5px;color:rgba(255,255,255,0.68);">Est. 30d Ops Outflow</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.68);">Est. 30d Ops Outflow</div>
           <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:2px;">−${fmtMoney(est30dOutflow)} EGP</div>
         </div>
       </div>
@@ -20864,30 +21260,10 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
 
   const GLASS_SEL = '.kl-open-balance-card, .kpi-card.clickable, .card';
 
-  function updateCardGlare(el, clientX, clientY, glareVal) {
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--kl-gx', (clientX - rect.left) + 'px');
-    el.style.setProperty('--kl-gy', (clientY - rect.top) + 'px');
-    el.style.setProperty('--kl-glare', glareVal);
-  }
-
-  let activeHoverCard = null;
-  document.addEventListener('pointermove', function (e) {
-    if (e.pointerType !== 'mouse') return;
-    const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
-    if (activeHoverCard && activeHoverCard !== card) {
-      activeHoverCard.style.setProperty('--kl-glare', '0');
-      activeHoverCard.classList.remove('kl-lg-pressed');
-    }
-    activeHoverCard = card;
-    if (card) updateCardGlare(card, e.clientX, e.clientY, '1');
-  }, { passive: true });
-
   document.addEventListener('pointerdown', function (e) {
     const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
     if (!card) return;
     if (e.target.closest('button, a, input, select, textarea')) return;
-    updateCardGlare(card, e.clientX, e.clientY, '1');
     card.classList.add('kl-lg-pressed');
     const rect = card.getBoundingClientRect();
     const rip = document.createElement('span');
@@ -20904,7 +21280,6 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
   function clearPressed() {
     document.querySelectorAll('.kl-lg-pressed').forEach(function (el) {
       el.classList.remove('kl-lg-pressed');
-      setTimeout(function () { el.style.setProperty('--kl-glare', '0'); }, 220);
     });
   }
   document.addEventListener('pointerup', clearPressed, { passive: true });
