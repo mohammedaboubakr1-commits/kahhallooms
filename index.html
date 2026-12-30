@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=v5.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=v5.1.0" />
 </head>
 <body>
 
@@ -89,7 +89,7 @@
               <span>Undo</span>
               <span class="undo-badge kl-menu-badge" id="undoBadge"></span>
             </button>
-            <button type="button" class="kl-hdr-menu-item" onclick="closeHdrMoreMenu();openMorningBriefingModal()">
+            <button type="button" class="kl-hdr-menu-item admin-only" onclick="closeHdrMoreMenu();openMorningBriefingModal()">
               <svg class="ico-svg sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
               <span>Morning Briefing</span>
             </button>
@@ -122,7 +122,7 @@
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v5.0.0</span>
+      <span id="appVerBadge" class="kl-search-ver">v5.1.0</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -161,9 +161,9 @@
     <div class="side-divider"></div>
     <div class="side-sec-title">Quick Actions</div>
     <div class="side-actions">
-      <button class="side-act-btn primary-cta" onclick="jumpToQuickQuote()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="side-label">Create Quote</span></button>
+      <button class="side-act-btn primary-cta admin-only" onclick="jumpToQuickQuote()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="side-label">Create Quote</span></button>
       <button class="side-act-btn admin-only" onclick="openOutflowModal(null)"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span class="side-label">Log Expense</span></button>
-      <button class="side-act-btn" onclick="openMorningBriefingModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="side-label">Morning Briefing</span></button>
+      <button class="side-act-btn admin-only" onclick="openMorningBriefingModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="side-label">Morning Briefing</span></button>
       <button class="side-act-btn" onclick="jumpToStockChecker()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="side-label">Stock Checker</span></button>
       <button class="side-act-btn" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="side-label">Arrange Trial</span></button>
     </div>
@@ -230,8 +230,9 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.0.0';
-const MIN_BACKEND_VERSION = 'v5.0.0';
+const APP_VERSION = 'v5.1.0';
+const MIN_BACKEND_VERSION = 'v5.1.0';
+const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'stock', 'trialsReserved', 'washing'];
 function compareSemver_(a, b) {
   const parse = (v) => {
     const m = String(v || '').trim().replace(/^v/i, '').match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
@@ -865,21 +866,21 @@ function saveDashCache(immediate) {
         role: role,
         hasShowroomPass: !!STATE.hasShowroomPass,
         today: STATE.today,
-        orders: STATE.orders,
+        orders: isSr ? [] : STATE.orders,
         receivables: isSr ? [] : STATE.receivables,
         closing: isSr ? [] : STATE.closing,
         trials: STATE.trials,
         washing: STATE.washing,
-        tasks: STATE.tasks,
-        accountability: STATE.accountability,
+        tasks: isSr ? [] : STATE.tasks,
+        accountability: isSr ? [] : STATE.accountability,
         outflows: isSr ? [] : STATE.outflows,
         activeYear: STATE.activeYear,
         availableYears: STATE.availableYears,
         safeMonth: isSr ? '' : (STATE.safeMonth || ''),
         monthEnd: isSr ? null : STATE.monthEnd,
-        catalogPdfs: STATE.catalogPdfs,
-        salesHistory2026: STATE.salesHistory2026,
-        clientVisits: STATE.clientVisits,
+        catalogPdfs: isSr ? null : STATE.catalogPdfs,
+        salesHistory2026: isSr ? [] : STATE.salesHistory2026,
+        clientVisits: isSr ? [] : STATE.clientVisits,
         ts: Date.now()
       };
       const serialized = JSON.stringify(snap);
@@ -1230,19 +1231,41 @@ function applyData(data, skipCacheSave) {
   if (data.role) STATE.role = data.role === 'showroom' ? 'showroom' : 'admin';
   if (data.hasShowroomPass !== undefined) STATE.hasShowroomPass = !!data.hasShowroomPass;
   document.body.classList.toggle('role-showroom', STATE.role === 'showroom');
-  if (STATE.role === 'showroom' && STATE.activeTab === 'finance') {
-    STATE.activeTab = 'today';
+  if (STATE.role === 'showroom') {
+    STATE.activeTab = 'sales';
+    if (!SHOWROOM_ALLOWED_SALES_SUBS.includes(STATE.subTab.sales)) {
+      STATE.subTab.sales = 'knotted';
+    }
   }
+  document.querySelectorAll('#floatingDock .nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === STATE.activeTab);
+  });
+  document.querySelectorAll('#desktopSidebar .side-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === STATE.activeTab);
+  });
   if (data.today) STATE.today = data.today;
   else if (!STATE.today) STATE.today = new Date().toISOString().slice(0, 10);
-  if (Array.isArray(data.orders)) STATE.orders = data.orders;
-  if (Array.isArray(data.receivables)) STATE.receivables = data.receivables;
-  if (Array.isArray(data.closing)) STATE.closing = data.closing;
+  if (STATE.role === 'showroom') {
+    STATE.orders = [];
+    STATE.receivables = [];
+    STATE.closing = [];
+    STATE.tasks = [];
+    STATE.accountability = [];
+    STATE.outflows = [];
+    STATE.monthEnd = null;
+    STATE.salesHistory2026 = [];
+    STATE.catalogPdfs = null;
+    STATE.clientVisits = [];
+  } else {
+    if (Array.isArray(data.orders)) STATE.orders = data.orders;
+    if (Array.isArray(data.receivables)) STATE.receivables = data.receivables;
+    if (Array.isArray(data.closing)) STATE.closing = data.closing;
+    if (Array.isArray(data.tasks)) STATE.tasks = data.tasks;
+    if (Array.isArray(data.accountability)) STATE.accountability = data.accountability;
+    if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
+  }
   if (Array.isArray(data.trials)) STATE.trials = data.trials;
   if (Array.isArray(data.washing)) STATE.washing = data.washing;
-  if (Array.isArray(data.tasks)) STATE.tasks = data.tasks;
-  if (Array.isArray(data.accountability)) STATE.accountability = data.accountability;
-  if (Array.isArray(data.outflows)) STATE.outflows = data.outflows;
   if (data.activeYear) STATE.activeYear = Number(data.activeYear);
   if (Array.isArray(data.availableYears) && data.availableYears.length) STATE.availableYears = data.availableYears.map(Number);
   if (data.safeMonth !== undefined) STATE.safeMonth = String(data.safeMonth || '');
@@ -1969,7 +1992,8 @@ function onCrmSearch(val) {
       <span class="crm-dd-pill" style="background:var(--gold);color:#1c1917;">Stock</span>
     </div>` : '';
 
-  const driveRow = `
+  const isSrSearch = STATE.role === 'showroom';
+  const driveRow = isSrSearch ? '' : `
     <div class="crm-dd-item" style="background:var(--gold-soft);" data-dd-action="drive" data-dd-val="${esc(rawTrim)}" onclick="handleCrmDropdownClick(this)">
       <div>
         <div class="crm-dd-name" style="color:var(--gold-dark);"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Search "${esc(rawTrim)}" in Google Drive</div>
@@ -1978,7 +2002,7 @@ function onCrmSearch(val) {
       <span class="crm-dd-pill">Drive</span>
     </div>`;
   if (!clients.length) {
-    dd.innerHTML = skuRow + driveRow;
+    dd.innerHTML = skuRow + driveRow || `<div class="crm-dd-item"><div class="crm-dd-meta">No matching showroom records or SKU</div></div>`;
     dd.style.display = 'block';
     return;
   }
@@ -2042,14 +2066,18 @@ function openClientProfile(clientName) {
   const totalRem = recs.reduce((s, r) => s + Math.max(0, Number(r.Remaining_EGP || 0)), 0);
 
   const isSr = STATE.role === 'showroom';
-  let html = `
+  let html = isSr ? `
+    <div class="kpi-grid" style="margin-bottom:12px;grid-template-columns:repeat(2,1fr);">
+      <div class="kpi-card"><div class="kpi-label">Trials &amp; Reserved</div><div class="kpi-val gold">${trials.length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Cleaning &amp; Maint.</div><div class="kpi-val">${wash.length}</div></div>
+    </div>` : `
     <div class="kpi-grid" style="margin-bottom:12px;">
       <div class="kpi-card"><div class="kpi-label">${STATE.activeYear} Rugs Sold</div><div class="kpi-val green">${hist.length}</div></div>
       <div class="kpi-card"><div class="kpi-label">Active Orders</div><div class="kpi-val">${orders.length}</div></div>
-      ${!isSr ? `<div class="kpi-card"><div class="kpi-label">Pending Balance</div><div class="kpi-val ${totalRem>0?'red':''}">${fmtMoney(totalRem)}</div></div>` : ''}
+      <div class="kpi-card"><div class="kpi-label">Pending Balance</div><div class="kpi-val ${totalRem>0?'red':''}">${fmtMoney(totalRem)}</div></div>
     </div>`;
 
-  if (orders.length) {
+  if (!isSr && orders.length) {
     html += `<div class="sec-head"><div class="sec-title">Active Orders &amp; Production</div></div>`;
     html += orders.map(o => `
       <div class="card border-gold" style="margin-bottom:8px;">
@@ -2127,7 +2155,7 @@ function openClientProfile(clientName) {
     const vp = normalizePhone_(v.Phone);
     return vp && clientPhones.has(vp);
   });
-  if (visits.length) {
+  if (!isSr && visits.length) {
     html += `<div class="sec-head"><div class="sec-title">Showroom Visits (Read-Only) <span class="sec-count">${visits.length}</span></div></div>`;
     html += visits.map(v => `
       <div class="card border-gold" style="margin-bottom:8px;">
@@ -2140,10 +2168,12 @@ function openClientProfile(clientName) {
       </div>`).join('');
   }
 
-  html += `<div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Google Drive (Abou Bakr / Sales)</div></div>
-           <div id="clientDriveBox"><div class="empty" style="padding:14px;">Loading Drive files...</div></div>`;
-  openModal(clientName + ' — Mini CRM', html);
-  fetchDriveFilesInto('clientDriveBox', clientName.split('(')[0].split('/')[0].trim());
+  if (!isSr) {
+    html += `<div class="sec-head"><div class="sec-title"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Google Drive (Abou Bakr / Sales)</div></div>
+             <div id="clientDriveBox"><div class="empty" style="padding:14px;">Loading Drive files...</div></div>`;
+  }
+  openModal(clientName + (isSr ? ' — Showroom Records' : ' — Mini CRM'), html);
+  if (!isSr) fetchDriveFilesInto('clientDriveBox', clientName.split('(')[0].split('/')[0].trim());
 }
 
 function renderDriveResultsHtml(res) {
@@ -2528,8 +2558,9 @@ function pushNavHistory_(prevTab, prevSub) {
 
 function switchTab(tab, skipHistory) {
   if (tab === 'inventory') tab = 'sales';
-  if (tab === 'finance' && STATE.role === 'showroom') {
-    toast('Finance is restricted to Admin access');
+  if (STATE.role === 'showroom' && tab !== 'sales') {
+    toast('Restricted to Admin access');
+    if (STATE.activeTab !== 'sales') switchTab('sales', true);
     return;
   }
   if (!skipHistory && tab !== STATE.activeTab) {
@@ -2548,9 +2579,11 @@ function switchTab(tab, skipHistory) {
 
 function setSubTab(mainTab, sub, skipHistory) {
   if (mainTab === 'inventory') mainTab = 'sales';
-  if (mainTab === 'finance' && STATE.role === 'showroom') {
-    toast('Finance is restricted to Admin access');
-    return;
+  if (STATE.role === 'showroom') {
+    if (mainTab !== 'sales' || !SHOWROOM_ALLOWED_SALES_SUBS.includes(sub)) {
+      toast('Restricted to Admin access');
+      return;
+    }
   }
   if (!skipHistory && (STATE.activeTab !== mainTab || STATE.subTab[mainTab] !== sub)) {
     pushNavHistory_(STATE.activeTab, STATE.subTab[STATE.activeTab] || '');
@@ -2803,6 +2836,9 @@ function render() {
   const sameTabKey = curTabKey === _klLastPillsTabKey_;
   _klLastPillsTabKey_ = curTabKey;
 
+  if (STATE.role === 'showroom' && STATE.activeTab !== 'sales') {
+    STATE.activeTab = 'sales';
+  }
   if (STATE.yearSwitching) {
     el.innerHTML = klSkeletonCardsHtml_(6, `Loading ${STATE.selectedYear || ''} workspace data...`);
   } else if (STATE.activeTab === 'today') el.innerHTML = renderToday();
@@ -3402,11 +3438,14 @@ function getChronoOutflows_(sourceList) {
 function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 
 function renderSales() {
+  const isSr = STATE.role === 'showroom';
   // Map legacy subtab names seamlessly into unified Sales & Showroom tab
   if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved') STATE.subTab.sales = 'trialsReserved';
   if (STATE.subTab.sales === 'orders' || STATE.subTab.sales === 'samples') STATE.subTab.sales = 'pipeline';
-  const validSubs = ['trialsReserved', 'washing', 'tasks', 'stock', 'knotted', 'catalogs', 'newStock', 'clientPdf', 'pipeline'];
-  const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : 'trialsReserved';
+  const validSubs = isSr
+    ? SHOWROOM_ALLOWED_SALES_SUBS
+    : ['trialsReserved', 'washing', 'tasks', 'stock', 'knotted', 'catalogs', 'newStock', 'clientPdf', 'pipeline'];
+  const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : (isSr ? 'knotted' : 'trialsReserved');
 
   const allLegacyTrials = STATE.tasks.filter(t => String(t.Category).toLowerCase().includes('trial'));
   const allTasks = STATE.tasks.filter(t => !String(t.Category).toLowerCase().includes('trial'));
@@ -3444,7 +3483,9 @@ function renderSales() {
   let smartAddBtn = '';
 
   if (sub === 'trialsReserved') {
-    smartAddBtn = `<button class="btn-sm gold" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">+ Trial / Reserve</button>`;
+    smartAddBtn = isSr
+      ? `<button class="btn-sm gold" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">+ Arrange Trial</button><button class="btn-sm" onclick="openTrialModal(null, '', '', 'Reserved Rug')">+ Reserve</button>`
+      : `<button class="btn-sm gold" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">+ Trial / Reserve</button>`;
     const tf = STATE.trialsFilter || 'all';
     const isTrialCat = r => /trial|client/i.test(String(r.Category || ''));
     const trialEntries = reserved.filter(isTrialCat);
@@ -3562,9 +3603,9 @@ function renderSales() {
   const invTrialCount = activeResAll.filter(r => /trial|client/i.test(String(r.Category || ''))).length + (STATE.tasks || []).filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')).length;
   const invReservedCount = activeResAll.filter(r => !/trial|client/i.test(String(r.Category || ''))).length;
   const invKnottedCount = (STATE.knottedStock && STATE.knottedStock.summary && Number(STATE.knottedStock.summary.availableCount) > 0) ? Number(STATE.knottedStock.summary.availableCount) : null;
-  const invCard1Label = invKnottedCount !== null ? 'In Gallery' : 'Pipeline';
-  const invCard1Val = invKnottedCount !== null ? invKnottedCount : activeOrders.length;
-  const invCard1Click = invKnottedCount !== null ? "setSubTab('sales','knotted')" : "setSubTab('sales','pipeline')";
+  const invCard1Label = invKnottedCount !== null ? 'In Gallery' : (isSr ? 'Stock' : 'Pipeline');
+  const invCard1Val = invKnottedCount !== null ? invKnottedCount : (isSr ? 'Browse' : activeOrders.length);
+  const invCard1Click = (invKnottedCount !== null || isSr) ? "setSubTab('sales','knotted')" : "setSubTab('sales','pipeline')";
 
   return `
     <div class="kl-mini-kpi-3">
@@ -3583,6 +3624,12 @@ function renderSales() {
     </div>
     <div class="toolbar">
       <div class="pills">
+        ${isSr ? `
+        <button class="pill ${sub==='knotted'?'active':''}" onclick="setSubTab('sales','knotted')">Stock</button>
+        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('sales','stock')">Stock Checker</button>
+        <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length})</button>
+        <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maint. (${washing.length})</button>
+        ` : `
         <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
         <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maint. (${washing.length})</button>
         <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
@@ -3592,6 +3639,7 @@ function renderSales() {
         <button class="pill ${sub==='newStock'?'active':''}" onclick="setSubTab('sales','newStock')">+ New Stock</button>
         <button class="pill ${sub==='clientPdf'?'active':''}" onclick="setSubTab('sales','clientPdf')">Client PDF</button>
         <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('sales','pipeline')">Factory Pipeline (${activeOrders.length})</button>
+        `}
       </div>
       <div class="add-group">
         ${smartAddBtn}
@@ -4548,7 +4596,7 @@ function renderStockChecker() {
         </div>
       </div>
       <div id="scCalcCapWarn" style="display:none;font-size:11px;color:var(--amber);margin-top:6px;">Showroom role discount is capped at 15%.</div>
-      <button type="button" class="btn-primary btn-gold" style="margin-top:12px;" onclick="scConvertSelectedToQuote()">→ Convert to Quotation (${selItems.length} Rug${selItems.length > 1 ? 's' : ''})</button>
+      ${STATE.role === 'showroom' ? '' : `<button type="button" class="btn-primary btn-gold" style="margin-top:12px;" onclick="scConvertSelectedToQuote()">→ Convert to Quotation (${selItems.length} Rug${selItems.length > 1 ? 's' : ''})</button>`}
     </div>` : '';
 
   const cards = (sc.items || []).map((item, idx) => {
@@ -4598,8 +4646,7 @@ function renderStockChecker() {
         <div class="btn-grid" style="margin-top:10px;">
           <button class="act-btn primary" onclick="openShowroomPoster(${idx})" style="grid-column:span 2;">${KL_SVG.image} Showroom Poster (Client Card)</button>
           <button class="act-btn" data-dd-action="trial" data-dd-sku="${esc(item.sku)}" data-dd-desc="${esc(item.description || '')}" onclick="handleCrmDropdownClick(this)">Reserve / Trial</button>
-          <button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button>
-          <button class="act-btn" onclick="scAddToClientPdf(${idx})">+ Client PDF</button>
+          ${STATE.role === 'showroom' ? '' : `<button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button><button class="act-btn" onclick="scAddToClientPdf(${idx})">+ Client PDF</button>`}
           <a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp Text</a>
           <button class="act-btn" onclick="scShareOrDownloadPhoto(${idx})">Share / Save JPG</button>
         </div>
@@ -4733,7 +4780,7 @@ function renderTrialCard(t) {
           <span class="badge ${cls}">${esc(st)}</span>
           ${cardMenuHtml([
             { act: 'trialPass', row: t._row, label: '📄 Delivery Pass (A4)' },
-            { act: 'trialToQuote', row: t._row, label: '→ Convert to Stock Quote' },
+            ...(isAdmin() ? [{ act: 'trialToQuote', row: t._row, label: '→ Convert to Stock Quote' }] : []),
             { act: 'editTrial', row: t._row, label: '✏️ Edit' },
             { act: 'clientProfile', name: t.Client || '', label: '👤 Client 360' },
             ...(isAdmin() ? [{ act: 'archiveRow', sheet: 'Trials_Reserved', row: t._row, id: t.Record_ID || '', title: t.Client || t.SKU_or_Branch || (isHomeTrial ? 'Home Trial' : 'Reserved Rug'), label: '🗑️ Archive', danger: true }] : [])
@@ -4747,8 +4794,8 @@ function renderTrialCard(t) {
       ${t.Details ? `<div class="card-sub">${esc(t.Details)}</div>` : ''}
       ${primaryActions}
       <div class="btn-grid" style="margin-top:6px;">
-        <button class="act-btn" onclick="openTrialDeliveryPassModal(${t._row})">${KL_SVG.doc} Trial Pass</button>
-        <button class="act-btn" onclick="convertTrialToStockQuote(${t._row})">→ Quote</button>
+        <button class="act-btn" ${isAdmin() ? '' : 'style="grid-column:span 2;"'} onclick="openTrialDeliveryPassModal(${t._row})">${KL_SVG.doc} Trial Pass</button>
+        ${isAdmin() ? `<button class="act-btn" onclick="convertTrialToStockQuote(${t._row})">→ Quote</button>` : ''}
         ${!isDone ? `<a class="act-btn wa" style="grid-column:span 2;" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waFollowText)}">${WA_SVG} Follow Up on WhatsApp</a>` : ''}
       </div>
     </div>`;
@@ -9371,7 +9418,7 @@ function openChangePasswordModal() {
         <div style="font-weight:700;font-size:13.5px;">2. Showroom / Sales Team Password</div>
         <span class="badge ${STATE.hasShowroomPass ? 'green' : 'gray'}">${STATE.hasShowroomPass ? 'Active' : 'Disabled'}</span>
       </div>
-      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Gives showroom staff access to Stock Checker, Quotes, Client PDF, Trials, Cleaning &amp; Orders while <strong>completely hiding all Finance, Safe balances, Expenses, Salaries &amp; VAT</strong> (enforced server-side).</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">Gives showroom staff access to Stock, Stock Checker, Arrange Trial, Reserve &amp; Cleaning &amp; Maintenance while <strong>completely hiding Today, Quotes, Orders, Client Visits, and all Finance, Safe balances, Expenses, Salaries &amp; VAT</strong> (enforced server-side).</div>
       <div class="field-group"><label>Confirm Your Admin Password *</label><input id="srAdminPass" type="password" autocomplete="current-password" placeholder="Admin password" /></div>
       <div class="field-group"><label>Showroom Password (8+ chars, letters + numbers)</label><input id="srNewPass" type="password" autocomplete="new-password" placeholder="Strong password (10+ chars)" /></div>
       <div class="err-msg" id="srChangeErr"></div>
@@ -11134,7 +11181,7 @@ function renderCashFlowTab() {
     const mt = mkData.totals;
     const yrDisp = d.year || STATE.activeYear;
     const mkDeployHint = !mkData.hasCleanServerSummary
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.0.0')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Note:</strong> Deploy the updated <strong>Code.gs (${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.1.0')})</strong> in Apps Script to load all direct <code>Master Financial System ${esc(yrDisp)}</code> tabs &amp; exact 6-column MK reconciliation.</div>`
       : '';
     content = `
       ${mkDeployHint}
@@ -12331,6 +12378,7 @@ async function loadKnottedStock(forceRefresh) {
 }
 
 async function refreshStockRugPhotos() {
+  if (!requireAdmin_()) return;
   const ks = STATE.knottedStock;
   if (ks.refreshingPhotos || ks.loading) return;
   ks.refreshingPhotos = true;
@@ -12768,7 +12816,7 @@ function getFilteredKnottedItems_() {
     if (q) {
       const effCat = getEffectiveStockCategory_(it);
       const normLoc = normalizeStockLocation_(it.location);
-      const hay = normalizeStockSearchText_(`${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.status || ''}`);
+      const hay = normalizeStockSearchText_(`${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.soldQuotation || ''} ${it.soldDate || ''} ${it.status || ''}`);
       if (!hay.includes(q)) {
         if (!isSkuLike) return false;
         const normCode = normalizeStockSearchText_(it.code || '');
@@ -13312,6 +13360,24 @@ async function openStockRugPhotoLightbox(code, fileId) {
   }
 }
 
+function _formatStockDisplayNote_(it) {
+  if (!it) return '';
+  const rawNote = String(it.notes || '').trim();
+  const isSold = String(it.status || '') === 'Sold';
+  if (!isSold) return rawNote;
+  const sInfo = it.soldInfo || {};
+  const q = String(it.soldQuotation || sInfo.quotation || sInfo.client || '').trim();
+  const d = String(it.soldDate || sInfo.date || '').trim();
+  const enriched = (q && d)
+    ? `Sold · ${q} · ${d}`
+    : (q ? `Sold · ${q}` : (d ? `Sold · ${d}` : 'Sold · Sales / SOLD RUGS'));
+  const isGeneric = !rawNote
+    || rawNote === 'Auto-flagged from Sales / SOLD RUGS'
+    || /^\[Auto-Sold from Master Sheet [^\]]+\]$/i.test(rawNote)
+    || (rawNote === 'Sold · Sales / SOLD RUGS' && !!(q || d));
+  return isGeneric ? enriched : rawNote;
+}
+
 function buildKnottedTableHtml_() {
   const list = getFilteredKnottedItems_();
   const filtSqm = Math.round(list.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
@@ -13364,6 +13430,7 @@ function buildKnottedTableHtml_() {
             const effCat = getEffectiveStockCategory_(it);
             const normLoc = normalizeStockLocation_(it.location);
             const isChecked = bulkSet.has(String(it.code));
+            const dispNote = _formatStockDisplayNote_(it);
             return `
             <tr data-bulk-code="${esc(it.code)}" ${bulkMode && isChecked ? 'style="background:rgba(197,160,89,0.10);"' : ''}>
               ${bulkMode ? `<td style="text-align:center;"><input type="checkbox" class="kl-bulk-chk" ${isChecked ? 'checked' : ''} onchange="toggleStockBulkSelect_('${escJsAttr(it.code)}')" /></td>` : ''}
@@ -13372,7 +13439,7 @@ function buildKnottedTableHtml_() {
               <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(it)}</td>
               <td>
                 <div>${esc(it.description)}</div>
-                ${it.notes ? `<div style="font-size:11px;color:var(--gold-dark);margin-top:2px;display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(it.notes)}</span></div>` : ''}
+                ${dispNote ? `<div style="font-size:11px;color:${it.status === 'Sold' ? '#f87171' : 'var(--gold-dark)'};margin-top:2px;display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(dispNote)}</span></div>` : ''}
               </td>
               <td style="white-space:nowrap;">${esc(it.size)}</td>
               <td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.sqm ? Number(it.sqm).toFixed(2) : '—'}</td>
@@ -13381,9 +13448,9 @@ function buildKnottedTableHtml_() {
               <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status, it.code)}</td>
               <td style="white-space:nowrap;">
                 <div style="display:inline-flex;gap:4px;">
-                  ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Location &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
+                  ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Location &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>
                   <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Stock Quotation" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
-                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
+                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>` : `<button type="button" class="btn-sm gold" style="padding:3px 8px;font-size:11px;" title="Reserve or Arrange Home Trial" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>`}
                   <button type="button" class="btn-sm" style="padding:3px 6px;font-size:11px;" title="Check Price &amp; HD Photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
                 </div>
               </td>
@@ -13405,6 +13472,7 @@ function buildKnottedTableHtml_() {
         const effCat = getEffectiveStockCategory_(it);
         const normLoc = normalizeStockLocation_(it.location);
         const isChecked = bulkSet.has(String(it.code));
+        const dispNote = _formatStockDisplayNote_(it);
         return `
         <div class="card" data-bulk-code="${esc(it.code)}" style="padding:12px 14px;gap:8px;${bulkMode && isChecked ? 'border-color:var(--gold);background:rgba(197,160,89,0.08);' : ''}">
           <div style="display:flex;gap:12px;align-items:flex-start;">
@@ -13431,12 +13499,12 @@ function buildKnottedTableHtml_() {
               </div>
             </div>
           </div>
-          ${it.notes ? `<div style="font-size:11.5px;color:var(--gold-dark);display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(it.notes)}</span></div>` : ''}
+          ${dispNote ? `<div style="font-size:11.5px;color:${it.status === 'Sold' ? '#f87171' : 'var(--gold-dark)'};display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(dispNote)}</span></div>` : ''}
           <div style="display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
-            ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : ''}
+            ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>
             <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
-            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>
-            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
+            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>` : ''}
+            <button type="button" class="btn-sm ${isAdmin ? '' : 'gold'}" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
             <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
           </div>
         </div>`;
@@ -13603,6 +13671,7 @@ function renderKnottedStock() {
       <button type="button" id="stockFilterToggleBtn" class="kl-filter-toggle-btn ${activeFilterCount ? 'has-active' : ''} ${drawerOpen ? 'is-open' : ''}" onclick="toggleKlFilterDrawer('stock')">
         ${KL_SVG.filter} <span>Filters</span>${activeFilterCount ? `<span class="kl-filter-count">${activeFilterCount}</span>` : ''}
       </button>
+      ${isAdmin ? `
       <button type="button" id="stockRefreshPhotosBtn" class="kl-filter-toggle-btn kl-photo-refresh-btn ${ks.refreshingPhotos ? 'is-loading' : ''}" onclick="refreshStockRugPhotos()" ${ks.refreshingPhotos ? 'disabled' : ''} title="Rescan Rugs Picture &amp; under preparations in Drive to load newly uploaded photos immediately">
         ${ks.refreshingPhotos ? '<span class="kl-btn-spinner" aria-hidden="true"></span><span>Refreshing photos...</span>' : `${KL_SVG.camera}<span>Refresh Photos</span>`}
       </button>
@@ -13612,19 +13681,20 @@ function renderKnottedStock() {
         </button>
         ${ks.actionsMenuOpen ? `
           <div class="kl-actions-menu" onclick="event.stopPropagation()">
-            ${isAdmin ? `<button type="button" class="kl-actions-item gold-item" onclick="toggleStockBulkMoveMode_()">${KL_SVG.edit} ${ks.bulkMoveMode ? 'Exit Bulk Move Mode' : 'Bulk Move Rugs'}</button>` : ''}
-            ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add Stock (Pending Odoo)</button>` : ''}
+            <button type="button" class="kl-actions-item gold-item" onclick="toggleStockBulkMoveMode_()">${KL_SVG.edit} ${ks.bulkMoveMode ? 'Exit Bulk Move Mode' : 'Bulk Move Rugs'}</button>
+            <button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add Stock (Pending Odoo)</button>
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('sold')">${KL_SVG.download} Odoo Export: Sold</button>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('locations')">${KL_SVG.download} Odoo Export: Locations</button>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Odoo Export: Products Sync (${kpiOdooSyncCount})</button>
             <button type="button" id="stockActionsExportBtn" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} ${hasAnyFilter ? `Export Filtered Stock (${filteredList.length}) (.xlsx)` : `Export Full Stock (${filteredList.length}) (.xlsx)`}</button>
-            ${isAdmin ? `<button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>` : ''}
+            <button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();loadKnottedStock(true)">${KL_SVG.refresh} Refresh Odoo Stock</button>
           </div>
         ` : ''}
       </div>
+      ` : ''}
     </div>
 
     <!-- Row 2: Compact Summary + Removable Active Filter Chips -->
@@ -13636,8 +13706,8 @@ function renderKnottedStock() {
             <span>${esc(ch.label)}</span><span class="chip-x">×</span>
           </button>
         `).join('')}
-        ${ks.statusFilter === 'pendingOdoo' && kpiPendingOdoo > 0 ? `<button type="button" class="btn-sm gold" style="padding:3px 10px;font-size:11px;" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Export Pending Odoo (.xlsx)</button>` : ''}
-        <button type="button" id="stockQuickExportFilteredBtn" class="btn-sm gold" style="padding:3px 10px;font-size:11px;${hasAnyFilter ? '' : 'display:none;'}" onclick="exportKnottedStockExcel()">${KL_SVG.download} Export Filtered (${filteredList.length})</button>
+        ${isAdmin && ks.statusFilter === 'pendingOdoo' && kpiPendingOdoo > 0 ? `<button type="button" class="btn-sm gold" style="padding:3px 10px;font-size:11px;" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Export Pending Odoo (.xlsx)</button>` : ''}
+        ${isAdmin ? `<button type="button" id="stockQuickExportFilteredBtn" class="btn-sm gold" style="padding:3px 10px;font-size:11px;${hasAnyFilter ? '' : 'display:none;'}" onclick="exportKnottedStockExcel()">${KL_SVG.download} Export Filtered (${filteredList.length})</button>` : ''}
         <button type="button" id="stockResetAllBtn" class="f-chip" style="padding:3px 9px;font-size:11px;${hasAnyFilter ? '' : 'display:none;'}" onclick="resetStockFilters_()">Reset All</button>
         <span id="stockShowingAllHint" style="color:var(--muted);font-size:11px;${hasAnyFilter ? 'display:none;' : ''}">Showing all stock</span>
       </div>
@@ -13780,6 +13850,7 @@ function _buildStockExportFilterMeta_() {
 }
 
 function exportKnottedStockExcel() {
+  if (!requireAdmin_()) return;
   const list = getFilteredKnottedItems_();
   if (!list.length) { toast('No rugs to export'); return; }
   const meta = _buildStockExportFilterMeta_();
@@ -15110,7 +15181,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v5.0.0 · kl-command-center-v5.0.0) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v5.1.0 · kl-command-center-v5.1.0) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -15145,7 +15216,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.0.0') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.1.0') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
@@ -15228,20 +15299,37 @@ document.addEventListener('click', (e) => {
 
 function openQuickAddSheet() {
   const isSr = STATE.role === 'showroom';
+  if (isSr) {
+    openModal('Quick Actions', `
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Create a showroom record:</div>
+      <div class="kl-quick-sheet-grid">
+        <button type="button" class="kl-qs-tile primary" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          <strong>Arrange Trial</strong>
+          <span>Home trial with client</span>
+        </button>
+        <button type="button" class="kl-qs-tile" onclick="openTrialModal(null, '', '', 'Reserved Rug')">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <strong>Reserve</strong>
+          <span>Hold SKU for client</span>
+        </button>
+        <button type="button" class="kl-qs-tile" onclick="openWashingModal(null)">
+          <svg class="ico-svg" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <strong>Cleaning &amp; Maintenance</strong>
+          <span>Log washing or repair</span>
+        </button>
+      </div>
+    `);
+    return;
+  }
   openModal('Quick Actions', `
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Create or jump straight to any KAHHAL LOOMS tool:</div>
     <div class="kl-quick-sheet-grid">
-      ${!isSr ? `
       <button type="button" class="kl-qs-tile primary" onclick="openOutflowModal(null)">
         <svg class="ico-svg" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
         <strong>Log Expense</strong>
         <span>Safe &amp; Master Sheet</span>
-      </button>` : `
-      <button type="button" class="kl-qs-tile primary" onclick="openMorningBriefingModal()">
-        <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
-        <strong>Morning Briefing</strong>
-        <span>Today's priority summary</span>
-      </button>`}
+      </button>
       <button type="button" class="kl-qs-tile" onclick="closeModal();jumpToStockChecker()">
         <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <strong>Stock Checker</strong>
@@ -16802,6 +16890,7 @@ function buildLocalMorningBriefing_() {
 }
 
 async function openMorningBriefingModal() {
+  if (STATE.role === 'showroom') return toast('Admin access required');
   const isSr = STATE.role === 'showroom';
   const loc = buildLocalMorningBriefing_();
   openModal(`Morning Briefing · ${shortDate(STATE.today) || STATE.today}`, `
@@ -17013,7 +17102,7 @@ async function openSystemHealthModal() {
   try {
     const res = await apiPost({ action: 'healthCheck' });
     if (!res || !res.ok) {
-      openModal('System Health Check', `<div class="card border-red" style="padding:14px;"><div style="font-weight:700;color:var(--red);">Health check failed</div><div style="font-size:12.5px;margin-top:6px;">${esc((res && res.error) || 'Could not reach backend healthCheck endpoint. Make sure Code.gs v5.0.0 is deployed.')}</div></div>`);
+      openModal('System Health Check', `<div class="card border-red" style="padding:14px;"><div style="font-weight:700;color:var(--red);">Health check failed</div><div style="font-size:12.5px;margin-top:6px;">${esc((res && res.error) || 'Could not reach backend healthCheck endpoint. Make sure Code.gs v5.1.0 is deployed.')}</div></div>`);
       return;
     }
     const checks = Array.isArray(res.checks) ? res.checks : [];

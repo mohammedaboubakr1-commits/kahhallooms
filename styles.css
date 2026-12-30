@@ -1917,13 +1917,18 @@ body.hide-money .kl-ob-val {
 body.role-showroom .admin-only {
   display: none !important;
 }
+body.role-showroom #floatingDock [data-tab="today"],
 body.role-showroom #floatingDock [data-tab="finance"],
-body.role-showroom #desktopSidebar [data-tab="finance"] {
+body.role-showroom #floatingDock [data-tab="quotes"],
+body.role-showroom #desktopSidebar [data-tab="today"],
+body.role-showroom #desktopSidebar [data-tab="finance"],
+body.role-showroom #desktopSidebar [data-tab="quotes"] {
   display: none !important;
 }
-body.role-showroom #floatingDock {
-  grid-template-columns: 1fr 1fr 62px 1fr !important;
-  width: min(100%, 350px) !important;
+body.role-showroom #floatingDock,
+body.role-showroom.theme-light #floatingDock {
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 210px !important;
 }
 
 .kl-offline-banner {
@@ -4589,4 +4594,19 @@ textarea:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid #D4AF37 !important;
   outline-offset: 2px !important;
+}
+
+/* ==================== v5.1.0 SHOWROOM ROLE DOCK OVERRIDE ==================== */
+body.role-showroom #floatingDock [data-tab="today"],
+body.role-showroom #floatingDock [data-tab="finance"],
+body.role-showroom #floatingDock [data-tab="quotes"],
+body.role-showroom #desktopSidebar [data-tab="today"],
+body.role-showroom #desktopSidebar [data-tab="finance"],
+body.role-showroom #desktopSidebar [data-tab="quotes"] {
+  display: none !important;
+}
+body.role-showroom #floatingDock,
+body.role-showroom.theme-light #floatingDock {
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 210px !important;
 }

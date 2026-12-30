@@ -1,7 +1,7 @@
 /* ============================================================================
- * KAHHAL LOOMS Command Center — Service Worker (v5.0.0)
+ * KAHHAL LOOMS Command Center — Service Worker (v5.1.0)
  * Strategy:
- *  - Cache name: kl-command-center-v5.0.0 (auto-purges all older caches on activate)
+ *  - Cache name: kl-command-center-v5.1.0 (auto-purges all older caches on activate)
  *  - Immediate activation & control via skipWaiting() + clients.claim()
  *  - Strict cache & interception bypass (never cached, handled natively by browser):
  *      * Non-GET requests (all POST mutations, logins & offline queue flushes)
@@ -14,7 +14,7 @@
  *  - Stale-While-Revalidate for local brand assets (logos/icons) & static CDNs (Google Fonts)
  * ============================================================================ */
 
-const APP_VERSION = 'v5.0.0';
+const APP_VERSION = 'v5.1.0';
 const CACHE_NAME = 'kl-command-center-' + APP_VERSION;
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
@@ -138,7 +138,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    // Fetch a fresh copy of v5.0.0 index.html bypassing browser HTTP cache
+    // Fetch a fresh copy of v5.1.0 index.html bypassing browser HTTP cache
     let shellRes = null;
     try {
       const res = await fetch(INDEX_HTML_URL, {
