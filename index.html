@@ -940,7 +940,8 @@ const HEAVY_API_ACTIONS = new Set([
   'createStockQuotation', 'createTuftedQuotation', 'createClientSelectionPdf',
   'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
   'extractVatInvoice', 'saveVatEntry', 'initNewYearSheets', 'getKnottedStockInventory',
-  'refreshRugPhotos', 'getCashFlowBreakdown', 'configureMorningBriefing'
+  'refreshRugPhotos', 'getCashFlowBreakdown', 'configureMorningBriefing',
+  'saveStockAuditBatch', 'saveTrialBatch'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -2098,11 +2099,11 @@ function openClientProfile(clientName) {
       <div class="card border-red" style="margin-bottom:8px;">
         <div class="card-top">
           <div class="card-title">${esc(r.Ref_ID)}</div>
-          <span class="badge red">Rem: ${fmtMoney(r.Remaining_EGP)} EGP</span>
+          <span class="badge red money-val">Rem: ${fmtMoney(r.Remaining_EGP)} EGP</span>
         </div>
         <div class="meta-row">
-          <span>Total: <strong>${fmtMoney(r.Total_EGP)}</strong></span>
-          <span>Paid: <strong>${fmtMoney(r.Paid_EGP)}</strong></span>
+          <span>Total: <strong class="money-val">${fmtMoney(r.Total_EGP)}</strong></span>
+          <span>Paid: <strong class="money-val">${fmtMoney(r.Paid_EGP)}</strong></span>
           <span>${esc(r.Inflow_Window)}</span>
         </div>
       </div>`).join('');
@@ -2116,7 +2117,7 @@ function openClientProfile(clientName) {
           <div><div class="card-title">${esc(h.Code)} · ${esc(h.Group)}</div><div class="card-sub">${esc(h.Material)} · ${esc(h.SQM)} m²</div></div>
           <span class="badge green">${esc(shortDate(h.Sale_Date) || ('M' + (Number(h.Month) || '')))}</span>
         </div>
-        ${(STATE.role === 'admin' && h.Amount_EGP) ? `<div class="meta-row"><span>Paid: <strong>${fmtMoney(h.Amount_EGP)} EGP</strong></span></div>` : ''}
+        ${(STATE.role === 'admin' && h.Amount_EGP) ? `<div class="meta-row"><span>Paid: <strong class="money-val">${fmtMoney(h.Amount_EGP)} EGP</strong></span></div>` : ''}
       </div>`).join('');
   }
 
@@ -5320,25 +5321,25 @@ function openKpiDetail(type) {
             <div class="card ${rem>0?'border-red':'border-green'}" style="margin-bottom:8px;">
               <div class="card-top">
                 <div><div class="card-title">${esc(r.Client)}</div><div class="card-sub">${esc(r.Ref_ID)} · ${esc(r.Inflow_Window)}</div></div>
-                <span class="badge ${rem>0?'red':'green'}">${fmtMoney(rem)} EGP</span>
+                <span class="badge ${rem>0?'red':'green'} money-val">${fmtMoney(rem)} EGP</span>
               </div>
               <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
               <div class="meta-row">
-                <span>Total: <strong>${fmtMoney(tot)}</strong></span>
-                <span>Paid: <strong>${fmtMoney(paid)} (${pct}%)</strong></span>
+                <span>Total: <strong class="money-val">${fmtMoney(tot)}</strong></span>
+                <span>Paid: <strong class="money-val">${fmtMoney(paid)} (${pct}%)</strong></span>
               </div>
               <div class="btn-grid">
                 <button class="act-btn primary" onclick="openPaymentModal(${r._row})">+ Record Payment</button>
                 <button class="act-btn" data-dd-action="client" data-dd-val="${esc(r.Client || '')}" onclick="handleCrmDropdownClick(this)">Client Details</button>
               </div>
-              ${isSmallDiff ? `<button class="act-btn" style="margin-top:6px;width:100%;background:rgba(46,125,50,0.12);color:var(--green);border:1px solid rgba(46,125,50,0.32);font-weight:700;" onclick="openSettleDiffModal(${r._row}, true)">✓ Mark Paid (Settle ${fmtMoney(rem)} EGP)</button>` : ''}
+              ${isSmallDiff ? `<button class="act-btn" style="margin-top:6px;width:100%;background:rgba(46,125,50,0.12);color:var(--green);border:1px solid rgba(46,125,50,0.32);font-weight:700;" onclick="openSettleDiffModal(${r._row}, true)">✓ Mark Paid (Settle <span class="money-val">${fmtMoney(rem)} EGP</span>)</button>` : ''}
             </div>`;
         }).join('')
       : `<div class="empty">No pending client balances.</div>`;
     const summaryBar = `
       <div class="eta-box" style="margin-bottom:12px;">
         <span>Total Open Balance (${items.length} clients)</span>
-        <strong style="color:var(--red);font-size:15px;">${fmtMoney(total)} EGP</strong>
+        <strong class="money-val" style="color:var(--red);font-size:15px;">${fmtMoney(total)} EGP</strong>
       </div>`;
     openModal('Pending Client Balances', summaryBar + `<div class="card-grid">${rowsHtml}</div>`);
   }
@@ -5688,7 +5689,7 @@ function openPaymentModal(row) {
   const remVal = Math.max(0, Math.round((Number(r.Remaining_EGP || 0)) * 100) / 100);
   const halfVal = Math.round((remVal * 0.5) * 100) / 100;
   openModal('Record Payment — ' + r.Client, `
-    <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong>${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
+    <div class="meta-row" style="margin-bottom:12px;"><span>Remaining: <strong class="money-val">${fmtMoney(r.Remaining_EGP)} EGP</strong></span></div>
     <div class="form-grid">
       <div class="field-group">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
@@ -5774,11 +5775,11 @@ function openSettleDiffModal(row, fromBalanceModal) {
     <div class="card border-green" style="margin-bottom:12px;padding:12px 14px;background:rgba(46,125,50,0.06);">
       <div class="meta-row" style="margin-bottom:6px;">
         <span>Ref: <strong>${esc(r.Ref_ID || '—')}</strong></span>
-        <span>Paid: <strong>${fmtMoney(paid)} EGP</strong></span>
+        <span>Paid: <strong class="money-val">${fmtMoney(paid)} EGP</strong></span>
       </div>
       <div class="meta-row">
-        <span>Orig. Total: <strong>${fmtMoney(tot)} EGP</strong></span>
-        <span style="color:var(--green);font-weight:800;">Diff to Waive: ${fmtMoney(rem)} EGP</span>
+        <span>Orig. Total: <strong class="money-val">${fmtMoney(tot)} EGP</strong></span>
+        <span style="color:var(--green);font-weight:800;">Diff to Waive: <span class="money-val">${fmtMoney(rem)} EGP</span></span>
       </div>
     </div>
     <div class="form-grid">
@@ -5797,9 +5798,9 @@ function openSettleDiffModal(row, fromBalanceModal) {
       </div>
     </div>
     <div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin:8px 0 14px;padding:8px 10px;border-radius:10px;background:rgba(197,160,89,0.09);border:1px solid rgba(197,160,89,0.25);">
-      Adjusts <strong>Total = Paid (${fmtMoney(paid)} EGP)</strong> so Remaining becomes <strong>0 EGP</strong> and removes this card from Pending Payments. Does <strong>not</strong> add fake cash to the Safe. Supports Undo.
+      Adjusts <strong>Total = Paid (<span class="money-val">${fmtMoney(paid)} EGP</span>)</strong> so Remaining becomes <strong>0 EGP</strong> and removes this card from Pending Payments. Does <strong>not</strong> add fake cash to the Safe. Supports Undo.
     </div>
-    <button class="btn-primary" style="background:var(--green);color:#fff;" onclick="submitSettleDiff(${row}, ${!!fromBalanceModal})">✓ Confirm Mark Paid (Settle ${fmtMoney(rem)} EGP)</button>
+    <button class="btn-primary" style="background:var(--green);color:#fff;" onclick="submitSettleDiff(${row}, ${!!fromBalanceModal})">✓ Confirm Mark Paid (Settle <span class="money-val">${fmtMoney(rem)} EGP</span>)</button>
   `);
 }
 
@@ -10931,14 +10932,14 @@ function _renderCashFlowBucketHtml(title, subtitle, bucket, monthsList, monthFil
         <div class="cf-month-head">
           <div class="cf-month-title">${esc(m)} ${m === 'Other' ? '' : esc(STATE.activeYear)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700;">
-            <span class="badge green">In: ${fmtMoney(b.inTotal)}</span>
-            <span class="badge red">Out: ${fmtMoney(b.outTotal)}</span>
-            <span class="badge gold">Net: ${fmtMoney(b.net)}</span>
+            <span class="badge green money-val">In: ${fmtMoney(b.inTotal)}</span>
+            <span class="badge red money-val">Out: ${fmtMoney(b.outTotal)}</span>
+            <span class="badge gold money-val">Net: ${fmtMoney(b.net)}</span>
           </div>
         </div>
-        <div class="cf-sub-band in-band"><span>▲ Cash In (${b.inRows.length})</span><span>${fmtMoney(b.inTotal)} EGP</span></div>
+        <div class="cf-sub-band in-band"><span>▲ Cash In (${b.inRows.length})</span><span class="money-val">${fmtMoney(b.inTotal)} EGP</span></div>
         ${inHtml}
-        <div class="cf-sub-band out-band"><span>▼ Cash Out (${b.outRows.length})</span><span>${fmtMoney(b.outTotal)} EGP</span></div>
+        <div class="cf-sub-band out-band"><span>▼ Cash Out (${b.outRows.length})</span><span class="money-val">${fmtMoney(b.outTotal)} EGP</span></div>
         ${outHtml}
       </div>`;
   }).join('') : `<div class="empty">No movements recorded for this filter.</div>`;
@@ -10950,15 +10951,15 @@ function _renderCashFlowBucketHtml(title, subtitle, bucket, monthsList, monthFil
         <div class="sec-title">${esc(title)}</div>
         ${subtitle ? `<div style="font-size:11.5px;color:var(--muted);">${esc(subtitle)}</div>` : ''}
       </div>
-      <span class="badge gold">Net: ${fmtMoney(t.net)} EGP</span>
+      <span class="badge gold money-val">Net: ${fmtMoney(t.net)} EGP</span>
     </div>
     ${monthsHtml}
     <div class="card dark-hero border-gold" style="margin-bottom:18px;padding:14px 16px;">
       <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">GRAND TOTAL · ${esc(title)} (${esc(STATE.activeYear)})</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
-        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Total In</div><div style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(t.inTotal)}</div></div>
-        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Total Out</div><div style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(t.outTotal)}</div></div>
-        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Net Balance</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(t.net)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Total In</div><div class="money-val" style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(t.inTotal)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Total Out</div><div class="money-val" style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(t.outTotal)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.7);">Net Balance</div><div class="money-val" style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(t.net)}</div></div>
       </div>
     </div>`;
 }
@@ -11283,7 +11284,7 @@ function renderCashFlowTab() {
       ? (d.hk.grandTotals || { inTotal: hkSum.totalIn, outTotal: hkSum.totalOut, net: hkSum.closingBalance })
       : hk2.combined;
     const reconHint = hkSum.hasReconciliationMismatch
-      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (${fmtMoney(hkSum.computedClosing)} EGP) differs from Sheet E4 Closing (${fmtMoney(hkSum.closingBalance)} EGP) by <strong>${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
+      ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ <strong>Reconciliation notice:</strong> Opening + In − Out (<span class="money-val">${fmtMoney(hkSum.computedClosing)} EGP</span>) differs from Sheet E4 Closing (<span class="money-val">${fmtMoney(hkSum.closingBalance)} EGP</span>) by <strong class="money-val">${fmtMoney(hkSum.reconciliationDiff)} EGP</strong>.</div>`
       : '';
     const deployHint = (!hasExactLedger
       ? `<div class="card border-amber" style="margin-bottom:10px;padding:10px 14px;font-size:12px;">⚠️ To read exact Opening/Closing balances &amp; every row directly from <strong>11_HK_Account</strong> (without mixing other sheets), deploy the updated <strong>Code.gs (v4.8.0)</strong> in Apps Script.</div>`
@@ -11292,11 +11293,11 @@ function renderCashFlowTab() {
     const combinedHkFooter = `
       <div class="card dark-hero border-gold" style="margin-top:8px;margin-bottom:22px;padding:16px 18px;border-width:2px;">
         <div style="font-size:11.5px;color:var(--gold);font-weight:800;letter-spacing:0.7px;text-transform:uppercase;">COMBINED GRAND TOTAL — HEND KAHHAL (HK) · ${esc(d.hk.source || '11_HK_Account')} (${esc(mf === 'ALL' ? (d.year || STATE.activeYear) : (mf + ' ' + (d.year || STATE.activeYear)))})</div>
-        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${mf === 'ALL' ? ('Opening: ' + fmtMoney(hkSum.openingBalance) + ' EGP · ') : ''}Uber (${fmtMoney(ubT.net)}) + All Other Payments (${fmtMoney(otT.net)} — Net of Cash In)</div>
+        <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:3px;">${mf === 'ALL' ? ('Opening: <span class="money-val">' + fmtMoney(hkSum.openingBalance) + ' EGP</span> · ') : ''}Uber (<span class="money-val">${fmtMoney(ubT.net)}</span>) + All Other Payments (<span class="money-val">${fmtMoney(otT.net)}</span> — Net of Cash In)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(180,144,104,0.28);">
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined In</div><div style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(gt.inTotal)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined Out</div><div style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(gt.outTotal)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined In</div><div class="money-val" style="font-size:17px;font-weight:800;color:#4ade80;">+${fmtMoney(gt.inTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Combined Out</div><div class="money-val" style="font-size:17px;font-weight:800;color:#f87171;">−${fmtMoney(gt.outTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.72);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div class="money-val" style="font-size:17px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
         </div>
       </div>`;
 
@@ -12580,6 +12581,11 @@ function toggleStockBulkSelect_(code) {
   }
   const clearBtn = document.getElementById('klBulkClearBtn');
   if (clearBtn) clearBtn.style.display = bulkCount ? '' : 'none';
+  const selectAllChk = document.getElementById('klBulkSelectAllChk');
+  if (selectAllChk && host) {
+    const rowChks = host.querySelectorAll('[data-bulk-code] .kl-bulk-chk');
+    selectAllChk.checked = rowChks.length > 0 && Array.prototype.every.call(rowChks, c => c.checked);
+  }
 }
 
 function selectVisibleForBulkMove_() {
@@ -12861,7 +12867,7 @@ function openStockAuditModal(code) {
           ${_stockCategoryBadgeHtml_(it)}
         </div>
         <div style="font-size:11.5px;color:var(--ink);margin-top:2px;">
-          Size: <strong>${esc(it.size)}</strong> · Pre-VAT: <strong>${it.preVatPrice ? fmtMoney(it.preVatPrice) + ' EGP' : '—'}</strong> · Incl. 14% VAT: <strong>${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : '—'}</strong>
+          Size: <strong>${esc(it.size)}</strong> · Pre-VAT: <strong class="money-val">${it.preVatPrice ? fmtMoney(it.preVatPrice) + ' EGP' : '—'}</strong> · Incl. 14% VAT: <strong class="money-val">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : '—'}</strong>
         </div>
         ${it.lastAudited ? `<div style="font-size:11px;color:var(--gold);">Last Audited: ${esc(it.lastAudited)}</div>` : ''}
       </div>
@@ -13338,7 +13344,7 @@ async function openStockRugPhotoLightbox(code, fileId) {
           ${_stockCategoryBadgeHtml_(it)}
           ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}">${esc(normLoc)}</span>` : ''}
           <strong>${esc(it.size || '')}</strong>
-          ${it.vatInclPrice ? `<span style="margin-left:auto;font-weight:800;color:var(--gold-dark);">${fmtMoney(it.vatInclPrice)} EGP</span>` : ''}
+          ${it.vatInclPrice ? `<span class="money-val" style="margin-left:auto;font-weight:800;color:var(--gold-dark);">${fmtMoney(it.vatInclPrice)} EGP</span>` : ''}
         </div>
         <div style="color:var(--muted);">${esc(it.description || '')}</div>
       </div>` : ''}
@@ -13412,7 +13418,7 @@ function buildKnottedTableHtml_() {
       <table class="v44-table">
         <thead>
           <tr>
-            ${bulkMode ? `<th style="width:34px;text-align:center;"><input type="checkbox" class="kl-bulk-chk" title="Select all visible" onchange="selectVisibleForBulkMove_()" ${visibleList.length && visibleList.every(x => bulkSet.has(String(x.code))) ? 'checked' : ''} /></th>` : ''}
+            ${bulkMode ? `<th style="width:34px;text-align:center;"><input type="checkbox" id="klBulkSelectAllChk" class="kl-bulk-chk" title="Select all visible" onchange="selectVisibleForBulkMove_()" ${visibleList.length && visibleList.every(x => bulkSet.has(String(x.code))) ? 'checked' : ''} /></th>` : ''}
             <th style="width:118px;">Photo</th>
             <th>Code</th>
             <th>Category</th>
@@ -14091,7 +14097,7 @@ function openOdooExportModal_(mode, auditedOnlyOpt) {
             <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Sold Rugs</div><strong style="font-size:18px;color:#f87171;font-variant-numeric:tabular-nums;">${items.length}</strong></div>
             <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Matched Odoo</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${inOdooCount}</strong></div>
             <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total SQM</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${totalSqm.toFixed(1)}</strong></div>
-            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
+            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong class="money-val" style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
           </div>
           ${pendingCount > 0 ? `<div style="font-size:11px;color:#fbbf24;">Note: ${pendingCount} item(s) are marked Pending Odoo.</div>` : ''}
         </div>
@@ -14559,7 +14565,7 @@ async function vatSaveQueueItem(idx, confirmOpts) {
     if (err && err.highAmountWarning) {
       openModal('⚠️ تأكيد مبلغ مرتفع (High Amount Guard)', `
         <div style="font-size:13px;line-height:1.55;margin-bottom:14px;color:var(--ink);">${esc(msg)}</div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Pre-VAT: <b>${fmtMoney(item.preVat)} EGP</b></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Pre-VAT: <b class="money-val">${fmtMoney(item.preVat)} EGP</b></div>
         <div class="btn-grid">
           <button class="act-btn primary" onclick="closeModal();vatSaveQueueItem(${idx}, {confirmHighAmount:true,allowSoftDuplicate:${!!opts.allowSoftDuplicate}})">✓ تأكيد وحفظ المبلغ (Confirm &amp; Save)</button>
           <button class="act-btn" onclick="closeModal()">Cancel / مراجعة الرقم</button>
@@ -14568,7 +14574,7 @@ async function vatSaveQueueItem(idx, confirmOpts) {
     } else if (err && err.isLikelyDuplicate) {
       openModal('⚠️ تنبيه فاتورة محتمل تكرارها (Possible Duplicate)', `
         <div style="font-size:13px;line-height:1.55;margin-bottom:14px;color:var(--ink);">${esc(msg)}</div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Date: <b>${esc(item.date)}</b> · Pre-VAT: <b>${fmtMoney(item.preVat)} EGP</b></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Invoice: <b>${esc(item.invoiceNo)}</b> · Date: <b>${esc(item.date)}</b> · Pre-VAT: <b class="money-val">${fmtMoney(item.preVat)} EGP</b></div>
         <div class="btn-grid">
           <button class="act-btn primary" onclick="closeModal();vatSaveQueueItem(${idx}, {confirmHighAmount:${!!opts.confirmHighAmount},allowSoftDuplicate:true})">✓ ليست مكررة — احفظها (Save Anyway)</button>
           <button class="act-btn" onclick="closeModal()">Cancel / إلغاء</button>
@@ -14685,7 +14691,7 @@ function renderVatTab() {
     }
     tableRowsHtml += `
       <tr class="row-total">
-        <td colspan="3">Total ${MONTH_NAMES[mNum]} (Net VAT: ${fmtMoney(mStat.netVatDue)} EGP)</td>
+        <td colspan="3">Total ${MONTH_NAMES[mNum]} (Net VAT: <span class="money-val">${fmtMoney(mStat.netVatDue)} EGP</span>)</td>
         <td class="num-col">${fmtMoney(mStat.totalPreVat)}</td>
         <td class="num-col">${fmtMoney(mStat.submittedVat)}</td>
         <td class="num-col">${fmtMoney(mStat.receivedVat)}</td>
@@ -14694,7 +14700,7 @@ function renderVatTab() {
   });
   tableRowsHtml += `
     <tr class="row-grand">
-      <td colspan="3">ESTIMATED ${esc(qKey)} TAX DUE (Submitted − Received): ${fmtMoney(qInfo.netVatDue)} EGP</td>
+      <td colspan="3">ESTIMATED ${esc(qKey)} TAX DUE (Submitted − Received): <span class="money-val">${fmtMoney(qInfo.netVatDue)} EGP</span></td>
       <td class="num-col">${fmtMoney(qInfo.totalPreVat || 0)}</td>
       <td class="num-col">${fmtMoney(qInfo.submittedVat)}</td>
       <td class="num-col">${fmtMoney(qInfo.receivedVat)}</td>
@@ -16671,11 +16677,11 @@ function renderExecutiveAnalyticsTab() {
       <div class="card-top" style="margin-bottom:6px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">30-DAY CASH &amp; LIQUIDITY FORECAST · ${yr}</div>
-          <div style="font-size:26px;font-weight:800;color:${realistic30dCash >= 0 ? '#fff' : '#f87171'};margin-top:2px;">
+          <div class="money-val" style="font-size:26px;font-weight:800;color:${realistic30dCash >= 0 ? '#fff' : '#f87171'};margin-top:2px;">
             ${fmtMoney(realistic30dCash)} <span style="font-size:13.5px;color:var(--gold);">EGP Projected (Realistic)</span>
           </div>
           <div style="font-size:11.5px;color:rgba(255,255,255,0.74);margin-top:3px;">
-            Safe Balance + 100% Immediate (&lt;2 Wks) + 70% Near-Term (2–4 Wks) − Est. 30d Operating Expenses · Full 100% Collection Scenario: <strong>${fmtMoney(fullColl30dCash)} EGP</strong>
+            Safe Balance + 100% Immediate (&lt;2 Wks) + 70% Near-Term (2–4 Wks) − Est. 30d Operating Expenses · Full 100% Collection Scenario: <strong class="money-val">${fmtMoney(fullColl30dCash)} EGP</strong>
           </div>
         </div>
         <button class="btn-sm gold" onclick="setSubTab('finance','pending')">Pending (${openRecs.length}) →</button>
@@ -16683,22 +16689,22 @@ function renderExecutiveAnalyticsTab() {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px;">
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
           <div style="font-size:11px;color:rgba(255,255,255,0.68);">Current Cash in Safe</div>
-          <div style="font-size:16px;font-weight:800;color:#fff;margin-top:2px;">${fmtMoney(safeBalance)} EGP</div>
+          <div class="money-val" style="font-size:16px;font-weight:800;color:#fff;margin-top:2px;">${fmtMoney(safeBalance)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
           <div style="font-size:11px;color:rgba(255,255,255,0.68);">Immediate (&lt;2 Wks)</div>
-          <div style="font-size:16px;font-weight:800;color:#4ade80;margin-top:2px;">+${fmtMoney(immInflow)} EGP</div>
+          <div class="money-val" style="font-size:16px;font-weight:800;color:#4ade80;margin-top:2px;">+${fmtMoney(immInflow)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
           <div style="font-size:11px;color:rgba(255,255,255,0.68);">Near-Term (2–4 Wks)</div>
-          <div style="font-size:16px;font-weight:800;color:#facc15;margin-top:2px;">+${fmtMoney(nearInflow)} EGP</div>
+          <div class="money-val" style="font-size:16px;font-weight:800;color:#facc15;margin-top:2px;">+${fmtMoney(nearInflow)} EGP</div>
         </div>
         <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;">
           <div style="font-size:11px;color:rgba(255,255,255,0.68);">Est. 30d Ops Outflow</div>
-          <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:2px;">−${fmtMoney(est30dOutflow)} EGP</div>
+          <div class="money-val" style="font-size:16px;font-weight:800;color:#f87171;margin-top:2px;">−${fmtMoney(est30dOutflow)} EGP</div>
         </div>
       </div>
-      ${laterInflow > 0 ? `<div style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:8px;">Plus <strong>${fmtMoney(laterInflow)} EGP</strong> in Later-Stage production receivables (beyond 30 days) · Logged month operating expenses so far: <strong>${fmtMoney(loggedMonthOps)} EGP</strong>.</div>` : ''}
+      ${laterInflow > 0 ? `<div style="font-size:11px;color:rgba(255,255,255,0.65);margin-top:8px;">Plus <strong class="money-val">${fmtMoney(laterInflow)} EGP</strong> in Later-Stage production receivables (beyond 30 days) · Logged month operating expenses so far: <strong class="money-val">${fmtMoney(loggedMonthOps)} EGP</strong>.</div>` : ''}
     </div>
 
     ${urgentRecs.length ? `
@@ -16716,7 +16722,7 @@ function renderExecutiveAnalyticsTab() {
             <div style="font-size:11.5px;color:var(--muted);">${esc(r.Notes || tag)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span class="badge ${cls}">${fmtMoney(rem)} EGP</span>
+            <span class="badge ${cls} money-val">${fmtMoney(rem)} EGP</span>
             <button class="btn-sm gold" onclick="openPaymentModal(${r._row})">+ Pay</button>
           </div>
         </div>`).join('')}
@@ -16725,7 +16731,7 @@ function renderExecutiveAnalyticsTab() {
     <div class="card-grid two-col" style="margin-bottom:14px;">
       <div class="card">
         <div class="card-title" style="margin-bottom:4px;">${yr} Monthly Sales Velocity</div>
-        <div class="card-sub" style="margin-bottom:10px;">${hist.length} sold rugs (${fmtMoney(totalHistSqm)} m²)${totalHistRev > 0 ? ' · ' + fmtMoney(totalHistRev) + ' EGP logged in Sales History' : ''}</div>
+        <div class="card-sub" style="margin-bottom:10px;">${hist.length} sold rugs (${fmtMoney(totalHistSqm)} m²)${totalHistRev > 0 ? ' · <span class="money-val">' + fmtMoney(totalHistRev) + ' EGP</span> logged in Sales History' : ''}</div>
         ${monthBuckets.filter(b => b.rugs > 0 || b.rev > 0).length ? monthBuckets.map(b => {
           if (!b.rugs && !b.rev) return '';
           const pct = Math.max(4, Math.round(((useRevBars ? b.rev : b.rugs) / maxMonthMetric) * 100));
@@ -16733,7 +16739,7 @@ function renderExecutiveAnalyticsTab() {
             <div style="margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
                 <strong>${b.m} ${yr}</strong>
-                <span>${b.rugs} rug${b.rugs !== 1 ? 's' : ''} (${b.sqm.toFixed(1)} m²)${b.rev > 0 ? ' · <strong>' + fmtMoney(b.rev) + ' EGP</strong>' : ''}</span>
+                <span>${b.rugs} rug${b.rugs !== 1 ? 's' : ''} (${b.sqm.toFixed(1)} m²)${b.rev > 0 ? ' · <strong class="money-val">' + fmtMoney(b.rev) + ' EGP</strong>' : ''}</span>
               </div>
               <div class="kl-bar-track"><div class="kl-bar-fill" style="width:${pct}%;"></div></div>
             </div>`;
@@ -16742,18 +16748,18 @@ function renderExecutiveAnalyticsTab() {
 
       <div class="card">
         <div class="card-title" style="margin-bottom:4px;">Stock Sales vs. Custom Orders (${yr})</div>
-        <div class="card-sub" style="margin-bottom:10px;">Based on ${yearClosing.length} deal(s) in Monthly Closing (${fmtMoney(totalClosingVal)} EGP)</div>
+        <div class="card-sub" style="margin-bottom:10px;">Based on ${yearClosing.length} deal(s) in Monthly Closing (<span class="money-val">${fmtMoney(totalClosingVal)} EGP</span>)</div>
         <div style="margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
             <span><strong>Ready Stock Sales</strong> (${stockDealCnt})</span>
-            <strong>${fmtMoney(stockDealVal)} EGP (${stockMixPct}%)</strong>
+            <strong><span class="money-val">${fmtMoney(stockDealVal)} EGP</span> (${stockMixPct}%)</strong>
           </div>
           <div class="kl-bar-track"><div class="kl-bar-fill green" style="width:${stockMixPct}%;"></div></div>
         </div>
         <div style="margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
             <span><strong>Custom / Tufted Orders</strong> (${customDealCnt})</span>
-            <strong>${fmtMoney(customDealVal)} EGP (${customMixPct}%)</strong>
+            <strong><span class="money-val">${fmtMoney(customDealVal)} EGP</span> (${customMixPct}%)</strong>
           </div>
           <div class="kl-bar-track"><div class="kl-bar-fill" style="width:${customMixPct}%;"></div></div>
         </div>
@@ -16786,7 +16792,7 @@ function renderExecutiveAnalyticsTab() {
               <div style="font-weight:700;font-size:13px;">#${idx + 1} · ${esc(c.name)}</div>
               <div style="font-size:11.5px;color:var(--muted);">${c.rugs ? `${c.rugs} rug${c.rugs > 1 ? 's' : ''} · ${c.sqm.toFixed(1)} m²` : 'Confirmed Order / Closing'}</div>
             </div>
-            <span class="badge gold">${c.rev > 0 ? fmtMoney(c.rev) + ' EGP' : (c.rugs + ' Rugs')}</span>
+            <span class="badge gold${c.rev > 0 ? ' money-val' : ''}">${c.rev > 0 ? fmtMoney(c.rev) + ' EGP' : (c.rugs + ' Rugs')}</span>
           </div>`).join('') : '<div class="empty" style="padding:14px;">No client sales recorded for this year yet.</div>'}
       </div>
 

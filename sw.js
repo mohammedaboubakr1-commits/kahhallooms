@@ -19,9 +19,9 @@ const CACHE_NAME = 'kl-command-center-' + APP_VERSION;
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
 const INDEX_HTML_URL = new URL('./index.html', self.location.href).href;
+const STYLES_CSS_URL = new URL('./styles.css?v=' + APP_VERSION, self.location.href).href;
 
 const OPTIONAL_STATIC_ASSETS = [
-  './styles.css?v=' + APP_VERSION,
   './styles.css',
   './manifest.json',
   './KL-Horizontal.png',
@@ -164,9 +164,25 @@ self.addEventListener('install', (event) => {
       throw new Error(`[SW ${APP_VERSION}] Could not precache index.html`);
     }
 
+    // Fetch a fresh copy of versioned styles.css as a core required asset so offline upgrades never render unstyled
+    let cssRes = null;
+    try {
+      const res = await fetch(STYLES_CSS_URL, {
+        cache: 'reload',
+        credentials: 'same-origin',
+        redirect: 'follow'
+      });
+      if (res && res.ok) cssRes = res;
+    } catch (_) {}
+
+    if (!cssRes) {
+      throw new Error(`[SW ${APP_VERSION}] Could not precache styles.css?v=${APP_VERSION}`);
+    }
+
     await Promise.all([
       cache.put(INDEX_HTML_URL, shellRes.clone()),
-      cache.put(SCOPE_ROOT_URL, shellRes.clone())
+      cache.put(SCOPE_ROOT_URL, shellRes.clone()),
+      cache.put(STYLES_CSS_URL, cssRes.clone())
     ]);
 
     // Precache optional static icons/logos/manifest individually so missing optional files never abort install
