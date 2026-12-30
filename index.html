@@ -1034,11 +1034,12 @@ async function flushOfflineQueue(manualTrigger) {
   for (let i = 0; i < q.length; i++) {
     const item = q[i];
     try {
+      const qTimeoutMs = (item.payload && HEAVY_API_ACTIONS.has(item.payload.action)) ? 65000 : 35000;
       const res = await fetchWithTimeout_(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(Object.assign({ token }, item.payload))
-      }, 35000);
+      }, qTimeoutMs);
       const data = await res.json();
       if (!data.ok) {
         if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
@@ -2016,12 +2017,13 @@ function onCrmSearch(val) {
     if (c.orders.length) parts.push(`${c.orders.length} Active Order`);
     if (c.trials.length) parts.push(`${c.trials.length} Trial/Res`);
     if (c.washing.length) parts.push(`${c.washing.length} Wash`);
-    if (rem > 0) parts.push(`Bal: ${fmtMoney(rem)} EGP`);
+    const partsHtml = parts.map(p => esc(p));
+    if (rem > 0) partsHtml.push(`Bal: <span class="money-val">${esc(fmtMoney(rem))} EGP</span>`);
     return `
       <div class="crm-dd-item" data-dd-action="client" data-dd-val="${esc(c.name)}" onclick="handleCrmDropdownClick(this)">
         <div>
           <div class="crm-dd-name">${esc(c.name)}</div>
-          <div class="crm-dd-meta">${esc(parts.join(' · ') || 'Client Record')}</div>
+          <div class="crm-dd-meta">${partsHtml.length ? partsHtml.join(' · ') : 'Client Record'}</div>
         </div>
         <span class="crm-dd-pill">${totalCount} records →</span>
       </div>`;
@@ -5122,6 +5124,9 @@ function applyPrivacyState() {
   const ico = document.getElementById('eyeIcon');
   if (btn) btn.classList.toggle('active-toggle', hidden);
   if (ico) ico.innerHTML = hidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+  document.querySelectorAll('[data-title-priv]').forEach(el => {
+    el.setAttribute('title', hidden ? (el.getAttribute('data-title-priv') || '') : (el.getAttribute('data-title-full') || ''));
+  });
 }
 
 
@@ -5200,7 +5205,7 @@ function openKpiDetail(type) {
     const hero = `
       <div class="card border-gold dark-hero" style="margin-bottom:12px;">
         <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL TREASURY · ${esc(tr.monthTab || 'Current')} ${tr.activeYear || STATE.activeYear}</div>
-        <div style="font-size:26px;font-weight:800;margin-top:2px;color:#fff;">${fmtMoney(tr.balance)} <span style="font-size:14px;color:var(--gold);">EGP</span></div>
+        <div class="money-val" style="font-size:26px;font-weight:800;margin-top:2px;color:#fff;">${fmtMoney(tr.balance)} <span style="font-size:14px;color:var(--gold);">EGP</span></div>
         <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:4px;">Last entry: ${shortDate(latestEntryDate) || '—'} · Live from Master Financial System</div>
       </div>
       <div class="kpi-grid" style="margin-bottom:12px;">
@@ -11315,21 +11320,21 @@ function renderCashFlowTab() {
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);">
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Opening Balance</div><div style="font-size:16px;font-weight:800;color:#fff;">${fmtMoney(hkSum.openingBalance)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total In (+)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(mf === 'ALL' ? hkSum.totalIn : hk2.combined.inTotal)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(mf === 'ALL' ? hkSum.totalOut : hk2.combined.outTotal)}</div></div>
-          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Opening Balance</div><div class="money-val" style="font-size:16px;font-weight:800;color:#fff;">${fmtMoney(hkSum.openingBalance)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total In (+)</div><div class="money-val" style="font-size:16px;font-weight:800;color:#4ade80;">+${fmtMoney(mf === 'ALL' ? hkSum.totalIn : hk2.combined.inTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total Out (−)</div><div class="money-val" style="font-size:16px;font-weight:800;color:#f87171;">−${fmtMoney(mf === 'ALL' ? hkSum.totalOut : hk2.combined.outTotal)}</div></div>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">${mf === 'ALL' ? 'Closing Balance' : 'Period Net'}</div><div class="money-val" style="font-size:16px;font-weight:800;color:var(--gold);">${fmtMoney(mf === 'ALL' ? hkSum.closingBalance : hk2.combined.net)}</div></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(180,144,104,0.28);">
           <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
             <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">1. Uber (Standalone)</div>
-            <div style="font-size:16px;font-weight:800;color:#f87171;margin-top:3px;">${fmtMoney(ubT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: +0 · Out: −${fmtMoney(ubT.outTotal)}</div>
+            <div class="money-val" style="font-size:16px;font-weight:800;color:#f87171;margin-top:3px;">${fmtMoney(ubT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: +0 · Out: <span class="money-val">−${fmtMoney(ubT.outTotal)}</span></div>
           </div>
           <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:10px;padding:10px 12px;">
             <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">2. All Other HK Payments (Net of Cash In)</div>
-            <div style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(otT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: <span style="color:#4ade80;">+${fmtMoney(otT.inTotal)}</span> · Out: <span style="color:#f87171;">−${fmtMoney(otT.outTotal)}</span></div>
+            <div class="money-val" style="font-size:16px;font-weight:800;color:#fff;margin-top:3px;">${fmtMoney(otT.net)} <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.65);">EGP</span></div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.68);margin-top:2px;">In: <span class="money-val" style="color:#4ade80;">+${fmtMoney(otT.inTotal)}</span> · Out: <span class="money-val" style="color:#f87171;">−${fmtMoney(otT.outTotal)}</span></div>
           </div>
         </div>
       </div>
@@ -13206,15 +13211,15 @@ function renderReconcileModal_() {
   let listHtml = '';
   if (tab === 'slidesOnly') {
     listHtml = slidesOnly.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Catalog Deck</th><th>Size</th><th style="text-align:right;">Slide Price</th></tr></thead><tbody>${slidesOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.deck)}</td><td>${esc(x.size)}</td><td style="text-align:right;">${x.slidePrice ? fmtMoney(x.slidePrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Catalog Deck</th><th>Size</th><th class="num-col">Slide Price</th></tr></thead><tbody>${slidesOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.deck)}</td><td>${esc(x.size)}</td><td class="num-col money-val">${x.slidePrice ? fmtMoney(x.slidePrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="empty">${KL_SVG.check} Every active slide in ${esc(cat)} exists in Odoo!</div>`;
   } else if (tab === 'odooOnly') {
     listHtml = odooOnly.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th style="text-align:right;">Incl. VAT</th></tr></thead><tbody>${odooOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(normalizeStockLocation_(x.location) || '—')}</td><td style="text-align:right;">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th class="num-col">Incl. VAT</th></tr></thead><tbody>${odooOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(normalizeStockLocation_(x.location) || '—')}</td><td class="num-col money-val">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="empty">${KL_SVG.check} Every available Odoo rug in ${esc(cat)} has a catalog slide!</div>`;
   } else {
     listHtml = priceDiffs.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Deck</th><th style="text-align:right;">Odoo Incl. VAT</th><th style="text-align:right;">Slide Price</th><th style="text-align:right;">Diff</th></tr></thead><tbody>${priceDiffs.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.deck)}</td><td style="text-align:right;">${fmtMoney(x.odooVatIncl)}</td><td style="text-align:right;">${fmtMoney(x.slidePrice)}</td><td style="text-align:right;font-weight:700;color:${x.diff > 0 ? '#f59e0b' : '#ef4444'};">${x.diff > 0 ? '+' : ''}${fmtMoney(x.diff)}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Deck</th><th class="num-col">Odoo Incl. VAT</th><th class="num-col">Slide Price</th><th class="num-col">Diff</th></tr></thead><tbody>${priceDiffs.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.deck)}</td><td class="num-col money-val">${fmtMoney(x.odooVatIncl)}</td><td class="num-col money-val">${fmtMoney(x.slidePrice)}</td><td class="num-col money-val" style="font-weight:700;color:${x.diff > 0 ? '#f59e0b' : '#ef4444'};">${x.diff > 0 ? '+' : ''}${fmtMoney(x.diff)}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="empty">${KL_SVG.check} Zero price mismatches (> 500 EGP) between Odoo (+14% VAT) and Slides!</div>`;
   }
 
@@ -14351,7 +14356,7 @@ function openGeminiKeyModal() {
   const hasKey = !!(STATE.vat && STATE.vat.data && STATE.vat.data.hasGeminiKey);
   openModal('Configure Gemini API Key (Admin Verified)', `
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
-      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 3 Flash. Protected by Admin password &amp; daily quota cap (150/day).
+      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 2.5 Flash. Protected by Admin password &amp; daily quota cap (150/day).
     </div>
     <div class="field-group">
       <label>Confirm Admin Password *</label>
@@ -14758,7 +14763,7 @@ function renderVatTab() {
       <div class="card-top" style="margin-bottom:8px;">
         <div>
           <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">ESTIMATED QUARTERLY TAX DUE · ${esc(qInfo.label)} ${esc(d.year)}</div>
-          <div style="font-size:24px;font-weight:800;color:${qInfo.netVatDue >= 0 ? '#fff' : '#4ade80'};margin-top:2px;">${fmtMoney(qInfo.netVatDue)} <span style="font-size:13px;color:var(--gold);">EGP</span></div>
+          <div class="money-val" style="font-size:24px;font-weight:800;color:${qInfo.netVatDue >= 0 ? '#fff' : '#4ade80'};margin-top:2px;">${fmtMoney(qInfo.netVatDue)} <span style="font-size:13px;color:var(--gold);">EGP</span></div>
           <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Submitted VAT (14%) − Received VAT (14%) · Dual-synced with 3_Input_VAT &amp; Quarterly Sheet</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -14769,8 +14774,8 @@ function renderVatTab() {
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
-        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Submitted VAT (Sales)</div><div style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(qInfo.submittedVat)}</div></div>
-        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Received VAT (Purchases)</div><div style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(qInfo.receivedVat)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Submitted VAT (Sales)</div><div class="money-val" style="font-size:16px;font-weight:800;color:#f87171;">${fmtMoney(qInfo.submittedVat)}</div></div>
+        <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Received VAT (Purchases)</div><div class="money-val" style="font-size:16px;font-weight:800;color:#4ade80;">${fmtMoney(qInfo.receivedVat)}</div></div>
         <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">14% Invoices</div><div style="font-size:16px;font-weight:800;color:var(--gold);">${qInfo.count}</div></div>
       </div>
     </div>
@@ -16228,7 +16233,7 @@ function renderSubGroupBreakdownCard_(hist, yr) {
                 <td style="font-weight:${isSub ? '800' : '600'};${isSub ? 'color:var(--gold);' : ''}">${esc(r.group)}</td>
                 <td style="text-align:right;font-variant-numeric:tabular-nums;">${mo.rugs || '—'}</td>
                 <td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${mo.sqm ? mo.sqm.toFixed(2) + ' m²' : '—'}</td>
-                <td style="text-align:right;font-variant-numeric:tabular-nums;">${mo.rev ? fmtMoney(Math.round(mo.rev)) : '—'}</td>
+                <td class="num-col money-val">${mo.rev ? fmtMoney(Math.round(mo.rev)) : '—'}</td>
                 <td style="text-align:right;color:var(--gold);font-weight:700;">${mo.sqm ? pct + '%' : '—'}</td>
               </tr>`;
             }).join('')}
@@ -16236,7 +16241,7 @@ function renderSubGroupBreakdownCard_(hist, yr) {
               <td>GRAND TOTAL (${MONTHS_SHORT[mIdx]} ${yr})</td>
               <td style="text-align:right;">${totRugs}</td>
               <td style="text-align:right;">${totSqm.toFixed(2)} m²</td>
-              <td style="text-align:right;">${fmtMoney(Math.round(totRev))}</td>
+              <td class="num-col money-val">${fmtMoney(Math.round(totRev))}</td>
               <td style="text-align:right;">100%</td>
             </tr>
           </tbody>
@@ -16245,6 +16250,8 @@ function renderSubGroupBreakdownCard_(hist, yr) {
   } else {
     const grandTotal = getTotalVal(grand);
     const unitLbl = metric === 'rev' ? 'EGP' : (metric === 'rugs' ? 'Rugs' : 'm²');
+    const isRevMetric = metric === 'rev';
+    const isMoneyHidden = typeof document !== 'undefined' && document.body && document.body.classList.contains('hide-money');
 
     bodyHtml = `
       <div class="v44-table-wrap" style="overflow-x:auto;">
@@ -16264,17 +16271,19 @@ function renderSubGroupBreakdownCard_(hist, yr) {
               const rowTot = getTotalVal(r);
               const pct = grandTotal > 0 ? Math.round((rowTot / grandTotal) * 1000) / 10 : 0;
               const trStyle = isSub ? 'background:rgba(212,175,55,0.13);font-weight:800;' : '';
+              const privTitle = `${esc(r.group)} · ${r.totalRugs} rugs · ${r.totalSqm.toFixed(1)} m²`;
+              const fullTitle = `${privTitle} · ${fmtMoney(Math.round(r.totalRev))} EGP`;
               return `<tr style="${trStyle}">
-                <td style="position:sticky;left:0;background:${isSub ? 'rgba(212,175,55,0.16)' : 'var(--surface)'};font-weight:${isSub ? '800' : '600'};${isSub ? 'color:var(--gold);' : ''}white-space:nowrap;" title="${esc(r.group)} · ${r.totalRugs} rugs · ${r.totalSqm.toFixed(1)} m² · ${fmtMoney(Math.round(r.totalRev))} EGP">${esc(r.group)}</td>
-                ${r.months.map(mo => `<td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(getMetricVal(mo))}</td>`).join('')}
-                <td style="text-align:right;white-space:nowrap;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtVal(rowTot)}</td>
+                <td style="position:sticky;left:0;background:${isSub ? 'rgba(212,175,55,0.16)' : 'var(--surface)'};font-weight:${isSub ? '800' : '600'};${isSub ? 'color:var(--gold);' : ''}white-space:nowrap;" data-title-full="${fullTitle}" data-title-priv="${privTitle}" title="${isMoneyHidden ? privTitle : fullTitle}">${esc(r.group)}</td>
+                ${r.months.map(mo => `<td${isRevMetric ? ' class="money-val"' : ''} style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(getMetricVal(mo))}</td>`).join('')}
+                <td${isRevMetric ? ' class="money-val"' : ''} style="text-align:right;white-space:nowrap;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtVal(rowTot)}</td>
                 <td style="text-align:right;white-space:nowrap;color:var(--muted);">${rowTot ? pct + '%' : '—'}</td>
               </tr>`;
             }).join('')}
             <tr class="row-total">
               <td style="position:sticky;left:0;background:var(--surface);font-weight:800;">GRAND TOTAL (${yr})</td>
-              ${grand.months.map(mo => `<td style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(getMetricVal(mo))}</td>`).join('')}
-              <td style="text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;">${fmtVal(grandTotal)}</td>
+              ${grand.months.map(mo => `<td${isRevMetric ? ' class="money-val"' : ''} style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${fmtVal(getMetricVal(mo))}</td>`).join('')}
+              <td${isRevMetric ? ' class="money-val"' : ''} style="text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;">${fmtVal(grandTotal)}</td>
               <td style="text-align:right;">100%</td>
             </tr>
           </tbody>
