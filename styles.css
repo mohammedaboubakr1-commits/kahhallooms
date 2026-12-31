@@ -2132,7 +2132,7 @@ body {
   border-top-color: rgba(255, 255, 255, 0.46) !important;
   box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.48), inset 0 -1px 3px rgba(0, 0, 0, 0.35), 0 20px 46px rgba(0, 0, 0, 0.52) !important;
 }
-.card:active, .kpi-card.clickable:active, .act-btn:active, .btn-sm:active, .quick-btn:active {
+.kpi-card.clickable:active, .act-btn:active, .btn-sm:active, .quick-btn:active {
   transform: scale(0.975) !important;
 }
 
@@ -3031,7 +3031,7 @@ body.theme-light .kl-quick-pills-3 .quick-btn.gold-accent .ico-svg {
 }
 .kpi-card.clickable:active,
 .kl-open-balance-card:active,
-.card.kl-lg-pressed,
+.card.clickable.kl-lg-pressed,
 .kpi-card.kl-lg-pressed,
 .kl-open-balance-card.kl-lg-pressed {
   transform: scale(0.962) !important;
