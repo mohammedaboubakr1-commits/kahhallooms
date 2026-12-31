@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=v5.2.1" />
+  <link rel="stylesheet" href="./styles.css?v=v5.2.2" />
 </head>
 <body>
 
@@ -122,7 +122,7 @@
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v5.2.1</span>
+      <span id="appVerBadge" class="kl-search-ver">v5.2.2</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -230,7 +230,7 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.2.1';
+const APP_VERSION = 'v5.2.2';
 const MIN_BACKEND_VERSION = 'v5.1.0';
 const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'stock', 'trialsReserved', 'washing'];
 function compareSemver_(a, b) {
@@ -315,7 +315,7 @@ let STATE = {
     result: null, statusMsg: ''
   },
   newStock: {
-    items: [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', notes: '', photoDataUrl: '' }],
+    items: [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', location: '', customLocation: '', notes: '', photoDataUrl: '' }],
     recentArrivals: [],
     loadingQueue: false,
     submitting: false,
@@ -9534,8 +9534,25 @@ function downloadBase64File(b64, mimeType, fileName) {
 
 // --- 1. BATCH NEW STOCK INTAKE ---
 function nsAddRow() {
-  STATE.newStock.items.push({ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', notes: '', photoDataUrl: '' });
+  const prev = STATE.newStock.items.length ? STATE.newStock.items[STATE.newStock.items.length - 1] : null;
+  STATE.newStock.items.push({
+    code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '',
+    location: prev ? (prev.location || '') : '',
+    customLocation: prev ? (prev.customLocation || '') : '',
+    notes: '', photoDataUrl: ''
+  });
   render();
+}
+function nsOnLocationChange_(i, val) {
+  if (!STATE.newStock || !Array.isArray(STATE.newStock.items) || !STATE.newStock.items[i]) return;
+  STATE.newStock.items[i].location = val;
+  if (val !== '__OTHER__') STATE.newStock.items[i].customLocation = '';
+  const inp = document.getElementById('nsLocCustom_' + i);
+  if (inp) {
+    const show = val === '__OTHER__';
+    inp.style.display = show ? 'block' : 'none';
+    if (show) setTimeout(() => inp.focus(), 40);
+  }
 }
 function nsRemoveRow(i) {
   if (STATE.newStock.items.length > 1) { STATE.newStock.items.splice(i, 1); render(); }
@@ -9624,7 +9641,10 @@ async function nsSubmitBatch() {
   ns.items.forEach((x, idx) => {
     const code = String(x && x.code || '').trim();
     if (!code) return;
-    valid.push(x);
+    const resolvedLocation = x.location === '__OTHER__'
+      ? String(x.customLocation || '').trim()
+      : String(x.location || '').trim();
+    valid.push(Object.assign({}, x, { location: resolvedLocation }));
     const dup = findNewStockDupDetail_(code, idx);
     if (dup) {
       dupWarnings.push(`• ${code.toUpperCase()} (صف #${idx + 1}): ${dup.label}`);
@@ -9641,7 +9661,7 @@ async function nsSubmitBatch() {
     return;
   }
   ns.submitting = true;
-  ns.statusMsg = 'Uploading ' + valid.length + ' rug(s) to Drive & New Arrivals...';
+  ns.statusMsg = 'Uploading ' + valid.length + ' rug(s) to Drive, Catalog Pipeline & App Stock...';
   render();
   try {
     const reqId = 'NS_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -9649,10 +9669,16 @@ async function nsSubmitBatch() {
     if (res && res.ok) {
       ns.lastResult = res;
       if (Array.isArray(res.recentArrivals)) ns.recentArrivals = res.recentArrivals;
-      ns.statusMsg = '✓ Added ' + res.addedCount + ' rug(s)' + (res.skippedCount ? (' · Skipped ' + res.skippedCount + ' duplicate(s)') : '') + (res.errors && res.errors.length ? (' · ' + res.errors.length + ' warning(s)') : '');
-      toast('Batch uploaded (' + res.addedCount + ' added)');
+      ns.statusMsg = '✓ Added ' + res.addedCount + ' rug(s) to Catalog Pipeline & App Stock' + (res.skippedCount ? (' · Skipped ' + res.skippedCount + ' duplicate(s)') : '') + (res.errors && res.errors.length ? (' · ' + res.errors.length + ' warning(s)') : '');
+      toast('Batch uploaded (' + res.addedCount + ' added to Catalog & Stock)');
       if (res.addedCount > 0 && (!res.errors || !res.errors.length)) {
-        ns.items = [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', notes: '', photoDataUrl: '' }];
+        ns.items = [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', location: '', customLocation: '', notes: '', photoDataUrl: '' }];
+      }
+      if (res.addedCount > 0 && STATE.knottedStock) {
+        STATE.knottedStock.loaded = false;
+        if (typeof loadKnottedStock === 'function') {
+          loadKnottedStock(true).catch(() => {});
+        }
       }
     } else if (res && res.duplicate) {
       ns.statusMsg = '⛔ ' + (res.error || 'تم إيقاف الحفظ — كود الصنف مسجل بالفعل.');
@@ -9714,8 +9740,15 @@ function renderNewStockIntake() {
       </div>
       <div class="form-row">
         <div class="field-group" style="margin-bottom:8px;"><label>Material</label><input value="${esc(it.material)}" placeholder="100% Natural Wool / Art Silk" oninput="STATE.newStock.items[${i}].material=this.value" /></div>
-        <div class="field-group" style="margin-bottom:8px;"><label>Notes (Optional)</label><input value="${esc(it.notes)}" placeholder="Speaker note / location" oninput="STATE.newStock.items[${i}].notes=this.value" /></div>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label>Location (Branch / Factory / Partner)</label>
+          <select onchange="nsOnLocationChange_(${i}, this.value)">
+            ${_buildLocationSelectOptions_(it.location === '__OTHER__' ? (it.customLocation || '__OTHER__') : (it.location || ''))}
+          </select>
+          <input id="nsLocCustom_${i}" type="text" maxlength="80" value="${esc(it.customLocation || '')}" placeholder="Enter studio / partner name..." style="display:${it.location === '__OTHER__' ? 'block' : 'none'};margin-top:6px;" oninput="STATE.newStock.items[${i}].customLocation=this.value" />
+        </div>
       </div>
+      <div class="field-group" style="margin-bottom:8px;"><label>Notes (Optional)</label><input value="${esc(it.notes)}" placeholder="Speaker note / remarks" oninput="STATE.newStock.items[${i}].notes=this.value" /></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;">
         ${it.photoDataUrl ? `<img src="${esc(it.photoDataUrl)}" alt="Rug preview" style="width:62px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />` : ''}
         <label class="act-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
@@ -9740,8 +9773,8 @@ function renderNewStockIntake() {
     <div class="card" style="padding:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div>
-          <div style="font-weight:700;font-size:15px;">Batch New Stock Intake → Catalog Pipeline</div>
-          <div style="font-size:12px;color:var(--muted);">Uploads SKU photos to Rugs Picture &amp; queues specs in Reserved Rugs → New Arrivals (Pending).</div>
+          <div style="font-weight:700;font-size:15px;">Batch New Stock Intake → Catalog PDF &amp; App Stock</div>
+          <div style="font-size:12px;color:var(--muted);">Uploads SKU photos to Rugs Picture, queues specs in New Arrivals (Catalog PDF), and adds them directly to App Stock (Not on Odoo).</div>
         </div>
         <button class="btn-sm gold" onclick="nsAddRow()">+ Add Rug</button>
       </div>
@@ -9749,7 +9782,7 @@ function renderNewStockIntake() {
       ${ns.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(ns.statusMsg)}</div>` : ''}
       ${ns.lastResult && ns.lastResult.errors && ns.lastResult.errors.length ? `<div style="margin:6px 0;font-size:12px;color:var(--red);">${ns.lastResult.errors.map(e => esc(e)).join('<br>')}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-        <button class="act-btn primary" style="flex:1;min-width:180px;" onclick="nsSubmitBatch()" ${ns.submitting ? 'disabled' : ''}>${ns.submitting ? 'Uploading...' : 'Upload Batch to Catalog Pipeline'}</button>
+        <button class="act-btn primary" style="flex:1;min-width:180px;" onclick="nsSubmitBatch()" ${ns.submitting ? 'disabled' : ''}>${ns.submitting ? 'Uploading...' : 'Upload Batch to Catalog & App Stock'}</button>
         <button class="act-btn" onclick="nsLoadQueue()" ${ns.loadingQueue ? 'disabled' : ''}>${ns.loadingQueue ? 'Loading...' : 'Refresh Queue'}</button>
       </div>
     </div>
