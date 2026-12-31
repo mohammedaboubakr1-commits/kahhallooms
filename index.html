@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=v5.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=v5.2.0" />
 </head>
 <body>
 
@@ -122,7 +122,7 @@
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v5.1.0</span>
+      <span id="appVerBadge" class="kl-search-ver">v5.2.0</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -230,7 +230,7 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.1.0';
+const APP_VERSION = 'v5.2.0';
 const MIN_BACKEND_VERSION = 'v5.1.0';
 const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'stock', 'trialsReserved', 'washing'];
 function compareSemver_(a, b) {
@@ -332,7 +332,7 @@ let STATE = {
   },
   desktopViewMode: (function(){ try { return localStorage.getItem('kl_desktop_view_mode') || 'grid'; } catch(e){ return 'grid'; } })(),
   cashFlow: { loading: false, error: '', data: null, activeSection: 'mk', monthFilter: 'ALL', hkViewMode: 'ledger', mkViewMode: 'ledger' },
-  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
+  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], notOnOdooFilter: false, search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, odooExport: { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false }, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
@@ -341,7 +341,7 @@ let STATE = {
   designApproval: {
     client: '', tel: '', address: '', email: '', poNum: '',
     date: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
-    items: [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }],
+    items: [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }],
     loading: false,
     statusMsg: '',
     result: null
@@ -941,7 +941,7 @@ const HEAVY_API_ACTIONS = new Set([
   'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
   'extractVatInvoice', 'saveVatEntry', 'initNewYearSheets', 'getKnottedStockInventory',
   'refreshRugPhotos', 'getCashFlowBreakdown', 'configureMorningBriefing',
-  'saveStockAuditBatch', 'saveTrialBatch'
+  'saveStockAuditBatch', 'saveTrialBatch', 'markOdooSynced', 'reconcileStockWithSlides'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -1587,7 +1587,7 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.lastResult = null; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
-    if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
+    if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
     if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }]; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
     if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }]; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
     if (STATE.cashFlow) STATE.cashFlow.data = null;
@@ -2465,7 +2465,9 @@ function formatStockSkuDetail_(stockItem) {
   const cat = (typeof getEffectiveStockCategory_ === 'function')
     ? getEffectiveStockCategory_(stockItem)
     : String(stockItem.category || 'Hand Knotted').trim();
-  const src = stockItem.pendingOdoo ? 'Pending Odoo' : 'Odoo Stock';
+  const src = (STATE && STATE.role === 'admin' && stockItem.odooSynced === false)
+    ? 'Stock_Audit · Not on Odoo'
+    : 'Stock_Audit';
   return `الحالة: ${st} · المكان: ${loc} · القسم: ${cat} (${src})`;
 }
 
@@ -3708,6 +3710,7 @@ function resetStockFilters_() {
   STATE.knottedStock.locationFilter = 'All';
   STATE.knottedStock.locationFilters = [];
   STATE.knottedStock.sizeFilters = [];
+  STATE.knottedStock.notOnOdooFilter = false;
   STATE.knottedStock.search = '';
   STATE.knottedStock.pageLimit = 60;
   render();
@@ -4211,31 +4214,31 @@ function scCheckLiveStatus(item) {
   if (itemAuditStatus.toLowerCase() === 'reserved') {
     return {
       status: 'reserved',
-      label: 'Reserved (Stock Audit)',
+      label: 'Reserved (Stock_Audit)',
       badge: 'amber',
-      detail: [itemAuditLoc, itemAuditCat, item.fromStockAudit ? 'Pending Odoo' : 'Stock Audit'].filter(Boolean).join(' · ')
+      detail: [itemAuditLoc, itemAuditCat, 'Stock_Audit'].filter(Boolean).join(' · ')
     };
   }
   if (itemAuditStatus.toLowerCase() === 'missing') {
     return {
       status: 'missing',
-      label: 'Missing (Stock Audit)',
+      label: 'Missing (Stock_Audit)',
       badge: 'amber',
-      detail: [itemAuditLoc, itemAuditCat, 'Marked Missing in Stock Audit'].filter(Boolean).join(' · ')
+      detail: [itemAuditLoc, itemAuditCat, 'Marked Missing in Stock_Audit'].filter(Boolean).join(' · ')
     };
   }
 
-  // 3d. Fallback for Pending Odoo / Stock_Audit-only rugs (e.g. Factory - Under Preparation)
-  if (item.fromStockAudit) {
+  // 3d. Fallback for Stock_Audit items without Slides catalog entry (e.g. Factory - Under Preparation)
+  if (item.fromStockAudit && !item.catalogVatInclPrice) {
     const isUnderPrep = /under\s*prep/i.test(itemAuditLoc);
     const label = isUnderPrep
       ? itemAuditLoc
       : (itemAuditStatus && itemAuditStatus.toLowerCase() !== 'available'
           ? itemAuditStatus
-          : (itemAuditLoc ? `Available · ${itemAuditLoc}` : 'Available (Pending Odoo)'));
+          : (itemAuditLoc ? `Available · ${itemAuditLoc}` : 'Available (Stock_Audit)'));
     const badge = isUnderPrep ? 'amber' : 'green';
     const detailParts = [
-      'Stock Audit (Pending Odoo)',
+      'Source: Stock_Audit',
       !isUnderPrep && itemAuditLoc ? `Location: ${itemAuditLoc}` : '',
       itemAuditCat ? `Category: ${itemAuditCat}` : ''
     ].filter(Boolean);
@@ -4247,10 +4250,10 @@ function scCheckLiveStatus(item) {
     };
   }
 
-  // 4. Available if found in catalog, variant master, or Stock_Audit
+  // 4. Available if found in catalog or Stock_Audit
   if (item.catalogSource || item.description || item.catalogVatInclPrice > 0 || itemAuditLoc || itemAuditStatus) {
     const detailParts = [
-      item.catalogSource ? `Catalog: ${item.catalogSource}` : 'Found in Product Variant Master',
+      item.catalogSource ? `Catalog: ${item.catalogSource}` : 'Found in Stock_Audit',
       itemAuditLoc ? `Location: ${itemAuditLoc}` : ''
     ].filter(Boolean);
     return {
@@ -4627,9 +4630,9 @@ function renderStockChecker() {
               </label>
               <span class="badge ${st.badge}">${esc(st.label)}</span>
             </div>
-            <div class="card-sub" style="margin-bottom:6px;line-height:1.45;">${esc(item.description || (item.fromStockAudit ? 'Pending Odoo entry (Stock Audit)' : 'No description found in Product Variant Master'))}</div>
-            ${item.fromStockAudit ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">
-              <span class="badge amber" style="font-size:10.5px;">Pending Odoo</span>
+            <div class="card-sub" style="margin-bottom:6px;line-height:1.45;">${esc(item.description || 'No description entered yet')}</div>
+            ${(item.fromStockAudit && (item.location || item.category || (STATE.role === 'admin' && item.odooSynced === false))) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">
+              ${(STATE.role === 'admin' && item.odooSynced === false) ? `<span class="badge amber" style="font-size:10.5px;">Not on Odoo</span>` : ''}
               ${item.location ? `<span class="badge" style="font-size:10.5px;">${esc(item.location)}</span>` : ''}
               ${item.category ? `<span class="badge gold" style="font-size:10.5px;">${esc(item.category)}</span>` : ''}
             </div>` : ''}
@@ -9916,6 +9919,218 @@ function renderClientPdfBuilder() {
 }
 
 // --- 3. ONE-TAP DESIGN APPROVAL FORM ---
+const DA_MATERIAL_OPTIONS = ['Acrylic', 'Wool', 'Art Silk', 'Wool / Art Silk', 'Wool / Acrylic', 'Natural Silk'];
+const DA_PILE_OPTIONS = ['Normal Pile', 'High Pile', 'Low Pile', 'Cut', 'Loop', 'Cut & Loop'];
+
+function daCleanMaterial_(val) {
+  return String(val || '')
+    .replace(/\(\s*100\s*%\s*\)/gi, '')
+    .replace(/\b100\s*%\s*/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\/\-\s]+|[\/\-\s]+$/g, '')
+    .trim();
+}
+
+function daSplitLegacyPile_(pileStr) {
+  const p = String(pileStr || '').trim();
+  if (!p) return { bg: 'Normal Pile', pat: '' };
+  if (/^cut\s*loop$/i.test(p)) return { bg: 'Cut', pat: 'Loop' };
+  const mx = p.match(/^(.+?)\s*(?:x|\/|\+|&)\s*(.+)$/i);
+  if (mx) return { bg: mx[1].trim(), pat: mx[2].trim() };
+  return { bg: p, pat: '' };
+}
+
+function daNormalizeItem_(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const legacyPile = daSplitLegacyPile_(src.pile);
+  const bgMaterial = daCleanMaterial_(src.bgMaterial !== undefined ? src.bgMaterial : (src.material !== undefined ? src.material : 'Wool')) || 'Wool';
+  const hasExplicitPatMat = src.patternMaterial !== undefined && String(src.patternMaterial).trim() !== '';
+  const patternMaterial = hasExplicitPatMat ? daCleanMaterial_(src.patternMaterial) : bgMaterial;
+  const patternMaterialTouched = src.patternMaterialTouched !== undefined
+    ? !!src.patternMaterialTouched
+    : (hasExplicitPatMat && patternMaterial.toLowerCase() !== bgMaterial.toLowerCase());
+  const bgPile = String(src.bgPile !== undefined ? src.bgPile : (legacyPile.bg || 'Normal Pile')).trim() || 'Normal Pile';
+  const patternPile = src.patternPile !== undefined
+    ? String(src.patternPile).trim()
+    : (legacyPile.pat || bgPile);
+  const bgColor = String(src.bgColor !== undefined ? src.bgColor : (src.colors || '')).trim();
+  const patternColor = String(src.patternColor || '').trim();
+  return {
+    optionLabel: String(src.optionLabel || ''),
+    location: String(src.location || ''),
+    size: String(src.size || '3.00 x 2.00 m'),
+    design: String(src.design || ''),
+    construction: String(src.construction || 'Hand Tufted'),
+    bgColor: bgColor,
+    bgMaterial: bgMaterial,
+    bgPile: bgPile,
+    patternColor: patternColor,
+    patternMaterial: patternMaterial || bgMaterial,
+    patternMaterialTouched: patternMaterialTouched,
+    patternPile: patternPile,
+    material: bgMaterial,
+    pile: (patternPile && patternPile !== bgPile) ? (bgPile + ' / ' + patternPile) : bgPile,
+    photoDataUrl: String(src.photoDataUrl || '')
+  };
+}
+
+function daEnsureItemsNormalized_() {
+  const da = STATE.designApproval;
+  if (!da || !Array.isArray(da.items)) return [];
+  for (let i = 0; i < da.items.length; i++) {
+    const cur = da.items[i] || {};
+    const norm = daNormalizeItem_(cur);
+    Object.assign(cur, norm);
+    da.items[i] = cur;
+  }
+  return da.items;
+}
+
+function daEnsureLandscapePhotoDataUrl_(src, maxDimOpt) {
+  return new Promise(resolve => {
+    if (!src || typeof src !== 'string') return resolve('');
+    const img = new Image();
+    if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      try {
+        const natW = img.naturalWidth || img.width || 0;
+        const natH = img.naturalHeight || img.height || 0;
+        if (!natW || !natH) return resolve(src);
+        const isPortrait = natH > natW;
+        const limit = maxDimOpt || 1600;
+        const scale = Math.min(1, limit / Math.max(natW, natH));
+        const outW = Math.max(1, Math.round(natW * scale));
+        const outH = Math.max(1, Math.round(natH * scale));
+        if (!isPortrait && scale === 1 && src.startsWith('data:image/')) {
+          return resolve(src);
+        }
+        const cv = document.createElement('canvas');
+        cv.width = isPortrait ? outH : outW;
+        cv.height = isPortrait ? outW : outH;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        if (isPortrait) {
+          ctx.translate(cv.width / 2, cv.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -outW / 2, -outH / 2, outW, outH);
+        } else {
+          ctx.drawImage(img, 0, 0, outW, outH);
+        }
+        resolve(cv.toDataURL('image/jpeg', 0.92));
+      } catch (e) {
+        resolve(src);
+      }
+    };
+    img.onerror = function() { resolve(src); };
+    img.src = src;
+  });
+}
+
+function daOnBgMaterialSelect_(i, selVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  const customInp = document.getElementById('daBgMatCustom_' + i);
+  if (selVal === '__CUSTOM__') {
+    if (customInp) {
+      customInp.style.display = 'block';
+      customInp.focus();
+    }
+    return;
+  }
+  if (customInp) customInp.style.display = 'none';
+  const clean = daCleanMaterial_(selVal) || 'Wool';
+  it.bgMaterial = clean;
+  it.material = clean;
+  if (!it.patternMaterialTouched) {
+    it.patternMaterial = clean;
+  }
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  render();
+}
+
+function daOnBgMaterialCustomInput_(i, rawVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  const clean = daCleanMaterial_(rawVal);
+  it.bgMaterial = clean;
+  it.material = clean;
+  if (!it.patternMaterialTouched) {
+    it.patternMaterial = clean;
+    const patSel = document.getElementById('daPatMatSel_' + i);
+    const patInp = document.getElementById('daPatMatCustom_' + i);
+    if (patSel && !DA_MATERIAL_OPTIONS.includes(clean)) {
+      patSel.value = '__CUSTOM__';
+      if (patInp) { patInp.style.display = 'block'; patInp.value = clean; }
+    } else if (patSel && DA_MATERIAL_OPTIONS.includes(clean)) {
+      patSel.value = clean;
+      if (patInp) patInp.style.display = 'none';
+    }
+  }
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+}
+
+function daOnPatternMaterialSelect_(i, selVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  const customInp = document.getElementById('daPatMatCustom_' + i);
+  it.patternMaterialTouched = true;
+  if (selVal === '__CUSTOM__') {
+    if (customInp) {
+      customInp.style.display = 'block';
+      customInp.focus();
+    }
+    return;
+  }
+  if (customInp) customInp.style.display = 'none';
+  it.patternMaterial = daCleanMaterial_(selVal) || it.bgMaterial;
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+  render();
+}
+
+function daOnPatternMaterialCustomInput_(i, rawVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  it.patternMaterialTouched = true;
+  it.patternMaterial = daCleanMaterial_(rawVal);
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+}
+
+function daOnPileSelect_(i, layer, selVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  const customId = (layer === 'bg' ? 'daBgPileCustom_' : 'daPatPileCustom_') + i;
+  const customInp = document.getElementById(customId);
+  if (selVal === '__CUSTOM__') {
+    if (customInp) {
+      customInp.style.display = 'block';
+      customInp.focus();
+    }
+    return;
+  }
+  if (customInp) customInp.style.display = 'none';
+  if (layer === 'bg') it.bgPile = String(selVal || '').trim();
+  else it.patternPile = String(selVal || '').trim();
+  it.pile = (it.patternPile && it.patternPile !== it.bgPile) ? (it.bgPile + ' / ' + it.patternPile) : it.bgPile;
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+}
+
+function daOnPileCustomInput_(i, layer, rawVal) {
+  const items = daEnsureItemsNormalized_();
+  const it = items[i];
+  if (!it) return;
+  const v = String(rawVal || '').trim();
+  if (layer === 'bg') it.bgPile = v;
+  else it.patternPile = v;
+  it.pile = (it.patternPile && it.patternPile !== it.bgPile) ? (it.bgPile + ' / ' + it.patternPile) : it.bgPile;
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
+}
+
 function daCopyFromTufted() {
   const t = STATE.quoteTufted;
   const da = STATE.designApproval;
@@ -9930,18 +10145,25 @@ function daCopyFromTufted() {
       const sz = it.shape === 'Rectangular'
         ? (Number(it.length || 0).toFixed(2) + ' x ' + Number(it.width || 0).toFixed(2) + ' m')
         : (it.shape + (it.sqm ? (' (' + it.sqm + ' SQM)') : ''));
-      return {
+      const cleanMat = daCleanMaterial_(it.material || 'Wool') || 'Wool';
+      const pileSplit = daSplitLegacyPile_(it.pile || 'Normal Pile');
+      const bgPile = pileSplit.bg || 'Normal Pile';
+      const patPile = pileSplit.pat || bgPile;
+      return daNormalizeItem_({
         optionLabel: t.items.length > 1 ? ('Opt.' + (idx + 1)) : '',
         location: it.location || '',
         size: sz,
         design: it.design || '',
         construction: 'Hand Tufted',
-        material: it.material || 'Wool (100%)',
-        pile: it.pile || 'Normal Pile',
         bgColor: it.colors || '',
+        bgMaterial: cleanMat,
+        bgPile: bgPile,
         patternColor: '',
+        patternMaterial: cleanMat,
+        patternMaterialTouched: false,
+        patternPile: patPile,
         photoDataUrl: ''
-      };
+      });
     });
   }
   toast('Copied client & ' + da.items.length + ' item(s) from Tufted Order');
@@ -9949,8 +10171,23 @@ function daCopyFromTufted() {
   render();
 }
 function daAddOption() {
+  daEnsureItemsNormalized_();
   const n = STATE.designApproval.items.length + 1;
-  STATE.designApproval.items.push({ optionLabel: 'Opt.' + n, location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' });
+  STATE.designApproval.items.push(daNormalizeItem_({
+    optionLabel: 'Opt.' + n,
+    location: '',
+    size: '3.00 x 2.00 m',
+    design: '',
+    construction: 'Hand Tufted',
+    bgColor: '',
+    bgMaterial: 'Wool',
+    bgPile: 'Normal Pile',
+    patternColor: '',
+    patternMaterial: 'Wool',
+    patternMaterialTouched: false,
+    patternPile: 'Normal Pile',
+    photoDataUrl: ''
+  }));
   if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
@@ -9965,28 +10202,41 @@ async function daPickPhoto(i, input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
   try {
-    const dataUrl = await compressImageToDataUrl(file, 1600, 0.90);
-    STATE.designApproval.items[i].photoDataUrl = dataUrl;
+    const rawDataUrl = await compressImageToDataUrl(file, 1600, 0.92);
+    const landscapeUrl = await daEnsureLandscapePhotoDataUrl_(rawDataUrl, 1600);
+    STATE.designApproval.items[i].photoDataUrl = landscapeUrl;
+    if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
     render();
   } catch (e) { toast('Could not load shop drawing'); }
 }
 function daClearPhoto(i) {
   STATE.designApproval.items[i].photoDataUrl = '';
+  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   render();
 }
 async function daGenerateExcel() {
   const da = STATE.designApproval;
   if (!String(da.client || '').trim()) { toast('Enter client name'); return; }
+  daEnsureItemsNormalized_();
   da.loading = true;
   da.statusMsg = 'Building official Design Approval Form (.xlsx)...';
   da.result = null;
   render();
   try {
+    const payloadItems = [];
+    for (let i = 0; i < da.items.length; i++) {
+      const it = daNormalizeItem_(da.items[i]);
+      if (it.photoDataUrl) {
+        it.photoDataUrl = await daEnsureLandscapePhotoDataUrl_(it.photoDataUrl, 1600);
+        da.items[i].photoDataUrl = it.photoDataUrl;
+      }
+      payloadItems.push(it);
+    }
     const reqId = 'DAF_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     const res = await apiPost({
       action: 'createDesignApprovalForm',
       client: da.client, tel: da.tel, address: da.address, email: da.email,
-      poNum: da.poNum, date: da.date, items: da.items, requestId: reqId
+      poNum: da.poNum, date: da.date, items: payloadItems, requestId: reqId
     });
     if (res && res.ok) {
       da.result = res;
@@ -10020,10 +10270,15 @@ function daDownloadExcel() {
 function daSendWhatsApp() {
   const da = STATE.designApproval;
   const clientName = String(da.client || '').trim() || 'Valued Client';
-  const items = da.items || [];
+  const items = daEnsureItemsNormalized_();
   if (!items.length) { toast('Add at least one design option first'); return; }
   const optLines = items.map((it, idx) => {
-    const lbl = [it.optionLabel || ('Option #' + (idx + 1)), it.location, it.design ? ('Design ' + it.design) : '', it.material, it.size].filter(Boolean).join(' · ');
+    const cleanBgMat = daCleanMaterial_(it.bgMaterial || it.material);
+    const cleanPatMat = daCleanMaterial_(it.patternMaterial || cleanBgMat);
+    const matLabel = (cleanPatMat && cleanPatMat.toLowerCase() !== cleanBgMat.toLowerCase())
+      ? (cleanBgMat + ' / ' + cleanPatMat)
+      : cleanBgMat;
+    const lbl = [it.optionLabel || ('Option #' + (idx + 1)), it.location, it.design ? ('Design ' + it.design) : '', matLabel, it.size].filter(Boolean).join(' · ');
     return `${idx + 1}. ${lbl}`;
   });
   const lines = [
@@ -10055,11 +10310,67 @@ function daSendWhatsApp() {
   }
 }
 
+function _daWrapCanvasText_(ctx, text, maxWidth) {
+  const s = String(text || '').trim();
+  if (!s) return ['—'];
+  // Allow clean breaks after +, /, ,, ; inside long blend codes like Blend (A100(50%)+A102(50%))
+  const prepped = s.replace(/([+\/,;])(?=\S)/g, '$1\u200B');
+  const paragraphs = prepped.split(/\r?\n/);
+  const lines = [];
+  for (let p = 0; p < paragraphs.length; p++) {
+    const tokens = paragraphs[p].split(/(\s+|\u200B)/).filter(t => t && t !== '\u200B');
+    let cur = '';
+    for (let ti = 0; ti < tokens.length; ti++) {
+      const tok = tokens[ti];
+      if (/^\s+$/.test(tok)) {
+        if (cur && !cur.endsWith(' ')) cur += ' ';
+        continue;
+      }
+      const candidate = cur + tok;
+      if (!cur || ctx.measureText(candidate).width <= maxWidth) {
+        cur = candidate;
+        if (ctx.measureText(cur).width > maxWidth) {
+          // Hard-wrap single ultra-long token character by character
+          let chunk = '';
+          for (let ci = 0; ci < cur.length; ci++) {
+            const nextChunk = chunk + cur[ci];
+            if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+              lines.push(chunk.trim());
+              chunk = cur[ci];
+            } else {
+              chunk = nextChunk;
+            }
+          }
+          cur = chunk;
+        }
+      } else {
+        lines.push(cur.trim());
+        cur = tok;
+        if (ctx.measureText(cur).width > maxWidth) {
+          let chunk = '';
+          for (let ci = 0; ci < cur.length; ci++) {
+            const nextChunk = chunk + cur[ci];
+            if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+              lines.push(chunk.trim());
+              chunk = cur[ci];
+            } else {
+              chunk = nextChunk;
+            }
+          }
+          cur = chunk;
+        }
+      }
+    }
+    if (cur.trim()) lines.push(cur.trim());
+  }
+  return lines.length ? lines : ['—'];
+}
+
 async function daExportOfficialPdf() {
   const da = STATE.designApproval;
   const clientName = String(da.client || '').trim();
   if (!clientName) { toast('Client Name is required'); return; }
-  const items = da.items || [];
+  const items = daEnsureItemsNormalized_();
   if (!items.length) { toast('Add at least one design option first'); return; }
 
   toast('Generating official Design Approval A4 PDF...');
@@ -10070,7 +10381,7 @@ async function daExportOfficialPdf() {
   const pdfPages = [];
 
   for (let idx = 0; idx < items.length; idx++) {
-    const it = items[idx];
+    const it = daNormalizeItem_(items[idx]);
     const c = document.createElement('canvas');
     c.width = Math.round(W * SCALE);
     c.height = Math.round(H * SCALE);
@@ -10083,10 +10394,10 @@ async function daExportOfficialPdf() {
     const subLine = `Date: ${quoteDate}  ·  ${da.poNum ? ('PO# ' + String(da.poNum).trim() + '  ·  ') : ''}${optTag} (${idx + 1} of ${items.length})`;
     _klPdfDrawHeaderBand_(ctx, W, PAD, 118, logoImg, 'DESIGN APPROVAL FORM', subLine, 'KAHHAL LOOMS', 'BESPOKE RUG SPECIFICATION');
 
-    // Client info box
-    let cy = 142;
+    // 1. Client Info Box
+    let cy = 138;
     ctx.save();
-    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, 110, 12);
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, 104, 12);
     ctx.fillStyle = '#FAF8F4';
     ctx.fill();
     ctx.strokeStyle = '#DFD5C3';
@@ -10101,91 +10412,214 @@ async function daExportOfficialPdf() {
       ctx.fillStyle = '#1B1C1F';
       ctx.fillText(String(val || '—').slice(0, 48), xV, y);
     };
-    drawPair('CLIENT NAME', clientName, PAD + 22, PAD + 145, cy + 34, true);
-    drawPair('TELEPHONE', da.tel || '—', PAD + 22, PAD + 145, cy + 64, false);
-    drawPair('EMAIL', da.email || '—', PAD + 22, PAD + 145, cy + 92, false);
-    drawPair('ISSUE DATE', quoteDate, PAD + 600, PAD + 715, cy + 34, false);
-    drawPair('PO / REF', da.poNum || optTag, PAD + 600, PAD + 715, cy + 64, false);
-    drawPair('ADDRESS', da.address || '—', PAD + 600, PAD + 715, cy + 92, false);
+    drawPair('CLIENT NAME', clientName, PAD + 22, PAD + 145, cy + 32, true);
+    drawPair('MOBILE', da.tel || '—', PAD + 22, PAD + 145, cy + 60, false);
+    drawPair('EMAIL', da.email || 'N/A', PAD + 22, PAD + 145, cy + 88, false);
+    drawPair('ISSUE DATE', quoteDate, PAD + 600, PAD + 715, cy + 32, false);
+    drawPair('PO / REF', da.poNum || optTag, PAD + 600, PAD + 715, cy + 60, false);
+    drawPair('ADDRESS', da.address || '—', PAD + 600, PAD + 715, cy + 88, false);
     ctx.restore();
 
-    // Specification Table
-    cy += 130;
-    const specRows = [
-      ['OPTION / SHEET', optTag, 'ROOM / LOCATION', it.location || '—'],
-      ['CONSTRUCTION', it.construction || 'Hand Tufted', 'DESIGN #', it.design || '—'],
-      ['MATERIAL', it.material || 'Wool (100%)', 'DIMENSIONS / SIZE', it.size || '—'],
-      ['PILE HEIGHT', it.pile || 'Normal Pile', 'BACKGROUND COLOR', it.bgColor || '—'],
-      ['PATTERN COLOR', it.patternColor || '—', 'TOLERANCE', '±3% Artisanal Variation']
-    ];
-    const rowH = 44;
+    // 2. Top RUG INFO Table (above the artwork frame)
+    cy += 120;
+    const rugInfoColW = [Math.round(INNER_W * 0.28), Math.round(INNER_W * 0.26), Math.round(INNER_W * 0.22), INNER_W - Math.round(INNER_W * 0.28) - Math.round(INNER_W * 0.26) - Math.round(INNER_W * 0.22)];
+    const rugInfoHdrH = 34;
+    const rugInfoValH = 42;
+    const topLeftLabel = [da.poNum ? ('PO# ' + da.poNum) : '', optTag, it.location].filter(Boolean).join(' · ');
     ctx.save();
-    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, specRows.length * rowH, 10);
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, rugInfoHdrH + rugInfoValH, 10);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
     ctx.strokeStyle = '#D9CEB8';
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    specRows.forEach((sr, rIdx) => {
-      const ry = cy + rIdx * rowH;
-      if (rIdx % 2 === 0) {
-        ctx.fillStyle = '#FDFBF7';
-        ctx.fillRect(PAD + 1, ry + 1, INNER_W - 2, rowH - 2);
-      }
-      if (rIdx > 0) {
-        ctx.beginPath(); ctx.moveTo(PAD, ry); ctx.lineTo(PAD + INNER_W, ry);
-        ctx.strokeStyle = '#E8E0D0'; ctx.lineWidth = 1; ctx.stroke();
-      }
+    ctx.fillStyle = '#F6F1E7';
+    ctx.fillRect(PAD + 1, cy + 1, INNER_W - 2, rugInfoHdrH - 1);
+    ctx.beginPath();
+    ctx.moveTo(PAD, cy + rugInfoHdrH);
+    ctx.lineTo(PAD + INNER_W, cy + rugInfoHdrH);
+    let colX = PAD;
+    for (let ci = 0; ci < 3; ci++) {
+      colX += rugInfoColW[ci];
+      ctx.moveTo(colX, cy);
+      ctx.lineTo(colX, cy + rugInfoHdrH + rugInfoValH);
+    }
+    ctx.strokeStyle = '#E2D8C5';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const rugHdrLabels = [topLeftLabel || 'RUG INFO', 'SIZE', 'DESIGN #', 'CONSTRUCTION'];
+    const rugValLabels = ['RUG INFO:', it.size || '—', it.design || '—', it.construction || 'Hand Tufted'];
+    let drawX = PAD;
+    for (let ci = 0; ci < 4; ci++) {
+      const cw = rugInfoColW[ci];
+      ctx.textAlign = ci === 0 ? 'left' : 'center';
+      ctx.textBaseline = 'middle';
       ctx.font = '700 12px "Cairo", "Inter", sans-serif';
       ctx.fillStyle = '#775A19';
-      ctx.fillText(sr[0], PAD + 18, ry + 27);
-      ctx.fillText(sr[2], PAD + INNER_W / 2 + 18, ry + 27);
-      ctx.font = '600 14px "Cairo", "Inter", sans-serif';
-      ctx.fillStyle = '#1B1C1F';
-      ctx.fillText(String(sr[1]).slice(0, 34), PAD + 175, ry + 27);
-      ctx.fillText(String(sr[3]).slice(0, 34), PAD + INNER_W / 2 + 185, ry + 27);
-    });
+      const hx = ci === 0 ? (drawX + 14) : (drawX + cw / 2);
+      ctx.fillText(String(rugHdrLabels[ci]).slice(0, 34), hx, cy + rugInfoHdrH / 2);
+
+      ctx.font = (ci === 0 ? '700 13px' : '700 14px') + ' "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = ci === 0 ? '#775A19' : '#1B1C1F';
+      ctx.fillText(String(rugValLabels[ci]).slice(0, 34), hx, cy + rugInfoHdrH + rugInfoValH / 2);
+      drawX += cw;
+    }
     ctx.restore();
 
-    // Shop Drawing Visual Preview Box
-    cy += specRows.length * rowH + 24;
-    const imgBoxH = 820;
+    // Pre-measure bottom COLOR | MATERIAL | PILE HEIGHT table so wrapped rows expand cleanly without overlapping
+    const bgMatClean = daCleanMaterial_(it.bgMaterial || it.material) || 'Wool';
+    const patMatClean = daCleanMaterial_(it.patternMaterial) || bgMatClean;
+    const bgPileClean = String(it.bgPile || 'Normal Pile').trim() || 'Normal Pile';
+    const patPileClean = String(it.patternPile !== undefined ? it.patternPile : bgPileClean).trim() || '—';
+    const bgColorClean = String(it.bgColor || '').trim();
+    const patColorClean = String(it.patternColor || '').trim();
+
+    const specColW = [190, Math.round((INNER_W - 190) * 0.42), Math.round((INNER_W - 190) * 0.29), INNER_W - 190 - Math.round((INNER_W - 190) * 0.42) - Math.round((INNER_W - 190) * 0.29)];
+    ctx.font = '600 13.5px "Cairo", "Inter", sans-serif';
+    const bgColorLines = _daWrapCanvasText_(ctx, bgColorClean, specColW[1] - 24);
+    const patColorLines = _daWrapCanvasText_(ctx, patColorClean, specColW[1] - 24);
+    const bgMatLines = _daWrapCanvasText_(ctx, bgMatClean, specColW[2] - 20);
+    const patMatLines = _daWrapCanvasText_(ctx, patMatClean, specColW[2] - 20);
+    const bgPileLines = _daWrapCanvasText_(ctx, bgPileClean, specColW[3] - 20);
+    const patPileLines = _daWrapCanvasText_(ctx, patPileClean, specColW[3] - 20);
+
+    const linePx = 18;
+    const tightPadY = 14; // 7px top + 7px bottom tight white breathing margin
+    const specHdrH = 34;
+    const bgRowH = Math.max(36, Math.max(bgColorLines.length, bgMatLines.length, bgPileLines.length) * linePx + tightPadY);
+    const patRowH = Math.max(36, Math.max(patColorLines.length, patMatLines.length, patPileLines.length) * linePx + tightPadY);
+    const specTableTotalH = specHdrH + bgRowH + patRowH;
+
+    // 3. Empty Artwork Frame (strictly BETWEEN RUG INFO table and COLOR | MATERIAL | PILE HEIGHT table)
+    cy += rugInfoHdrH + rugInfoValH + 16;
+    const notesAndSigH = 216; // Notes + Client Signature block + spacing above footer
+    const frameH = Math.max(420, H - 56 - notesAndSigH - specTableTotalH - 16 - cy);
+
     ctx.save();
-    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, imgBoxH, 12);
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, frameH, 10);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
-    ctx.strokeStyle = '#DFD5C3';
+    ctx.strokeStyle = '#D9CEB8';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    ctx.font = '700 12px "Cairo", "Inter", sans-serif';
-    ctx.fillStyle = '#8C7A5B';
-    ctx.fillText('SHOP DRAWING / VISUAL ARTWORK APPROVAL', PAD + 22, cy + 28);
-
     if (it.photoDataUrl) {
       try {
-        const img = await _loadImageAsync(it.photoDataUrl);
-        const maxW = INNER_W - 64, maxH = imgBoxH - 68;
-        const ratio = Math.min(maxW / img.width, maxH / img.height);
-        const dw = Math.round(img.width * ratio);
-        const dh = Math.round(img.height * ratio);
+        const landscapeDataUrl = await daEnsureLandscapePhotoDataUrl_(it.photoDataUrl, 1600);
+        const img = await _loadImageAsync(landscapeDataUrl);
+        const imgW = img.naturalWidth || img.width || 1;
+        const imgH = img.naturalHeight || img.height || 1;
+        // Scale proportionally to span ~78% of empty frame width, capped by ~82% of frame height, preserving exact aspect ratio
+        const targetW = Math.round(INNER_W * 0.78);
+        const targetH = Math.round(frameH * 0.82);
+        const ratio = Math.min(targetW / imgW, targetH / imgH);
+        const dw = Math.round(imgW * ratio);
+        const dh = Math.round(imgH * ratio);
+        // Centered both horizontally and vertically inside the empty artwork frame
         const dx = PAD + Math.round((INNER_W - dw) / 2);
-        const dy = cy + 44 + Math.round((maxH - dh) / 2);
+        const dy = cy + Math.round((frameH - dh) / 2);
         ctx.drawImage(img, dx, dy, dw, dh);
       } catch (e) {
         ctx.font = '500 15px "Cairo", "Inter", sans-serif';
-        ctx.fillStyle = '#999';
-        ctx.fillText('Artwork preview unavailable', PAD + 40, cy + 120);
+        ctx.fillStyle = '#999999';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Artwork preview unavailable', PAD + INNER_W / 2, cy + frameH / 2);
       }
     } else {
       ctx.font = '500 15px "Cairo", "Inter", sans-serif';
       ctx.fillStyle = '#9E9484';
-      ctx.fillText('No shop drawing image attached for this option.', PAD + 40, cy + imgBoxH / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('No shop drawing image attached for this option.', PAD + INNER_W / 2, cy + frameH / 2);
     }
     ctx.restore();
 
-    // Signature & Approval Block
-    cy += imgBoxH + 26;
+    // 4. Bottom COLOR | MATERIAL | PILE HEIGHT Table (BACKGROUND: & PATTERN: rows)
+    cy += frameH + 16;
     ctx.save();
-    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, 130, 12);
+    _klPdfRoundRectPath_(ctx, PAD, cy, INNER_W, specTableTotalH, 10);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#D9CEB8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#F6F1E7';
+    ctx.fillRect(PAD + 1, cy + 1, INNER_W - 2, specHdrH - 1);
+
+    ctx.beginPath();
+    ctx.moveTo(PAD, cy + specHdrH);
+    ctx.lineTo(PAD + INNER_W, cy + specHdrH);
+    ctx.moveTo(PAD, cy + specHdrH + bgRowH);
+    ctx.lineTo(PAD + INNER_W, cy + specHdrH + bgRowH);
+    let sx = PAD;
+    for (let ci = 0; ci < 3; ci++) {
+      sx += specColW[ci];
+      ctx.moveTo(sx, cy);
+      ctx.lineTo(sx, cy + specTableTotalH);
+    }
+    ctx.strokeStyle = '#E2D8C5';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const specHeaders = ['', 'COLOR', 'MATERIAL', 'PILE HEIGHT'];
+    let shx = PAD;
+    for (let ci = 0; ci < 4; ci++) {
+      if (specHeaders[ci]) {
+        ctx.font = '700 12px "Cairo", "Inter", sans-serif';
+        ctx.fillStyle = '#775A19';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(specHeaders[ci], shx + specColW[ci] / 2, cy + specHdrH / 2);
+      }
+      shx += specColW[ci];
+    }
+
+    const drawSpecLayerRow = (rowTop, rowHeight, layerLabel, cLines, mLines, pLines) => {
+      const midY = rowTop + rowHeight / 2;
+      ctx.font = '700 12.5px "Cairo", "Inter", sans-serif';
+      ctx.fillStyle = '#775A19';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(layerLabel, PAD + 14, midY);
+
+      const drawCenteredLines = (linesArr, colLeft, colWidth) => {
+        ctx.font = '600 13.5px "Cairo", "Inter", sans-serif';
+        ctx.fillStyle = '#1B1C1F';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const blockH = linesArr.length * linePx;
+        const firstY = rowTop + (rowHeight - blockH) / 2 + linePx / 2;
+        for (let li = 0; li < linesArr.length; li++) {
+          ctx.fillText(linesArr[li], colLeft + colWidth / 2, firstY + li * linePx);
+        }
+      };
+      drawCenteredLines(cLines, PAD + specColW[0], specColW[1]);
+      drawCenteredLines(mLines, PAD + specColW[0] + specColW[1], specColW[2]);
+      drawCenteredLines(pLines, PAD + specColW[0] + specColW[1] + specColW[2], specColW[3]);
+    };
+
+    drawSpecLayerRow(cy + specHdrH, bgRowH, 'BACKGROUND:', bgColorLines, bgMatLines, bgPileLines);
+    drawSpecLayerRow(cy + specHdrH + bgRowH, patRowH, 'PATTERN:', patColorLines, patMatLines, patPileLines);
+    ctx.restore();
+
+    // 5. Notes + Client Signature & Approval Block
+    cy += specTableTotalH + 14;
+    ctx.save();
+    ctx.font = '700 11px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#775A19';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('NOTES:', PAD + 4, cy + 12);
+    ctx.font = '500 11px "Cairo", "Inter", sans-serif';
+    ctx.fillStyle = '#57524A';
+    ctx.fillText('* Artwork colors are illustrative; refer to official yarn color codes/samples. Slight artisanal variation (±3%) in tone and dimensions may occur.', PAD + 56, cy + 12);
+
+    const sigTop = cy + 24;
+    const sigH = 114;
+    _klPdfRoundRectPath_(ctx, PAD, sigTop, INNER_W, sigH, 12);
     ctx.fillStyle = '#FAF8F4';
     ctx.fill();
     ctx.strokeStyle = '#DFD5C3';
@@ -10193,22 +10627,22 @@ async function daExportOfficialPdf() {
     ctx.stroke();
     ctx.font = '700 12px "Cairo", "Inter", sans-serif';
     ctx.fillStyle = '#775A19';
-    ctx.fillText('CLIENT APPROVAL & SIGN-OFF', PAD + 22, cy + 28);
-    ctx.font = '500 13px "Cairo", "Inter", sans-serif';
+    ctx.fillText('CLIENT APPROVAL & SIGN-OFF', PAD + 22, sigTop + 25);
+    ctx.font = '500 12.5px "Cairo", "Inter", sans-serif';
     ctx.fillStyle = '#4A4740';
-    ctx.fillText('By signing below, the client approves the above design, dimensions, material, pile height, and color specifications for production.', PAD + 22, cy + 54);
+    ctx.fillText('By signing below, the client approves the above design, dimensions, materials, pile heights, and color specifications for production.', PAD + 22, sigTop + 48);
     ctx.strokeStyle = '#9E9484';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(PAD + 22, cy + 104); ctx.lineTo(PAD + 440, cy + 104);
-    ctx.moveTo(PAD + 520, cy + 104); ctx.lineTo(PAD + 820, cy + 104);
-    ctx.moveTo(PAD + 880, cy + 104); ctx.lineTo(PAD + INNER_W - 22, cy + 104);
+    ctx.moveTo(PAD + 22, sigTop + 90); ctx.lineTo(PAD + 440, sigTop + 90);
+    ctx.moveTo(PAD + 520, sigTop + 90); ctx.lineTo(PAD + 820, sigTop + 90);
+    ctx.moveTo(PAD + 880, sigTop + 90); ctx.lineTo(PAD + INNER_W - 22, sigTop + 90);
     ctx.stroke();
-    ctx.font = '600 11.5px "Cairo", "Inter", sans-serif';
+    ctx.font = '600 11px "Cairo", "Inter", sans-serif';
     ctx.fillStyle = '#8C7A5B';
-    ctx.fillText('CLIENT NAME & SIGNATURE', PAD + 22, cy + 121);
-    ctx.fillText('APPROVAL DATE', PAD + 520, cy + 121);
-    ctx.fillText('KAHHAL LOOMS REP', PAD + 880, cy + 121);
+    ctx.fillText('CLIENT NAME & SIGNATURE', PAD + 22, sigTop + 106);
+    ctx.fillText('APPROVAL DATE', PAD + 520, sigTop + 106);
+    ctx.fillText('KAHHAL LOOMS REP', PAD + 880, sigTop + 106);
     ctx.restore();
 
     _klPdfDrawFooterBand_(ctx, 0, H - 56, W, 56, 'KAHHAL LOOMS · Official Design Approval Form', `Page ${idx + 1} of ${items.length}`);
@@ -10234,14 +10668,24 @@ async function daExportOfficialPdf() {
 
 function renderDesignApproval() {
   const da = STATE.designApproval;
+  const items = daEnsureItemsNormalized_();
   const r = da.result;
   const constrOpts = ['Hand Tufted', 'Hand Knotted', 'Kilim'];
-  const matOpts = ['Wool (100%)', 'Wool / Art Silk', 'Art Silk (100%)', 'Acrylic (100%)'];
-  const itemsHtml = da.items.map((it, i) => `
+  const itemsHtml = items.map((it, i) => {
+    const bgMat = daCleanMaterial_(it.bgMaterial) || 'Wool';
+    const bgMatIsCustom = !!bgMat && !DA_MATERIAL_OPTIONS.includes(bgMat);
+    const patMat = daCleanMaterial_(it.patternMaterial) || bgMat;
+    const patMatIsCustom = !!patMat && !DA_MATERIAL_OPTIONS.includes(patMat);
+    const bgPile = String(it.bgPile || 'Normal Pile').trim();
+    const bgPileIsCustom = !!bgPile && !DA_PILE_OPTIONS.includes(bgPile);
+    const patPile = String(it.patternPile !== undefined ? it.patternPile : bgPile).trim();
+    const patPileIsCustom = patPile !== '' && !DA_PILE_OPTIONS.includes(patPile);
+
+    return `
     <div class="card" style="padding:12px;margin-bottom:10px;border:1px solid var(--border);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div style="font-weight:700;font-size:13px;color:var(--gold-dark);">Sheet #${i + 1} ${it.optionLabel ? ('(' + esc(it.optionLabel) + ')') : ''}</div>
-        ${da.items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="daRemoveOption(${i})">Remove</button>` : ''}
+        ${items.length > 1 ? `<button class="act-btn" style="padding:4px 10px;font-size:11px;" onclick="daRemoveOption(${i})">Remove</button>` : ''}
       </div>
       <div class="form-row">
         <div class="field-group" style="margin-bottom:8px;"><label>Option Label (e.g. Opt.1)</label><input value="${esc(it.optionLabel)}" placeholder="Opt.1" oninput="STATE.designApproval.items[${i}].optionLabel=this.value" /></div>
@@ -10251,25 +10695,72 @@ function renderDesignApproval() {
         <div class="field-group" style="margin-bottom:8px;"><label>Size</label><input value="${esc(it.size)}" placeholder="3.00 x 2.00 m" oninput="STATE.designApproval.items[${i}].size=this.value" /></div>
         <div class="field-group" style="margin-bottom:8px;"><label>Design #</label><input value="${esc(it.design)}" placeholder="N115" oninput="STATE.designApproval.items[${i}].design=this.value" /></div>
       </div>
-      <div class="form-row">
-        <div class="field-group" style="margin-bottom:8px;"><label>Construction</label>
-          <select onchange="STATE.designApproval.items[${i}].construction=this.value">
-            ${constrOpts.map(c => `<option ${it.construction===c?'selected':''}>${c}</option>`).join('')}
-          </select>
+      <div class="field-group" style="margin-bottom:10px;"><label>Construction</label>
+        <select onchange="STATE.designApproval.items[${i}].construction=this.value">
+          ${constrOpts.map(c => `<option value="${esc(c)}" ${it.construction===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+
+      <!-- BACKGROUND LAYER SECTION -->
+      <div style="padding:10px 12px;margin-bottom:8px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
+        <div style="font-size:11.5px;font-weight:800;letter-spacing:0.5px;color:var(--gold-dark);text-transform:uppercase;margin-bottom:8px;">Background Layer (BACKGROUND:)</div>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label>Background Color (supports multi-code blends)</label>
+          <input value="${esc(it.bgColor)}" placeholder="e.g. Beige / Blend (A100(50%)+A102(50%))" oninput="STATE.designApproval.items[${i}].bgColor=this.value" />
         </div>
-        <div class="field-group" style="margin-bottom:8px;"><label>Material</label>
-          <select onchange="STATE.designApproval.items[${i}].material=this.value">
-            ${matOpts.map(m => `<option ${it.material===m?'selected':''}>${m}</option>`).join('')}
-          </select>
+        <div class="form-row">
+          <div class="field-group" style="margin-bottom:0;">
+            <label>Background Material</label>
+            <select id="daBgMatSel_${i}" onchange="daOnBgMaterialSelect_(${i}, this.value)">
+              ${DA_MATERIAL_OPTIONS.map(m => `<option value="${esc(m)}" ${!bgMatIsCustom && bgMat === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+              <option value="__CUSTOM__" ${bgMatIsCustom ? 'selected' : ''}>Custom Material…</option>
+            </select>
+            <input id="daBgMatCustom_${i}" value="${bgMatIsCustom ? esc(bgMat) : ''}" placeholder="Type clean material (e.g. Mohair / Wool)" style="margin-top:6px;display:${bgMatIsCustom ? 'block' : 'none'};" oninput="daOnBgMaterialCustomInput_(${i}, this.value)" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>Background Pile Height</label>
+            <select id="daBgPileSel_${i}" onchange="daOnPileSelect_(${i}, 'bg', this.value)">
+              ${DA_PILE_OPTIONS.map(p => `<option value="${esc(p)}" ${!bgPileIsCustom && bgPile === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+              <option value="__CUSTOM__" ${bgPileIsCustom ? 'selected' : ''}>Custom Pile Height…</option>
+            </select>
+            <input id="daBgPileCustom_${i}" value="${bgPileIsCustom ? esc(bgPile) : ''}" placeholder="e.g. High Pile (14mm)" style="margin-top:6px;display:${bgPileIsCustom ? 'block' : 'none'};" oninput="daOnPileCustomInput_(${i}, 'bg', this.value)" />
+          </div>
         </div>
       </div>
-      <div class="form-row">
-        <div class="field-group" style="margin-bottom:8px;"><label>Pile Height (auto-splits Cut Loop / x Loop)</label><input value="${esc(it.pile)}" placeholder="Cut Loop / High Pile x Loop" oninput="STATE.designApproval.items[${i}].pile=this.value" /></div>
-        <div class="field-group" style="margin-bottom:8px;"><label>Background Color</label><input value="${esc(it.bgColor)}" placeholder="Beige / Ivory" oninput="STATE.designApproval.items[${i}].bgColor=this.value" /></div>
+
+      <!-- PATTERN LAYER SECTION -->
+      <div style="padding:10px 12px;margin-bottom:10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="font-size:11.5px;font-weight:800;letter-spacing:0.5px;color:var(--gold-dark);text-transform:uppercase;">Pattern Layer (PATTERN:)</div>
+          <span style="font-size:11px;color:var(--muted);">${it.patternMaterialTouched ? 'Independent Pattern Material' : 'Material synced with Background'}</span>
+        </div>
+        <div class="field-group" style="margin-bottom:8px;">
+          <label>Pattern Color</label>
+          <input value="${esc(it.patternColor)}" placeholder="e.g. Gold / Charcoal / Blend (S204+S210)" oninput="STATE.designApproval.items[${i}].patternColor=this.value" />
+        </div>
+        <div class="form-row">
+          <div class="field-group" style="margin-bottom:0;">
+            <label>Pattern Material</label>
+            <select id="daPatMatSel_${i}" onchange="daOnPatternMaterialSelect_(${i}, this.value)">
+              ${DA_MATERIAL_OPTIONS.map(m => `<option value="${esc(m)}" ${!patMatIsCustom && patMat === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+              <option value="__CUSTOM__" ${patMatIsCustom ? 'selected' : ''}>Custom Material…</option>
+            </select>
+            <input id="daPatMatCustom_${i}" value="${patMatIsCustom ? esc(patMat) : ''}" placeholder="Type clean material (e.g. Art Silk)" style="margin-top:6px;display:${patMatIsCustom ? 'block' : 'none'};" oninput="daOnPatternMaterialCustomInput_(${i}, this.value)" />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label>Pattern Pile Height</label>
+            <select id="daPatPileSel_${i}" onchange="daOnPileSelect_(${i}, 'pat', this.value)">
+              ${DA_PILE_OPTIONS.map(p => `<option value="${esc(p)}" ${!patPileIsCustom && patPile === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+              <option value="" ${!patPileIsCustom && patPile === '' ? 'selected' : ''}>— (None)</option>
+              <option value="__CUSTOM__" ${patPileIsCustom ? 'selected' : ''}>Custom Pile Height…</option>
+            </select>
+            <input id="daPatPileCustom_${i}" value="${patPileIsCustom ? esc(patPile) : ''}" placeholder="e.g. Loop (10mm)" style="margin-top:6px;display:${patPileIsCustom ? 'block' : 'none'};" oninput="daOnPileCustomInput_(${i}, 'pat', this.value)" />
+          </div>
+        </div>
       </div>
-      <div class="field-group" style="margin-bottom:8px;"><label>Pattern Color (Optional)</label><input value="${esc(it.patternColor)}" placeholder="Gold / Charcoal" oninput="STATE.designApproval.items[${i}].patternColor=this.value" /></div>
+
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        ${it.photoDataUrl ? `<img src="${esc(it.photoDataUrl)}" alt="Shop drawing" style="width:72px;height:54px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;" />` : ''}
+        ${it.photoDataUrl ? `<img src="${esc(it.photoDataUrl)}" alt="Shop drawing" style="width:88px;height:60px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;" />` : ''}
         <label class="act-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
           ${KL_SVG.image} ${it.photoDataUrl ? 'Change Shop Drawing' : 'Embed Shop Drawing JPG/PNG'}
           <input type="file" accept="image/*" style="display:none;" onchange="daPickPhoto(${i}, this)" />
@@ -10277,14 +10768,15 @@ function renderDesignApproval() {
         ${it.photoDataUrl ? `<button class="act-btn" onclick="daClearPhoto(${i})">Clear</button>` : ''}
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   return `
     <div class="card" style="padding:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div>
-          <div style="font-weight:700;font-size:15px;">One-Tap Design Approval Form (.xlsx)</div>
-          <div style="font-size:12px;color:var(--muted);">Uses the official Kahhal Looms A4 template with native header logo, pile split &amp; embedded shop drawings.</div>
+          <div style="font-weight:700;font-size:15px;">One-Tap Design Approval Form (.xlsx &amp; PDF)</div>
+          <div style="font-size:12px;color:var(--muted);">Official Kahhal Looms A4 template with centered landscape artwork, wrapped blend colors &amp; separate Background / Pattern specs.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-sm" onclick="daCopyFromTufted()">↺ Copy from Tufted</button>
@@ -10304,7 +10796,7 @@ function renderDesignApproval() {
         <div class="field-group"><label>PO# (Optional)</label><input value="${esc(da.poNum)}" placeholder="POT26067" oninput="STATE.designApproval.poNum=this.value" /></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;">
-        <div style="font-weight:700;font-size:13.5px;">Rugs / Design Options (${da.items.length})</div>
+        <div style="font-weight:700;font-size:13.5px;">Rugs / Design Options (${items.length})</div>
         <button class="btn-sm gold" onclick="daAddOption()">+ Add Option Sheet</button>
       </div>
       ${itemsHtml}
@@ -10606,7 +11098,9 @@ function buildA4PrintXlsxBlob(sheets) {
     wbSheetsXml.push(`<sheet name="${_xmlEsc(safeName)}" sheetId="${sNum}" r:id="rId${sNum}"/>`);
     wbRelsXml.push(`<Relationship Id="rId${sNum}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${sNum}.xml"/>`);
     ctOverrides.push(`<Override PartName="/xl/worksheets/sheet${sNum}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
-    definedNames.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${idx}">'${_xmlEsc(safeName.replace(/'/g, "''"))}'!$1:$3</definedName>`);
+    const noBanner = !!sh.noBanner;
+    const headerRowNum = noBanner ? 1 : 3;
+    definedNames.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${idx}">'${_xmlEsc(safeName.replace(/'/g, "''"))}'!$1:$${headerRowNum}</definedName>`);
 
     const colsXml = (sh.colWidths || sh.headers.map(() => 18)).map((w, ci) =>
       `<col min="${ci + 1}" max="${ci + 1}" width="${w}" customWidth="1"/>`
@@ -10614,16 +11108,18 @@ function buildA4PrintXlsxBlob(sheets) {
 
     const rowsXml = [];
     const lastColLet = _colLetter(Math.max(0, sh.headers.length - 1));
-    // Row 1: Title
-    rowsXml.push(`<row r="1" ht="24" customHeight="1"><c r="A1" t="inlineStr" s="1"><is><t>${_xmlEsc(sh.title || safeName)}</t></is></c></row>`);
-    // Row 2: Subtitle
-    rowsXml.push(`<row r="2" ht="18" customHeight="1"><c r="A2" t="inlineStr" s="2"><is><t>${_xmlEsc(sh.subtitle || '')}</t></is></c></row>`);
-    // Row 3: Table Header
-    const hdrCells = sh.headers.map((h, ci) => `<c r="${_colLetter(ci)}3" t="inlineStr" s="3"><is><t>${_xmlEsc(h)}</t></is></c>`).join('');
-    rowsXml.push(`<row r="3" ht="22" customHeight="1">${hdrCells}</row>`);
+    if (!noBanner) {
+      // Row 1: Title
+      rowsXml.push(`<row r="1" ht="24" customHeight="1"><c r="A1" t="inlineStr" s="1"><is><t>${_xmlEsc(sh.title || safeName)}</t></is></c></row>`);
+      // Row 2: Subtitle
+      rowsXml.push(`<row r="2" ht="18" customHeight="1"><c r="A2" t="inlineStr" s="2"><is><t>${_xmlEsc(sh.subtitle || '')}</t></is></c></row>`);
+    }
+    // Table Header Row (Row 1 for Ready-to-Import Odoo files, Row 3 for titled print reports)
+    const hdrCells = sh.headers.map((h, ci) => `<c r="${_colLetter(ci)}${headerRowNum}" t="inlineStr" s="3"><is><t>${_xmlEsc(h)}</t></is></c>`).join('');
+    rowsXml.push(`<row r="${headerRowNum}" ht="22" customHeight="1">${hdrCells}</row>`);
 
-    // Data rows starting at row 4
-    let rIdx = 4;
+    // Data rows
+    let rIdx = headerRowNum + 1;
     (sh.rows || []).forEach(rowObj => {
       const cells = Array.isArray(rowObj) ? rowObj : (rowObj.cells || []);
       const st = Array.isArray(rowObj) ? 'normal' : (rowObj.style || 'normal');
@@ -10649,14 +11145,14 @@ function buildA4PrintXlsxBlob(sheets) {
     });
 
     const orient = sh.orientation === 'landscape' ? 'landscape' : 'portrait';
+    const mergeXml = noBanner ? '' : `\n  <mergeCells count="2"><mergeCell ref="A1:${lastColLet}1"/><mergeCell ref="A2:${lastColLet}2"/></mergeCells>`;
     files[`xl/worksheets/sheet${sNum}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-  <sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRowNum}" topLeftCell="A${headerRowNum + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
   <sheetFormatPr defaultRowHeight="19"/>
   <cols>${colsXml}</cols>
-  <sheetData>${rowsXml.join('')}</sheetData>
-  <mergeCells count="2"><mergeCell ref="A1:${lastColLet}1"/><mergeCell ref="A2:${lastColLet}2"/></mergeCells>
+  <sheetData>${rowsXml.join('')}</sheetData>${mergeXml}
   <pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>
   <pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
@@ -12360,6 +12856,20 @@ function onStockLocationSelectChange_(selId, customInpId) {
   if (show) setTimeout(() => inp.focus(), 40);
 }
 
+function _normalizeLoadedStockItem_(it) {
+  const merged = Object.assign(
+    { category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', updatedAt: '', preVatPrice: 0, vatInclPrice: 0, odooSynced: true },
+    it,
+    { category: (it && it.category) || 'Hand Knotted' }
+  );
+  merged.location = normalizeStockLocation_(merged.location);
+  merged.odooSynced = (it && it.odooSynced === false) ? false : true;
+  if (/^Pending Odoo Entry\b/i.test(String(merged.description || '').trim())) {
+    merged.description = '';
+  }
+  return merged;
+}
+
 async function loadKnottedStock(forceRefresh) {
   STATE.knottedStock.loading = true;
   STATE.knottedStock.error = '';
@@ -12369,11 +12879,7 @@ async function loadKnottedStock(forceRefresh) {
     if (!res || !res.ok) {
       STATE.knottedStock.error = (res && res.error) ? res.error : 'Could not load stock inventory.';
     } else {
-      STATE.knottedStock.items = (res.items || []).map(it => {
-        const merged = Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' });
-        merged.location = normalizeStockLocation_(merged.location);
-        return merged;
-      });
+      STATE.knottedStock.items = (res.items || []).map(_normalizeLoadedStockItem_);
       STATE.knottedStock.summary = res.summary || null;
     }
   } catch (e) {
@@ -12396,11 +12902,7 @@ async function refreshStockRugPhotos() {
       const errMsg = (res && res.error) ? res.error : 'Please try again.';
       toast('Failed to refresh photos: ' + errMsg);
     } else {
-      ks.items = (res.items || []).map(it => {
-        const merged = Object.assign({ category: 'Hand Knotted', status: 'Available', location: '', notes: '', lastAudited: '', preVatPrice: 0, vatInclPrice: 0 }, it, { category: it.category || 'Hand Knotted' });
-        merged.location = normalizeStockLocation_(merged.location);
-        return merged;
-      });
+      ks.items = (res.items || []).map(_normalizeLoadedStockItem_);
       if (res.summary) ks.summary = res.summary;
       ks.error = '';
       const idxCount = Number(res.photoIndexCount || 0);
@@ -12500,6 +13002,15 @@ function toggleFactoryBothLocations_() {
     });
   }
   ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
+  ks.pageLimit = 60;
+  render();
+}
+
+function toggleNotOnOdooFilter_() {
+  if (!requireAdmin_()) return;
+  const ks = STATE.knottedStock;
+  ks.notOnOdooFilter = !ks.notOnOdooFilter;
+  if (ks.statusFilter === 'notOnOdoo') ks.statusFilter = 'all';
   ks.pageLimit = 60;
   render();
 }
@@ -12629,14 +13140,13 @@ async function executeStockBulkMove_() {
     const code = selected[i];
     const it = (ks.items || []).find(x => String(x.code) === String(code));
     if (!it) { failCount++; continue; }
-    const safeDesc = (it.pendingOdoo && !String(it.description || '').startsWith('Pending Odoo Entry')) ? String(it.description || '') : '';
     batchItems.push({
       sku: it.code,
       category: _toBackendStockCategory_(it.category || 'Hand Knotted'),
       status: it.status || 'Available',
       location: targetLoc,
       notes: it.notes || '',
-      description: safeDesc
+      description: _stripSkuBracketPrefix_(it.description || '')
     });
   }
 
@@ -12654,6 +13164,7 @@ async function executeStockBulkMove_() {
           if (it && a) {
             it.location = targetLoc;
             it.lastAudited = a.lastAudited || STATE.today;
+            if (a.updatedAt) it.updatedAt = a.updatedAt;
             it.isAudited = true;
             okCount++;
           } else {
@@ -12790,7 +13301,8 @@ function _hasActiveStockFilters_() {
   const hasLoc = _getSelectedLocations_().length > 0;
   const hasSize = Array.isArray(ks.sizeFilters) && ks.sizeFilters.length > 0;
   const hasStatus = !!(ks.statusFilter && ks.statusFilter !== 'all');
-  return hasSearch || hasCat || hasLoc || hasSize || hasStatus;
+  const hasNotOdoo = !!(STATE.role === 'admin' && ks.notOnOdooFilter);
+  return hasSearch || hasCat || hasLoc || hasSize || hasStatus || hasNotOdoo;
 }
 
 function getFilteredKnottedItems_() {
@@ -12804,18 +13316,19 @@ function getFilteredKnottedItems_() {
   const sf = ks.statusFilter || 'all';
   const locFilters = _getSelectedLocations_();
   const sizeFilters = Array.isArray(ks.sizeFilters) ? ks.sizeFilters : [];
+  const notOnOdooOnly = STATE.role === 'admin' && (!!ks.notOnOdooFilter || sf === 'notOnOdoo');
 
   return (ks.items || []).filter(it => {
     if (!_matchesCategoryFilter_(it, cf)) return false;
     if (!_matchesLocationFilters_(it, locFilters)) return false;
     if (!_matchesSizeFilters_(it, sizeFilters)) return false;
+    if (notOnOdooOnly && it.odooSynced !== false) return false;
 
     if (sf === 'available' && it.status !== 'Available') return false;
     if (sf === 'reserved' && it.status !== 'Reserved') return false;
     if (sf === 'sold' && it.status !== 'Sold') return false;
     if (sf === 'missing' && it.status !== 'Missing') return false;
     if (sf === 'audited' && !it.isAudited) return false;
-    if (sf === 'pendingOdoo' && !it.pendingOdoo) return false;
     if (sf === 'aging12') {
       const age = getKnottedAgeMonths_(it);
       if (age === null || age < 12) return false;
@@ -12827,7 +13340,8 @@ function getFilteredKnottedItems_() {
     if (q) {
       const effCat = getEffectiveStockCategory_(it);
       const normLoc = normalizeStockLocation_(it.location);
-      const hay = normalizeStockSearchText_(`${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.soldQuotation || ''} ${it.soldDate || ''} ${it.status || ''}`);
+      const odooTag = (STATE.role === 'admin' && it.odooSynced === false) ? 'not on odoo' : '';
+      const hay = normalizeStockSearchText_(`${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.soldQuotation || ''} ${it.soldDate || ''} ${it.status || ''} ${odooTag}`);
       if (!hay.includes(q)) {
         if (!isSkuLike) return false;
         const normCode = normalizeStockSearchText_(it.code || '');
@@ -12845,15 +13359,9 @@ function _stripSkuBracketPrefix_(text) {
   return String(text || '').replace(/^\s*\[[^\]]+\]\s*/, '').trim();
 }
 
-function _descSyncStatusBadgeHtml_(it) {
-  const st = (it && it.descSyncStatus) ? String(it.descSyncStatus) : (it && it.pendingOdoo ? 'pending_odoo' : 'synced');
-  if (st === 'app_updated') {
-    return '<span class="badge gold" style="font-size:10.5px;padding:1px 7px;">Updated in App · Ready for Odoo</span>';
-  }
-  if (st === 'pending_odoo') {
-    return '<span class="badge amber" style="font-size:10.5px;padding:1px 7px;">Pending Odoo</span>';
-  }
-  return '<span class="badge green" style="font-size:10.5px;padding:1px 7px;">Synced with Odoo</span>';
+function _notOnOdooBadgeHtml_(it, extraStyle) {
+  if (STATE.role !== 'admin' || !it || it.odooSynced !== false) return '';
+  return `<span class="badge amber" title="Not yet exported/synced to Odoo" style="font-size:10.5px;padding:1px 7px;font-weight:700;${extraStyle || ''}">Not on Odoo</span>`;
 }
 
 function openStockAuditModal(code) {
@@ -12861,14 +13369,15 @@ function openStockAuditModal(code) {
   const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
   if (!it) { toast('Rug not found in stock list'); return; }
   const normLoc = normalizeStockLocation_(it.location);
-  const editableDesc = (it.pendingOdoo && String(it.description || '').startsWith('Pending Odoo Entry'))
-    ? ''
-    : _stripSkuBracketPrefix_(it.description || '');
+  const editableDesc = _stripSkuBracketPrefix_(it.description || '');
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div class="card" style="padding:10px 12px;gap:4px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <strong style="font-size:14px;">${esc(it.code)}</strong>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">${esc(it.code)}</strong>
+            ${_notOnOdooBadgeHtml_(it)}
+          </div>
           ${_stockCategoryBadgeHtml_(it)}
         </div>
         <div style="font-size:11.5px;color:var(--ink);margin-top:2px;">
@@ -12878,11 +13387,8 @@ function openStockAuditModal(code) {
       </div>
 
       <div class="field-group">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-          <label class="field-lbl" style="margin:0;">Description (Unified with Odoo · Size &amp; SQM auto-recalculate)</label>
-          ${_descSyncStatusBadgeHtml_(it)}
-        </div>
-        <textarea id="auditDescInp" class="field-inp" rows="3" maxlength="600" placeholder="e.g. Rug_Machine Made/Olympus - Color: Gray - Size: 1.50x0.80=1.20sqm...">${esc(editableDesc)}</textarea>
+        <label class="field-lbl">Description (Size &amp; SQM auto-recalculate)</label>
+        <textarea id="auditDescInp" class="field-inp" rows="3" maxlength="600" placeholder="e.g. Rug_Hand Knotted - Color: Beige - Size: 3.00x2.00=6.00sqm...">${esc(editableDesc)}</textarea>
       </div>
 
       <div class="field-group">
@@ -12959,30 +13465,25 @@ async function submitStockAudit_(code) {
       return;
     }
     const target = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
-    const clearedDesc = !desc && target && !target.pendingOdoo && !(res.audit && res.audit.description);
     if (target) {
       if (cat) target.category = cat;
       target.status = st;
       target.location = normalizeStockLocation_(loc);
       target.notes = notes;
-      if (res.audit && res.audit.description) {
-        target.description = res.audit.description;
-      } else if (desc) {
-        target.description = _stripSkuBracketPrefix_(desc);
+      target.description = (res.audit && res.audit.description !== undefined)
+        ? String(res.audit.description || '')
+        : _stripSkuBracketPrefix_(desc);
+      if (res.audit && res.audit.odooSynced !== undefined) {
+        target.odooSynced = !!res.audit.odooSynced;
       }
-      if (res.audit && res.audit.descSyncStatus) target.descSyncStatus = res.audit.descSyncStatus;
-      if (res.audit && res.audit.odooDescription !== undefined) target.odooDescription = res.audit.odooDescription;
-      if (res.audit && res.audit.size) target.size = res.audit.size;
-      if (res.audit && res.audit.sqm) target.sqm = res.audit.sqm;
+      if (res.audit && res.audit.size !== undefined) target.size = res.audit.size || '—';
+      if (res.audit && res.audit.sqm !== undefined) target.sqm = res.audit.sqm || 0;
       target.lastAudited = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
+      target.updatedAt = (res.audit && res.audit.updatedAt) ? res.audit.updatedAt : new Date().toISOString();
       target.isAudited = true;
     }
     closeModal();
-    if (clearedDesc) {
-      loadKnottedStock(true);
-    } else {
-      render();
-    }
+    render();
     toast(`Audit saved for ${code} (${st}${loc ? ' · ' + loc : ''})`);
   } catch (e) {
     toast(e.message || 'Network error saving audit');
@@ -13000,7 +13501,7 @@ function openAddStockAuditModal() {
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
       <div style="font-size:12px;color:var(--muted);line-height:1.4;">
-        Add a rug not yet on Odoo. Your branch, category &amp; notes will auto-merge with its full specs &amp; price as soon as you upload the next Odoo export.
+        Add a brand-new rug directly to <strong>Stock_Audit</strong>. New items display a subtle <strong>Not on Odoo</strong> badge until you export them via <strong>Export for Odoo</strong>.
       </div>
       <div class="field-group">
         <label class="field-lbl">SKU / Item Code *</label>
@@ -13036,15 +13537,15 @@ function openAddStockAuditModal() {
       </div>
       <div class="field-group">
         <label class="field-lbl">Notes (optional — size, color, etc.)</label>
-        <textarea id="addStockNotesInp" class="field-inp" rows="2" placeholder="Optional note (e.g. Needs Odoo entry, 300x200)..."></textarea>
+        <textarea id="addStockNotesInp" class="field-inp" rows="2" placeholder="Optional note (e.g. New arrival, 300x200)..."></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
         <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-        <button type="button" id="addStockSaveBtn" class="btn-sm gold" onclick="submitAddStockAudit_()">+ Save Stock</button>
+        <button type="button" id="addStockSaveBtn" class="btn-sm gold" onclick="submitAddStockAudit_()">+ Save New Stock</button>
       </div>
     </div>
   `;
-  openModal('Add Stock (Pending Odoo)', html);
+  openModal('Add New Stock', html);
   setTimeout(() => { const el = document.getElementById('addStockSkuInp'); if (el) el.focus(); }, 60);
 }
 
@@ -13105,16 +13606,18 @@ async function submitAddStockAudit_() {
       } else {
         toast((res && res.error) ? res.error : 'Could not add stock item');
       }
-      if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
+      if (btn) { btn.disabled = false; btn.textContent = '+ Save New Stock'; }
       return;
     }
     const items = STATE.knottedStock.items || [];
     const normNew = klNormSkuKey_(rawSku);
     const existing = items.find(x => klNormSkuKey_(x.code) === normNew);
     const audDate = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
-    const savedDesc = (res.audit && res.audit.description) ? res.audit.description : desc;
+    const updAt = (res.audit && res.audit.updatedAt) ? res.audit.updatedAt : new Date().toISOString();
+    const savedDesc = (res.audit && res.audit.description !== undefined) ? String(res.audit.description || '') : _stripSkuBracketPrefix_(desc);
     const savedSize = (res.audit && res.audit.size) ? res.audit.size : '';
     const savedSqm = (res.audit && res.audit.sqm) ? res.audit.sqm : 0;
+    const savedSynced = (res.audit && res.audit.odooSynced !== undefined) ? !!res.audit.odooSynced : false;
     if (existing) {
       existing.category = cat;
       existing.status = st;
@@ -13124,14 +13627,13 @@ async function submitAddStockAudit_() {
       if (savedSize) existing.size = savedSize;
       if (savedSqm) existing.sqm = savedSqm;
       existing.lastAudited = audDate;
+      existing.updatedAt = updAt;
       existing.isAudited = true;
     } else {
       items.unshift({
         code: rawSku,
         category: cat,
-        description: savedDesc || 'Pending Odoo Entry (auto-completes on next Odoo export)',
-        odooDescription: '',
-        descSyncStatus: 'pending_odoo',
+        description: savedDesc || '',
         size: savedSize || '—',
         sqm: savedSqm || 0,
         preVatPrice: 0,
@@ -13140,10 +13642,17 @@ async function submitAddStockAudit_() {
         location: normalizeStockLocation_(loc),
         notes: notes,
         lastAudited: audDate,
+        updatedAt: updAt,
         isAudited: true,
-        pendingOdoo: true,
-        catalog: 'Pending Odoo'
+        odooSynced: savedSynced,
+        catalog: 'Stock_Audit'
       });
+      if (STATE.knottedStock.summary) {
+        STATE.knottedStock.summary.totalCount = items.length;
+        if (!savedSynced) {
+          STATE.knottedStock.summary.notOnOdooCount = Number(STATE.knottedStock.summary.notOnOdooCount || 0) + 1;
+        }
+      }
     }
     closeModal();
     render();
@@ -13159,7 +13668,7 @@ async function submitAddStockAudit_() {
     } else {
       toast(e.message || 'Network error adding stock item');
     }
-    if (btn) { btn.disabled = false; btn.textContent = '+ Save Stock'; }
+    if (btn) { btn.disabled = false; btn.textContent = '+ Save New Stock'; }
   }
 }
 
@@ -13194,33 +13703,35 @@ function renderReconcileModal_() {
   const rec = STATE.knottedStock.reconcile;
   const cat = rec.category || 'Hand Knotted';
   if (rec.loading) {
-    openModal('Odoo vs Slides Reconciliation', klSkeletonCardsHtml_(4, `Comparing ${cat} in Odoo against active Google Slides catalogs...`));
+    openModal('Stock vs Slides Reconciliation', klSkeletonCardsHtml_(4, `Comparing ${cat} in Stock_Audit against active Google Slides catalogs...`));
     return;
   }
   const d = rec.data;
   if (!d || !d.ok) {
-    openModal('Odoo vs Slides Reconciliation', `<div class="card border-red"><div class="card-title">Reconciliation Error</div><div class="card-sub">${esc((d && d.error) || 'Unknown error')}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="openStockReconcileModal('${escJsAttr(cat)}', true)">Retry</button></div>`);
+    openModal('Stock vs Slides Reconciliation', `<div class="card border-red"><div class="card-title">Reconciliation Error</div><div class="card-sub">${esc((d && d.error) || 'Unknown error')}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="openStockReconcileModal('${escJsAttr(cat)}', true)">Retry</button></div>`);
     return;
   }
   const sm = d.summary || {};
-  const tab = rec.tab || 'slidesOnly';
+  const tab = (rec.tab === 'odooOnly' ? 'stockOnly' : (rec.tab || 'slidesOnly'));
   const slidesOnly = d.inSlidesOnly || [];
-  const odooOnly = d.inOdooOnly || [];
+  const stockOnly = d.inStockOnly || d.inOdooOnly || [];
   const priceDiffs = d.priceMismatches || [];
+  const stockCount = sm.stockCount !== undefined ? sm.stockCount : (sm.odooCount || 0);
+  const inStockOnlyCount = sm.inStockOnlyCount !== undefined ? sm.inStockOnlyCount : (sm.inOdooOnlyCount || 0);
 
   let listHtml = '';
   if (tab === 'slidesOnly') {
     listHtml = slidesOnly.length
       ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Catalog Deck</th><th>Size</th><th class="num-col">Slide Price</th></tr></thead><tbody>${slidesOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.deck)}</td><td>${esc(x.size)}</td><td class="num-col money-val">${x.slidePrice ? fmtMoney(x.slidePrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="empty">${KL_SVG.check} Every active slide in ${esc(cat)} exists in Odoo!</div>`;
-  } else if (tab === 'odooOnly') {
-    listHtml = odooOnly.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th class="num-col">Incl. VAT</th></tr></thead><tbody>${odooOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(normalizeStockLocation_(x.location) || '—')}</td><td class="num-col money-val">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="empty">${KL_SVG.check} Every available Odoo rug in ${esc(cat)} has a catalog slide!</div>`;
+      : `<div class="empty">${KL_SVG.check} Every active slide in ${esc(cat)} exists in Stock_Audit!</div>`;
+  } else if (tab === 'stockOnly') {
+    listHtml = stockOnly.length
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Category</th><th>Size</th><th>Status</th><th>Location</th><th class="num-col">Incl. VAT</th></tr></thead><tbody>${stockOnly.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.category)}</td><td>${esc(x.size)}</td><td>${_stockStatusBadgeHtml_(x.status)}</td><td>${esc(normalizeStockLocation_(x.location) || '—')}</td><td class="num-col money-val">${x.vatInclPrice ? fmtMoney(x.vatInclPrice) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty">${KL_SVG.check} Every available Stock_Audit rug in ${esc(cat)} has a catalog slide!</div>`;
   } else {
     listHtml = priceDiffs.length
-      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Deck</th><th class="num-col">Odoo Incl. VAT</th><th class="num-col">Slide Price</th><th class="num-col">Diff</th></tr></thead><tbody>${priceDiffs.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.deck)}</td><td class="num-col money-val">${fmtMoney(x.odooVatIncl)}</td><td class="num-col money-val">${fmtMoney(x.slidePrice)}</td><td class="num-col money-val" style="font-weight:700;color:${x.diff > 0 ? '#f59e0b' : '#ef4444'};">${x.diff > 0 ? '+' : ''}${fmtMoney(x.diff)}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="empty">${KL_SVG.check} Zero price mismatches (> 500 EGP) between Odoo (+14% VAT) and Slides!</div>`;
+      ? `<div class="v44-table-wrap"><table class="v44-table"><thead><tr><th>Code</th><th>Deck</th><th class="num-col">Stock Incl. VAT</th><th class="num-col">Slide Price</th><th class="num-col">Diff</th></tr></thead><tbody>${priceDiffs.map(x => `<tr><td style="font-weight:800;">${esc(x.code)}</td><td>${esc(x.deck)}</td><td class="num-col money-val">${fmtMoney(x.stockVatIncl || x.odooVatIncl)}</td><td class="num-col money-val">${fmtMoney(x.slidePrice)}</td><td class="num-col money-val" style="font-weight:700;color:${x.diff > 0 ? '#f59e0b' : '#ef4444'};">${x.diff > 0 ? '+' : ''}${fmtMoney(x.diff)}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty">${KL_SVG.check} Zero price mismatches (&gt; 500 EGP) between Stock_Audit and Slides!</div>`;
   }
 
   const html = `
@@ -13238,53 +13749,54 @@ function renderReconcileModal_() {
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11.5px;">
-        <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Odoo (${esc(cat)})</div><strong style="font-size:16px;">${sm.odooCount || 0}</strong></div>
+        <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Stock_Audit (${esc(cat)})</div><strong style="font-size:16px;">${stockCount}</strong></div>
         <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Active Slides</div><strong style="font-size:16px;">${sm.slidesCount || 0}</strong></div>
         <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Matched</div><strong style="font-size:16px;color:#4ade80;">${sm.matchedCount || 0}</strong></div>
-        <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Discrepancies</div><strong style="font-size:16px;color:#f59e0b;">${(sm.inSlidesOnlyCount || 0) + (sm.inOdooOnlyCount || 0) + (sm.priceMismatchCount || 0)}</strong></div>
+        <div class="card" style="padding:8px 10px;"><div style="color:var(--muted);">Discrepancies</div><strong style="font-size:16px;color:#f59e0b;">${(sm.inSlidesOnlyCount || 0) + inStockOnlyCount + (sm.priceMismatchCount || 0)}</strong></div>
       </div>
 
       <div class="filter-chips" style="margin:0;">
         <button class="f-chip ${tab==='slidesOnly'?'active':''}" onclick="setReconcileTab_('slidesOnly')">In Slides Only (${sm.inSlidesOnlyCount || 0})</button>
-        <button class="f-chip ${tab==='odooOnly'?'active':''}" onclick="setReconcileTab_('odooOnly')">In Odoo Only (${sm.inOdooOnlyCount || 0})</button>
+        <button class="f-chip ${tab==='stockOnly'?'active':''}" onclick="setReconcileTab_('stockOnly')">In Stock Only (${inStockOnlyCount})</button>
         <button class="f-chip ${tab==='priceDiff'?'active':''}" onclick="setReconcileTab_('priceDiff')">Price Mismatch (${sm.priceMismatchCount || 0})</button>
       </div>
 
       <div style="max-height:46vh;overflow:auto;">${listHtml}</div>
     </div>
   `;
-  openModal(`Reconcile: Odoo vs Slides (${cat})`, html);
+  openModal(`Reconcile: Stock vs Slides (${cat})`, html);
 }
 
 function exportReconcileExcel_() {
   const d = STATE.knottedStock.reconcile.data;
   if (!d || !d.ok) { toast('Run reconciliation first'); return; }
+  const stockOnly = d.inStockOnly || d.inOdooOnly || [];
   const sheets = [];
   sheets.push({
     name: 'In Slides Only',
-    title: `In Slides / PDF Only — Missing in Odoo (${d.category})`,
-    subtitle: `Date: ${STATE.today} · Odoo File: ${d.odooFileName || ''}`,
+    title: `In Slides / PDF Only — Missing in Stock_Audit (${d.category})`,
+    subtitle: `Date: ${STATE.today} · Source: Stock_Audit`,
     headers: ['Code', 'Category', 'Catalog Deck', 'Size', 'Slide Price (EGP)', 'Issue'],
     colWidths: [16, 15, 28, 14, 15, 36],
     rows: (d.inSlidesOnly || []).map(x => ({ cells: [x.code, x.category, x.deck, x.size, Number(x.slidePrice || 0), x.issue] })),
     orientation: 'landscape'
   });
   sheets.push({
-    name: 'In Odoo Only',
-    title: `Available in Odoo — Missing in Slides / PDF (${d.category})`,
-    subtitle: `Date: ${STATE.today} · Odoo File: ${d.odooFileName || ''}`,
+    name: 'In Stock Only',
+    title: `Available in Stock_Audit — Missing in Slides / PDF (${d.category})`,
+    subtitle: `Date: ${STATE.today} · Source: Stock_Audit`,
     headers: ['Code', 'Category', 'Description', 'Size', 'Status', 'Location', 'Pre-VAT (EGP)', 'Incl. 14% VAT (EGP)'],
     colWidths: [16, 15, 36, 14, 12, 16, 14, 15],
-    rows: (d.inOdooOnly || []).map(x => ({ cells: [x.code, x.category, x.description, x.size, x.status, normalizeStockLocation_(x.location) || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0)] })),
+    rows: stockOnly.map(x => ({ cells: [x.code, x.category, x.description || '', x.size, x.status, normalizeStockLocation_(x.location) || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0)] })),
     orientation: 'landscape'
   });
   sheets.push({
     name: 'Price Mismatches',
-    title: `Price Differences: Odoo (+14% VAT) vs Slides (${d.category})`,
+    title: `Price Differences: Stock vs Slides (${d.category})`,
     subtitle: `Date: ${STATE.today} · Difference > 500 EGP`,
-    headers: ['Code', 'Category', 'Deck', 'Size', 'Odoo Pre-VAT', 'Odoo Incl. VAT', 'Slide Price', 'Diff (Slide - Odoo)'],
+    headers: ['Code', 'Category', 'Deck', 'Size', 'Stock Pre-VAT', 'Stock Incl. VAT', 'Slide Price', 'Diff (Slide - Stock)'],
     colWidths: [16, 15, 26, 14, 14, 15, 14, 16],
-    rows: (d.priceMismatches || []).map(x => ({ cells: [x.code, x.category, x.deck, x.size, Number(x.odooPreVat || 0), Number(x.odooVatIncl || 0), Number(x.slidePrice || 0), Number(x.diff || 0)] })),
+    rows: (d.priceMismatches || []).map(x => ({ cells: [x.code, x.category, x.deck, x.size, Number(x.stockPreVat || x.odooPreVat || 0), Number(x.stockVatIncl || x.odooVatIncl || 0), Number(x.slidePrice || 0), Number(x.diff || 0)] })),
     orientation: 'landscape'
   });
   const audited = (STATE.knottedStock.items || []).filter(x => x.isAudited || x.status === 'Sold' || x.status === 'Missing');
@@ -13292,7 +13804,7 @@ function exportReconcileExcel_() {
     sheets.push({
       name: 'Audit & Changes',
       title: 'KAHHAL LOOMS — Stock Audit & Exceptions (Sold / Missing / Audited)',
-      subtitle: `Date: ${STATE.today} · Ready to reconcile with Odoo / Management`,
+      subtitle: `Date: ${STATE.today} · Source: Stock_Audit`,
       headers: ['Code', 'Category', 'Status', 'Location', 'Notes', 'Pre-VAT (EGP)', 'Incl. 14% VAT (EGP)', 'Last Audited'],
       colWidths: [16, 15, 12, 16, 34, 14, 15, 13],
       rows: audited.map(x => ({ cells: [x.code, getEffectiveStockCategory_(x), x.status, normalizeStockLocation_(x.location) || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || ''] })),
@@ -13300,7 +13812,7 @@ function exportReconcileExcel_() {
     });
   }
   const blob = buildA4PrintXlsxBlob(sheets);
-  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Reconcile_${String(d.category || 'All').replace(/\s+/g, '_')}_${STATE.today}.xlsx`, 'Odoo vs Slides Reconciliation');
+  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Reconcile_${String(d.category || 'All').replace(/\s+/g, '_')}_${STATE.today}.xlsx`, 'Stock vs Slides Reconciliation');
   toast('Reconciliation Excel exported!');
 }
 
@@ -13446,10 +13958,10 @@ function buildKnottedTableHtml_() {
             <tr data-bulk-code="${esc(it.code)}" ${bulkMode && isChecked ? 'style="background:rgba(197,160,89,0.10);"' : ''}>
               ${bulkMode ? `<td style="text-align:center;"><input type="checkbox" class="kl-bulk-chk" ${isChecked ? 'checked' : ''} onchange="toggleStockBulkSelect_('${escJsAttr(it.code)}')" /></td>` : ''}
               <td style="padding:8px;width:152px;">${_stockThumbHtml_(it, 136, 176)}</td>
-              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${it.pendingOdoo ? ' <span class="badge amber" style="font-size:11px;padding:1px 6px;margin-left:4px;">Pending Odoo</span>' : ''}</td>
+              <td style="font-weight:800;white-space:nowrap;">${esc(it.code)}${it.isAudited ? ' <span title="Audited ' + esc(it.lastAudited || '') + '" style="color:#4ade80;">✓</span>' : ''}${_notOnOdooBadgeHtml_(it, 'margin-left:5px;')}</td>
               <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(it)}</td>
               <td>
-                <div>${esc(it.description)}</div>
+                <div>${esc(it.description || '—')}</div>
                 ${dispNote ? `<div style="font-size:11px;color:${it.status === 'Sold' ? '#f87171' : 'var(--gold-dark)'};margin-top:2px;display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(dispNote)}</span></div>` : ''}
               </td>
               <td style="white-space:nowrap;">${esc(it.size)}</td>
@@ -13492,7 +14004,7 @@ function buildKnottedTableHtml_() {
             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                  <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${it.pendingOdoo ? ' <span class="badge amber" style="font-size:11px;padding:1px 6px;">Pending Odoo</span>' : ''}
+                  <strong style="font-size:13.5px;font-weight:800;color:var(--ink);">${esc(it.code)}${it.isAudited ? ' ✓' : ''}</strong>${_notOnOdooBadgeHtml_(it)}
                 </div>
                 ${_stockStatusBadgeHtml_(it.status, it.code)}
               </div>
@@ -13500,7 +14012,7 @@ function buildKnottedTableHtml_() {
                 ${_stockCategoryBadgeHtml_(it)}
                 ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}" style="font-size:11px;padding:2px 7px;">${esc(normLoc)}</span>` : ''}
               </div>
-              <div style="font-size:12px;color:var(--ink);line-height:1.35;">${esc(it.description)}</div>
+              <div style="font-size:12px;color:var(--ink);line-height:1.35;">${esc(it.description || '—')}</div>
               <div style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;">
                 <span><strong>${esc(it.size)}</strong></span>
                 <span>·</span>
@@ -13578,19 +14090,19 @@ function renderKnottedStock() {
     setTimeout(() => loadKnottedStock(false), 10);
   }
   if (ks.loading) {
-    return klSkeletonCardsHtml_(6, 'Loading latest Odoo Stock export & Stock Audit records...');
+    return klSkeletonCardsHtml_(6, 'Loading Kahhal Looms Stock Inventory (Source: Stock_Audit)...');
   }
   if (ks.error) {
     return `<div class="card border-red"><div class="card-title">Stock Load Error</div><div class="card-sub">${esc(ks.error)}</div><button class="btn-sm gold" style="margin-top:10px;" onclick="loadKnottedStock(true)">Retry</button></div>`;
   }
-  const sm = ks.summary || { totalCount: 0, availableCount: 0, reservedCount: 0, soldCount: 0, missingCount: 0, auditedCount: 0, totalSqm: 0 };
+  const sm = ks.summary || { totalCount: 0, availableCount: 0, reservedCount: 0, soldCount: 0, missingCount: 0, auditedCount: 0, notOnOdooCount: 0, totalSqm: 0, source: 'Stock_Audit', lastOdooSyncIso: '' };
   const allItems = ks.items || [];
   const activeCat = ks.categoryFilter || 'All';
   const locFilters = _getSelectedLocations_();
   const sizeFilters = Array.isArray(ks.sizeFilters) ? ks.sizeFilters : [];
   const isAdmin = STATE.role === 'admin';
 
-  // Category counts (with Hand Knotted 3-way split)
+  // Category counts (with Hand Knotted 4-way split)
   const catCounts = { 'All': allItems.length, 'Hand Knotted (All)': 0 };
   STOCK_CATEGORIES.forEach(c => { catCounts[c] = 0; });
   allItems.forEach(it => {
@@ -13611,14 +14123,15 @@ function renderKnottedStock() {
   });
 
   let kpiTotal = catScopedItems.length;
-  let kpiAvail = 0, kpiRes = 0, kpiSold = 0, kpiMiss = 0, kpiAudited = 0, kpiPendingOdoo = 0, kpiSqm = 0, aging12Count = 0, aging24Count = 0;
+  let kpiAvail = 0, kpiRes = 0, kpiSold = 0, kpiMiss = 0, kpiAudited = 0, kpiNotOnOdoo = 0, kpiUnassigned = 0, kpiSqm = 0, aging12Count = 0, aging24Count = 0;
   catScopedItems.forEach(it => {
     if (it.status === 'Reserved') kpiRes++;
     else if (it.status === 'Sold') kpiSold++;
     else if (it.status === 'Missing') kpiMiss++;
     else kpiAvail++;
     if (it.isAudited) kpiAudited++;
-    if (it.pendingOdoo) kpiPendingOdoo++;
+    if (it.odooSynced === false) kpiNotOnOdoo++;
+    if (!normalizeStockLocation_(it.location) && it.status !== 'Sold') kpiUnassigned++;
     kpiSqm += (Number(it.sqm) || 0);
     const age = getKnottedAgeMonths_(it);
     if (age !== null && age >= 12) aging12Count++;
@@ -13626,6 +14139,8 @@ function renderKnottedStock() {
   });
   kpiSqm = Math.round(kpiSqm * 100) / 100;
 
+  const totalNotOnOdooCount = allItems.filter(x => x.odooSynced === false).length;
+  const odooExportBadgeCount = _getOdooSyncBadgeCount_();
   const filteredList = getFilteredKnottedItems_();
   const filteredSqm = Math.round(filteredList.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
 
@@ -13641,8 +14156,11 @@ function renderKnottedStock() {
     activeFilterChips.push({ label: sz, onclick: `toggleStockSizeFilter_('${escJsAttr(sz)}')` });
   });
   if (ks.statusFilter && ks.statusFilter !== 'all') {
-    const stLabels = { available: 'Available', reserved: 'Reserved', sold: 'Sold', missing: 'Missing', audited: 'Audited', pendingOdoo: 'Pending Odoo', aging12: '12m+ Aging', aging24: '24m+ Aging' };
+    const stLabels = { available: 'Available', reserved: 'Reserved', sold: 'Sold', missing: 'Missing', audited: 'Audited', notOnOdoo: 'Not on Odoo', aging12: '12m+ Aging', aging24: '24m+ Aging' };
     activeFilterChips.push({ label: stLabels[ks.statusFilter] || ks.statusFilter, onclick: `setKnottedStatusFilter('all')` });
+  }
+  if (isAdmin && ks.notOnOdooFilter) {
+    activeFilterChips.push({ label: 'Not on Odoo', onclick: `toggleNotOnOdooFilter_()` });
   }
 
   const activeFilterCount = activeFilterChips.length;
@@ -13654,15 +14172,15 @@ function renderKnottedStock() {
   const legacyGemCount = allItems.filter(x => normalizeStockLocation_(x.location) === 'GEM').length;
   const hasBothFactory = STOCK_FACTORY_LOCATIONS.every(l => locFilters.includes(l));
   const bulkCount = Array.isArray(ks.bulkSelected) ? ks.bulkSelected.length : 0;
-  const kpiOdooSyncCount = allItems.filter(x => !!x.pendingOdoo || x.descSyncStatus === 'app_updated').length;
+  const lastSyncShort = sm.lastOdooSyncIso ? _formatOdooSyncTimestamp_(sm.lastOdooSyncIso) : '';
 
   return `
     <div class="card dark-hero border-gold" style="margin-bottom:10px;" onclick="closeStockActionsMenu_()">
       <div class="card-top" style="margin-bottom:6px;">
         <div>
-          <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">ODOO STOCK &amp; INVENTORY AUDIT${activeCat !== 'All' ? ' · ' + esc(activeCat.toUpperCase()) : ''}</div>
+          <div style="font-size:11px;color:var(--gold);font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">KAHHAL LOOMS STOCK INVENTORY${activeCat !== 'All' ? ' · ' + esc(activeCat.toUpperCase()) : ''}</div>
           <div style="font-size:15.5px;font-weight:800;margin-top:2px;">Hand Knotted Collection · Pure Silk · Kilim · Tufted</div>
-          <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Source: ${esc(sm.odooFileName || 'Odoo Export')} ${sm.odooUpdatedAt ? '(' + esc(sm.odooUpdatedAt) + ')' : ''} · ${kpiAudited} audited</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,0.72);margin-top:2px;">Source: Stock_Audit · ${kpiAudited} audited${isAdmin && totalNotOnOdooCount > 0 ? ` · <span style="color:#fbbf24;font-weight:700;">${totalNotOnOdooCount} Not on Odoo</span>` : ''}${lastSyncShort ? ` · Last Odoo Sync: ${esc(lastSyncShort)}` : ''}</div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:8px;">
@@ -13675,7 +14193,7 @@ function renderKnottedStock() {
       </div>
     </div>
 
-    <!-- Row 1: Search + Filters (N) + Unified Actions Dropdown -->
+    <!-- Row 1: Search + Filters (N) + Export for Odoo + Refresh Photos + Unified Actions Dropdown -->
     <div class="kl-stock-header-row">
       <input id="knottedSearchInput" class="kl-stock-search-inp" type="text" value="${esc(ks.search)}" placeholder="Search SKU, Description, Size, Location, Notes..."
              oninput="onKnottedSearchInput(this.value)" />
@@ -13683,6 +14201,12 @@ function renderKnottedStock() {
         ${KL_SVG.filter} <span>Filters</span>${activeFilterCount ? `<span class="kl-filter-count">${activeFilterCount}</span>` : ''}
       </button>
       ${isAdmin ? `
+      <button type="button" class="btn-sm" style="padding:7px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="openAddStockAuditModal()">
+        <span>+ Add New Stock</span>
+      </button>
+      <button type="button" class="btn-sm gold" style="padding:7px 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;" onclick="openOdooSyncExportModal_()" title="Export ready-to-import Odoo Excel sheets &amp; mark items Synced to Odoo">
+        ${KL_SVG.download} <span>Export for Odoo</span>${odooExportBadgeCount > 0 ? `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:#1c1917;color:#fbbf24;font-size:11px;font-weight:800;">${odooExportBadgeCount}</span>` : ''}
+      </button>
       <button type="button" id="stockRefreshPhotosBtn" class="kl-filter-toggle-btn kl-photo-refresh-btn ${ks.refreshingPhotos ? 'is-loading' : ''}" onclick="refreshStockRugPhotos()" ${ks.refreshingPhotos ? 'disabled' : ''} title="Rescan Rugs Picture &amp; under preparations in Drive to load newly uploaded photos immediately">
         ${ks.refreshingPhotos ? '<span class="kl-btn-spinner" aria-hidden="true"></span><span>Refreshing photos...</span>' : `${KL_SVG.camera}<span>Refresh Photos</span>`}
       </button>
@@ -13693,31 +14217,30 @@ function renderKnottedStock() {
         ${ks.actionsMenuOpen ? `
           <div class="kl-actions-menu" onclick="event.stopPropagation()">
             <button type="button" class="kl-actions-item gold-item" onclick="toggleStockBulkMoveMode_()">${KL_SVG.edit} ${ks.bulkMoveMode ? 'Exit Bulk Move Mode' : 'Bulk Move Rugs'}</button>
-            <button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add Stock (Pending Odoo)</button>
+            <button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add New Stock</button>
             <div class="kl-actions-sep"></div>
-            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('sold')">${KL_SVG.download} Odoo Export: Sold</button>
-            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('locations')">${KL_SVG.download} Odoo Export: Locations</button>
-            <button type="button" class="kl-actions-item gold-item" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Odoo Export: Products Sync (${kpiOdooSyncCount})</button>
+            <button type="button" class="kl-actions-item gold-item" onclick="openOdooSyncExportModal_()">${KL_SVG.download} Export for Odoo${odooExportBadgeCount > 0 ? ` (${odooExportBadgeCount})` : ''}</button>
             <button type="button" id="stockActionsExportBtn" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} ${hasAnyFilter ? `Export Filtered Stock (${filteredList.length}) (.xlsx)` : `Export Full Stock (${filteredList.length}) (.xlsx)`}</button>
-            <button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile vs Slides</button>
+            <button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile: Stock vs Slides</button>
             <div class="kl-actions-sep"></div>
-            <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();loadKnottedStock(true)">${KL_SVG.refresh} Refresh Odoo Stock</button>
+            <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();loadKnottedStock(true)">${KL_SVG.refresh} Refresh Stock</button>
           </div>
         ` : ''}
       </div>
       ` : ''}
     </div>
 
-    <!-- Row 2: Compact Summary + Removable Active Filter Chips -->
+    <!-- Row 2: Compact Summary + Quick Unassigned / Not on Odoo Chips + Removable Active Filter Chips -->
     <div class="kl-stock-summary-row">
       <strong id="stockMatchedSummaryCount" style="font-variant-numeric:tabular-nums;">${filteredList.length} rugs · ${filteredSqm.toFixed(2)} m²</strong>
       <div class="kl-active-chips">
+        ${kpiUnassigned > 0 ? `<button type="button" class="f-chip ${locFilters.includes('Unassigned') ? 'active' : ''}" style="padding:3px 9px;font-size:11px;" onclick="toggleStockLocationFilter_('Unassigned')">Unassigned (${kpiUnassigned})</button>` : ''}
+        ${isAdmin && kpiNotOnOdoo > 0 ? `<button type="button" class="f-chip ${ks.notOnOdooFilter ? 'active' : ''}" style="padding:3px 9px;font-size:11px;border-color:rgba(245,158,11,0.55);${ks.notOnOdooFilter ? '' : 'color:#d97706;'}" onclick="toggleNotOnOdooFilter_()">Not on Odoo (${kpiNotOnOdoo})</button>` : ''}
         ${activeFilterChips.map(ch => `
           <button type="button" class="kl-active-chip" onclick="${ch.onclick}" title="Remove filter">
             <span>${esc(ch.label)}</span><span class="chip-x">×</span>
           </button>
         `).join('')}
-        ${isAdmin && ks.statusFilter === 'pendingOdoo' && kpiPendingOdoo > 0 ? `<button type="button" class="btn-sm gold" style="padding:3px 10px;font-size:11px;" onclick="openOdooExportModal_('pending')">${KL_SVG.download} Export Pending Odoo (.xlsx)</button>` : ''}
         ${isAdmin ? `<button type="button" id="stockQuickExportFilteredBtn" class="btn-sm gold" style="padding:3px 10px;font-size:11px;${hasAnyFilter ? '' : 'display:none;'}" onclick="exportKnottedStockExcel()">${KL_SVG.download} Export Filtered (${filteredList.length})</button>` : ''}
         <button type="button" id="stockResetAllBtn" class="f-chip" style="padding:3px 9px;font-size:11px;${hasAnyFilter ? '' : 'display:none;'}" onclick="resetStockFilters_()">Reset All</button>
         <span id="stockShowingAllHint" style="color:var(--muted);font-size:11px;${hasAnyFilter ? 'display:none;' : ''}">Showing all stock</span>
@@ -13759,6 +14282,7 @@ function renderKnottedStock() {
           <button type="button" class="f-chip ${locFilters.includes('Factory - Under Preparation')?'active':''}" onclick="toggleStockLocationFilter_('Factory - Under Preparation')">Factory - Under Prep</button>
           <button type="button" class="f-chip ${hasBothFactory?'active':''}" onclick="toggleFactoryBothLocations_()">Factory (Select Both)</button>
           <button type="button" class="f-chip ${locFilters.includes('Unassigned')?'active':''}" onclick="toggleStockLocationFilter_('Unassigned')">Unassigned</button>
+          ${isAdmin && kpiNotOnOdoo > 0 ? `<button type="button" class="f-chip ${ks.notOnOdooFilter?'active':''}" onclick="toggleNotOnOdooFilter_()">Not on Odoo (${kpiNotOnOdoo})</button>` : ''}
         </div>
         <div class="filter-chips" style="margin-bottom:0;">
           <button type="button" class="f-chip ${locFilters.includes('Partners')?'active':''}" onclick="toggleStockLocationFilter_('Partners')">All Partners</button>
@@ -13789,7 +14313,7 @@ function renderKnottedStock() {
           <button type="button" class="f-chip ${ks.statusFilter==='sold'?'active':''}" onclick="setKnottedStatusFilter('sold')">Sold (${kpiSold})</button>
           <button type="button" class="f-chip ${ks.statusFilter==='missing'?'active':''}" onclick="setKnottedStatusFilter('missing')">Missing (${kpiMiss})</button>
           <button type="button" class="f-chip ${ks.statusFilter==='audited'?'active':''}" onclick="setKnottedStatusFilter('audited')">Audited (${kpiAudited})</button>
-          ${kpiPendingOdoo > 0 ? `<button type="button" class="f-chip ${ks.statusFilter==='pendingOdoo'?'active':''}" onclick="setKnottedStatusFilter('pendingOdoo')">Pending Odoo (${kpiPendingOdoo})</button>` : ''}
+          ${isAdmin && kpiNotOnOdoo > 0 ? `<button type="button" class="f-chip ${ks.notOnOdooFilter?'active':''}" onclick="toggleNotOnOdooFilter_()">Not on Odoo (${kpiNotOnOdoo})</button>` : ''}
           <button type="button" class="f-chip ${ks.statusFilter==='aging12'?'active':''}" onclick="setKnottedStatusFilter('aging12')">12m+ (${aging12Count})</button>
           <button type="button" class="f-chip ${ks.statusFilter==='aging24'?'active':''}" onclick="setKnottedStatusFilter('aging24')">24m+ (${aging24Count})</button>
         </div>
@@ -13827,7 +14351,7 @@ function _buildStockExportFilterMeta_() {
   const qClean = normalizeStockSearchText_(ks.search || '');
   const stLabels = {
     available: 'Available', reserved: 'Reserved', sold: 'Sold', missing: 'Missing',
-    audited: 'Audited', pendingOdoo: 'Pending Odoo', aging12: '12m+ Aging', aging24: '24m+ Aging'
+    audited: 'Audited', notOnOdoo: 'Not on Odoo', aging12: '12m+ Aging', aging24: '24m+ Aging'
   };
   const slug = s => String(s || '').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -13849,6 +14373,10 @@ function _buildStockExportFilterMeta_() {
     const stLbl = stLabels[sf] || sf;
     fileParts.push(slug(stLbl));
     labelParts.push('Status: ' + stLbl);
+  }
+  if (STATE.role === 'admin' && ks.notOnOdooFilter) {
+    fileParts.push('Not-on-Odoo');
+    labelParts.push('Odoo: Not on Odoo');
   }
   if (qClean) {
     fileParts.push('Search-' + slug(qClean).slice(0, 24));
@@ -13883,7 +14411,7 @@ function exportKnottedStockExcel() {
       Number(it.vatInclPrice || 0),
       it.notes || '',
       it.lastAudited || '',
-      it.pendingOdoo ? 'Pending Odoo (Stock Audit)' : (it.isAudited ? 'Odoo + Audited' : 'Odoo')
+      it.odooSynced === false ? 'Not on Odoo' : 'Synced'
     ]
   }));
 
@@ -13914,46 +14442,25 @@ function exportKnottedStockExcel() {
   const sheets = [{
     name: sheetName || 'Stock Inventory',
     title: sheetTitle,
-    subtitle: `Date: ${STATE.today} · ${list.length} Rugs · ${totalSqm.toFixed(2)} m² · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'} · Prices Excl. & Incl. 14% VAT`,
-    headers: ['SKU', 'Category', 'Status', 'Location', 'Size', 'SQM', 'Description', 'Pre-VAT Price', 'Incl. 14% VAT', 'Notes', 'Last Audited', 'Source'],
-    colWidths: [16, 20, 11, 22, 13, 9, 34, 14, 14, 24, 12, 22],
+    subtitle: `Date: ${STATE.today} · ${list.length} Rugs · ${totalSqm.toFixed(2)} m² · Source: Stock_Audit · Prices Excl. & Incl. 14% VAT`,
+    headers: ['SKU', 'Category', 'Status', 'Location', 'Size', 'SQM', 'Description', 'Pre-VAT Price', 'Incl. 14% VAT', 'Notes', 'Last Audited', 'Odoo Synced'],
+    colWidths: [16, 20, 11, 22, 13, 9, 34, 14, 14, 24, 12, 16],
     rows: rows,
     orientation: 'landscape'
   }];
 
-  // Keep filtered/multi-location exports as a single clean worksheet; include companion audit sheets on full stock export
   if (!meta.isFiltered) {
     const exceptions = (STATE.knottedStock.items || []).filter(x => x.isAudited || x.status === 'Sold' || x.status === 'Missing');
     if (exceptions.length) {
       sheets.push({
         name: 'Audit & Exceptions',
         title: 'KAHHAL LOOMS — Inventory Audit & Exceptions (Sold / Missing / Audited)',
-        subtitle: `Date: ${STATE.today} · Send to Management or update Odoo`,
+        subtitle: `Date: ${STATE.today} · Source: Stock_Audit`,
         headers: ['SKU', 'Category', 'Status', 'Location', 'Notes', 'Pre-VAT Price', 'Incl. 14% VAT', 'Last Audited'],
         colWidths: [16, 20, 12, 20, 32, 14, 14, 12],
         rows: exceptions.map(x => ({
           cells: [x.code, getEffectiveStockCategory_(x), x.status, normalizeStockLocation_(x.location) || '', x.notes || '', Number(x.preVatPrice || 0), Number(x.vatInclPrice || 0), x.lastAudited || '']
         })),
-        orientation: 'landscape'
-      });
-    }
-
-    const syncItems = _getOdooProductsSyncItems_();
-    if (syncItems.length) {
-      sheets.push({
-        name: 'Odoo Products Sync',
-        title: 'KAHHAL LOOMS — Odoo Products Sync (New Products & Updated Descriptions)',
-        subtitle: `Date: ${STATE.today} · ${syncItems.length} Rug(s) ready for Odoo Products Import`,
-        headers: ['Internal Reference', 'Name', 'Product Category', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited', 'Sync Action'],
-        colWidths: [18, 38, 22, 13, 9, 20, 16, 12, 28, 13, 20],
-        rows: syncItems.map(x => {
-          const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
-          const qty = String(x.status || '') === 'Sold' ? 0 : 1;
-          const syncAction = x.pendingOdoo ? 'New Product' : 'Update Description';
-          return {
-            cells: [x.code, cleanName, getEffectiveStockCategory_(x), x.size || '', Number(x.sqm || 0), normalizeStockLocation_(x.location) || '', qty, x.status || 'Available', x.notes || '', x.lastAudited || '', syncAction]
-          };
-        }),
         orientation: 'landscape'
       });
     }
@@ -13964,360 +14471,390 @@ function exportKnottedStockExcel() {
   shareOrDownloadBlob(blob, fileName, meta.isFiltered ? 'Filtered Stock Excel' : 'Full Stock Excel');
   toast(meta.isFiltered ? `Filtered Stock Excel exported (${list.length} rugs)!` : `Full Stock Excel exported (${list.length} rugs)!`);
 }
-/* ==================== ODOO REVERSE EXPORTS (SOLD & LOCATIONS + PRE-EXPORT DIFF SUMMARY) ==================== */
 
-function _getOdooSoldItems_() {
-  return (STATE.knottedStock.items || []).filter(x => String(x.status || '') === 'Sold');
+/* ==================== UNIFIED "EXPORT FOR ODOO" SYNC MODAL & AUTO-CLEAR BADGE ==================== */
+
+function _ensureOdooExportState_() {
+  const ks = STATE.knottedStock;
+  if (!ks.odooExport || typeof ks.odooExport !== 'object') {
+    ks.odooExport = { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false };
+  }
+  if (!['products', 'inventory', 'locations'].includes(ks.odooExport.tab)) ks.odooExport.tab = 'products';
+  if (!['pending', 'all'].includes(ks.odooExport.scope)) ks.odooExport.scope = 'pending';
+  if (typeof ks.odooExport.autoMarkSynced !== 'boolean') ks.odooExport.autoMarkSynced = true;
+  return ks.odooExport;
 }
 
-function _getOdooPendingItems_() {
-  return (STATE.knottedStock.items || []).filter(x => !!x.pendingOdoo);
+function _formatOdooSyncTimestamp_(isoStr) {
+  const s = String(isoStr || '').trim();
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s.slice(0, 16);
+  try {
+    return d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    return s.slice(0, 16).replace('T', ' ');
+  }
 }
 
-function _getOdooProductsSyncItems_() {
-  return (STATE.knottedStock.items || []).filter(x => !!x.pendingOdoo || x.descSyncStatus === 'app_updated');
+function _isItemUpdatedSinceLastOdooSync_(it) {
+  if (!it) return false;
+  if (it.odooSynced === false) return true;
+  const lastIso = (STATE.knottedStock && STATE.knottedStock.summary && STATE.knottedStock.summary.lastOdooSyncIso) || '';
+  const lastMs = lastIso ? Date.parse(lastIso) : NaN;
+  if (!isNaN(lastMs) && lastMs > 0) {
+    const itemMs = it.updatedAt ? Date.parse(String(it.updatedAt)) : NaN;
+    if (!isNaN(itemMs) && itemMs > lastMs) return true;
+    return false;
+  }
+  return false;
 }
 
-function _getOdooLocationItems_(auditedOnly) {
-  return (STATE.knottedStock.items || []).filter(x => {
-    const loc = normalizeStockLocation_(x.location);
-    if (!loc) return false;
-    if (String(x.status || '') === 'Sold') return false;
-    if (auditedOnly && !x.isAudited) return false;
-    return true;
-  });
+function _getOdooSyncBadgeCount_() {
+  const items = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
+  let cnt = 0;
+  for (let i = 0; i < items.length; i++) {
+    if (_isItemUpdatedSinceLastOdooSync_(items[i])) cnt++;
+  }
+  return cnt;
 }
 
 function _toOdooProductLabel_(it) {
-  const code = String(it.code || '').trim();
-  const desc = String(it.description || '').trim();
+  const code = String((it && it.code) || '').trim();
+  const desc = _stripSkuBracketPrefix_((it && it.description) || '');
   if (!desc) return code ? `[${code}]` : '';
-  return desc.startsWith('[') ? desc : `[${code}] ${desc}`;
+  return `[${code}] ${desc}`;
 }
 
-function openOdooExportModal_(mode, auditedOnlyOpt) {
-  if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
-  if (mode === 'pending') {
-    const items = _getOdooProductsSyncItems_();
-    const newCount = items.filter(x => !!x.pendingOdoo).length;
-    const updatedCount = items.length - newCount;
-    const byLoc = {};
-    const byCat = {};
-    items.forEach(x => {
-      const l = normalizeStockLocation_(x.location) || 'Unassigned';
-      byLoc[l] = (byLoc[l] || 0) + 1;
-      const c = getEffectiveStockCategory_(x) || 'Uncategorized';
-      byCat[c] = (byCat[c] || 0) + 1;
+function _getOdooModalItems_(tab, scope) {
+  const all = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
+  const lastIso = (STATE.knottedStock && STATE.knottedStock.summary && STATE.knottedStock.summary.lastOdooSyncIso) || '';
+  const hasLastSync = !!(lastIso && !isNaN(Date.parse(lastIso)));
+
+  if (tab === 'products') {
+    // 1. Products Import (New Stock for Odoo): Defaults to all items with odooSynced === false
+    if (scope === 'all') return all.slice();
+    return all.filter(x => x.odooSynced === false);
+  }
+
+  if (tab === 'inventory') {
+    // 2. Inventory Adjustment (Qty Sync)
+    if (scope === 'all') return all.slice();
+    return all.filter(x => {
+      if (x.odooSynced === false) return true;
+      if (hasLastSync) return _isItemUpdatedSinceLastOdooSync_(x);
+      return !!(x.isAudited || x.status === 'Sold' || x.status === 'Missing');
     });
-    const locBreakdown = Object.entries(byLoc).sort((a, b) => b[1] - a[1]);
-    const catBreakdown = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-    const previewRows = items.slice(0, 40);
-
-    const html = `
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT SUMMARY · ODOO PRODUCTS SYNC</div>
-          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:20px;color:#fbbf24;font-variant-numeric:tabular-nums;">${items.length}</strong>
-            <span style="font-size:12px;color:rgba(255,255,255,0.78);">rug(s) ready for Odoo Products Import across ${locBreakdown.length} location(s)</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-            <span class="badge amber" style="font-size:11px;">New Product: ${newCount}</span>
-            <span class="badge gold" style="font-size:11px;">Update Description: ${updatedCount}</span>
-          </div>
-          ${locBreakdown.length ? `
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:11px;">${esc(l)}: ${cnt}</span>`).join('')}
-            </div>
-          ` : ''}
-          ${catBreakdown.length ? `
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-              ${catBreakdown.map(([c, cnt]) => `<span class="badge amber" style="font-size:11px;">${esc(c)}: ${cnt}</span>`).join('')}
-            </div>
-          ` : ''}
-        </div>
-
-        ${items.length ? `
-          <div class="v44-table-wrap" style="max-height:42vh;overflow:auto;">
-            <table class="v44-table">
-              <thead>
-                <tr>
-                  <th>Internal Reference</th>
-                  <th>Sync Action</th>
-                  <th>Name</th>
-                  <th>Product Category</th>
-                  <th>Size</th>
-                  <th>Location</th>
-                  <th>Last Audited</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${previewRows.map(x => {
-                  const l = normalizeStockLocation_(x.location);
-                  const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
-                  const isNew = !!x.pendingOdoo;
-                  return `
-                  <tr>
-                    <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-                    <td style="white-space:nowrap;"><span class="badge ${isNew ? 'amber' : 'gold'}" style="font-size:10.5px;">${isNew ? 'New Product' : 'Update Description'}</span></td>
-                    <td style="max-width:220px;white-space:normal;">${esc(cleanName || '—')}</td>
-                    <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
-                    <td style="white-space:nowrap;">${esc(x.size || '—')}</td>
-                    <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
-                    <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
-        ` : `<div class="empty">No Pending Odoo rugs or App-updated descriptions to sync.</div>`}
-
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-          <button type="button" class="btn-sm gold" onclick="downloadOdooPendingExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Products Sync (.xlsx)</button>
-        </div>
-      </div>
-    `;
-    openModal('Odoo Export — Products Sync', html);
-    return;
   }
 
-  const isSold = mode === 'sold';
-  const auditedOnly = !!auditedOnlyOpt;
-
-  if (isSold) {
-    const items = _getOdooSoldItems_();
-    const inOdooCount = items.filter(x => !x.pendingOdoo).length;
-    const pendingCount = items.length - inOdooCount;
-    const totalSqm = Math.round(items.reduce((s, x) => s + (Number(x.sqm) || 0), 0) * 100) / 100;
-    const totalPreVat = Math.round(items.reduce((s, x) => s + (Number(x.preVatPrice) || 0), 0) * 100) / 100;
-    const previewRows = items.slice(0, 40);
-
-    const html = `
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO SOLD</div>
-          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
-            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Sold Rugs</div><strong style="font-size:18px;color:#f87171;font-variant-numeric:tabular-nums;">${items.length}</strong></div>
-            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Matched Odoo</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${inOdooCount}</strong></div>
-            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Total SQM</div><strong style="font-size:18px;color:#fff;font-variant-numeric:tabular-nums;">${totalSqm.toFixed(1)}</strong></div>
-            <div><div style="font-size:11px;color:rgba(255,255,255,0.68);">Pre-VAT EGP</div><strong class="money-val" style="font-size:15px;color:var(--gold);font-variant-numeric:tabular-nums;">${fmtMoney(totalPreVat)}</strong></div>
-          </div>
-          ${pendingCount > 0 ? `<div style="font-size:11px;color:#fbbf24;">Note: ${pendingCount} item(s) are marked Pending Odoo.</div>` : ''}
-        </div>
-
-        ${items.length ? `
-          <div class="v44-table-wrap" style="max-height:42vh;overflow:auto;">
-            <table class="v44-table">
-              <thead>
-                <tr>
-                  <th>Internal Reference</th>
-                  <th>Category</th>
-                  <th>New Qty</th>
-                  <th>Last Location</th>
-                  <th>Last Audited</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${previewRows.map(x => `
-                  <tr>
-                    <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-                    <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
-                    <td style="font-weight:800;color:#ef4444;">0</td>
-                    <td style="white-space:nowrap;">${esc(normalizeStockLocation_(x.location) || '—')}</td>
-                    <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-          ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} sold rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
-        ` : `<div class="empty">No rugs are currently marked as Sold in Stock Audit.</div>`}
-
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-          <button type="button" class="btn-sm gold" onclick="downloadOdooSoldExcel_()" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Sold (.xlsx)</button>
-        </div>
-      </div>
-    `;
-    openModal('Odoo Export — Sold Items', html);
-    return;
+  // 3. Locations / Transfers Update
+  if (scope === 'all') {
+    return all.filter(x => !!normalizeStockLocation_(x.location));
   }
-
-  // Locations mode
-  const allLocated = _getOdooLocationItems_(false);
-  const auditedLocated = _getOdooLocationItems_(true);
-  const items = auditedOnly ? auditedLocated : allLocated;
-
-  const byLoc = {};
-  items.forEach(x => {
-    const l = normalizeStockLocation_(x.location);
-    byLoc[l] = (byLoc[l] || 0) + 1;
+  return all.filter(x => {
+    if (!normalizeStockLocation_(x.location)) return false;
+    if (x.odooSynced === false) return true;
+    if (hasLastSync) return _isItemUpdatedSinceLastOdooSync_(x);
+    return !!x.isAudited;
   });
-  const locBreakdown = Object.entries(byLoc).sort((a, b) => b[1] - a[1]);
+}
+
+function openOdooSyncExportModal_(tabOpt, scopeOpt) {
+  if (!requireAdmin_()) return;
+  if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
+  const st = _ensureOdooExportState_();
+  if (tabOpt && ['products', 'inventory', 'locations'].includes(tabOpt)) st.tab = tabOpt;
+  if (scopeOpt && ['pending', 'all'].includes(scopeOpt)) st.scope = scopeOpt;
+  renderOdooSyncExportModal_();
+}
+
+function setOdooExportTab_(tab) {
+  const st = _ensureOdooExportState_();
+  st.tab = tab;
+  renderOdooSyncExportModal_();
+}
+
+function setOdooExportScope_(scope) {
+  const st = _ensureOdooExportState_();
+  st.scope = scope;
+  renderOdooSyncExportModal_();
+}
+
+function toggleOdooAutoMarkSynced_(checked) {
+  const st = _ensureOdooExportState_();
+  st.autoMarkSynced = !!checked;
+}
+
+function renderOdooSyncExportModal_() {
+  const st = _ensureOdooExportState_();
+  const allItems = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
+  const notOnOdooList = allItems.filter(x => x.odooSynced === false);
+  const updatedSinceSyncList = allItems.filter(x => x.odooSynced !== false && _isItemUpdatedSinceLastOdooSync_(x));
+  const sm = (STATE.knottedStock && STATE.knottedStock.summary) || {};
+  const lastSyncDisp = sm.lastOdooSyncIso ? _formatOdooSyncTimestamp_(sm.lastOdooSyncIso) : 'Never';
+
+  const pendingProductsCnt = _getOdooModalItems_('products', 'pending').length;
+  const pendingInvCnt = _getOdooModalItems_('inventory', 'pending').length;
+  const pendingLocCnt = _getOdooModalItems_('locations', 'pending').length;
+
+  const currentPendingCnt = _getOdooModalItems_(st.tab, 'pending').length;
+  const currentAllCnt = _getOdooModalItems_(st.tab, 'all').length;
+  const items = _getOdooModalItems_(st.tab, st.scope);
   const previewRows = items.slice(0, 40);
+  const unsyncedInSelection = items.filter(x => x.odooSynced === false).length;
+
+  let tableHeadHtml = '';
+  let tableBodyHtml = '';
+  let exportBtnLabel = '';
+  let formatHint = '';
+
+  if (st.tab === 'products') {
+    formatHint = 'Odoo → Products → Favorites → Import records (Columns: Internal Reference, Name, Product Category, Location, Status)';
+    exportBtnLabel = `Download Products Import (${items.length}) (.xlsx)`;
+    tableHeadHtml = `<tr><th>Internal Reference</th><th>Name</th><th>Product Category</th><th>Location</th><th>Status</th><th>Odoo Badge</th></tr>`;
+    tableBodyHtml = previewRows.map(x => {
+      const cleanName = _stripSkuBracketPrefix_(x.description || '');
+      const l = normalizeStockLocation_(x.location);
+      return `<tr>
+        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+        <td style="max-width:240px;white-space:normal;">${esc(cleanName || '—')}</td>
+        <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
+        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
+        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
+        <td style="white-space:nowrap;">${x.odooSynced === false ? '<span class="badge amber" style="font-size:10.5px;">Not on Odoo</span>' : '<span class="badge green" style="font-size:10.5px;">Synced</span>'}</td>
+      </tr>`;
+    }).join('');
+  } else if (st.tab === 'inventory') {
+    formatHint = 'Odoo → Inventory → Operations → Physical Inventory → Import (Counted Quantity = 1 for Available/Reserved, 0 for Sold/Missing)';
+    exportBtnLabel = `Download Inventory Adjustment (${items.length}) (.xlsx)`;
+    tableHeadHtml = `<tr><th>Internal Reference</th><th>Product</th><th>Location</th><th style="text-align:right;">Counted Quantity</th><th>Status</th><th>Notes</th></tr>`;
+    tableBodyHtml = previewRows.map(x => {
+      const stVal = String(x.status || 'Available');
+      const qty = (stVal === 'Sold' || stVal === 'Missing') ? 0 : 1;
+      const l = normalizeStockLocation_(x.location);
+      return `<tr>
+        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+        <td style="max-width:220px;white-space:normal;">${esc(_toOdooProductLabel_(x))}</td>
+        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
+        <td style="text-align:right;font-weight:800;color:${qty === 0 ? '#ef4444' : '#4ade80'};">${qty}</td>
+        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(stVal)}</td>
+        <td style="max-width:180px;white-space:normal;font-size:11.5px;color:var(--muted);">${esc(_formatStockDisplayNote_(x) || '—')}</td>
+      </tr>`;
+    }).join('');
+  } else {
+    formatHint = 'Odoo → Branch / Partner Locations & Transfers Update (Columns: Internal Reference, Product, Location, Status, Last Audited, Notes)';
+    exportBtnLabel = `Download Locations Update (${items.length}) (.xlsx)`;
+    tableHeadHtml = `<tr><th>Internal Reference</th><th>Product</th><th>Location</th><th>Status</th><th>Last Audited</th><th>Notes</th></tr>`;
+    tableBodyHtml = previewRows.map(x => {
+      const l = normalizeStockLocation_(x.location);
+      return `<tr>
+        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
+        <td style="max-width:220px;white-space:normal;">${esc(_toOdooProductLabel_(x))}</td>
+        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
+        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
+        <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
+        <td style="max-width:180px;white-space:normal;font-size:11.5px;color:var(--muted);">${esc(_formatStockDisplayNote_(x) || '—')}</td>
+      </tr>`;
+    }).join('');
+  }
 
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;">
-      <div class="card dark-hero border-gold" style="padding:12px 14px;gap:8px;">
-        <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">PRE-EXPORT DIFF SUMMARY · ODOO LOCATIONS</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div>
-            <strong style="font-size:20px;color:#fff;font-variant-numeric:tabular-nums;">${items.length}</strong>
-            <span style="font-size:12px;color:rgba(255,255,255,0.75);margin-left:4px;">rugs across ${locBreakdown.length} location(s)</span>
-          </div>
-          <div class="filter-chips" style="margin:0;">
-            <button type="button" class="f-chip ${!auditedOnly ? 'active' : ''}" onclick="openOdooExportModal_('locations', false)">All Located (${allLocated.length})</button>
-            <button type="button" class="f-chip ${auditedOnly ? 'active' : ''}" onclick="openOdooExportModal_('locations', true)">Audited Only (${auditedLocated.length})</button>
-          </div>
+      <div class="card dark-hero border-gold" style="padding:12px 14px;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">ODOO SYNC EXPORT · SOURCE: STOCK_AUDIT</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.75);">Last Odoo Sync: <strong>${esc(lastSyncDisp)}</strong></div>
         </div>
-        ${locBreakdown.length ? `
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-            ${locBreakdown.map(([l, cnt]) => `<span class="badge ${_isPartnerLocation_(l) ? 'gold' : 'blue'}" style="font-size:11px;">${esc(l)}: ${cnt}</span>`).join('')}
-          </div>
-        ` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+          <span class="badge amber" style="font-size:11px;">Not on Odoo: ${notOnOdooList.length}</span>
+          <span class="badge gold" style="font-size:11px;">Updated Since Sync: ${updatedSinceSyncList.length}</span>
+          <span class="badge blue" style="font-size:11px;">Total Stock_Audit: ${allItems.length}</span>
+        </div>
       </div>
 
+      <!-- 3 Export Type Tabs -->
+      <div class="filter-chips" style="margin:0;">
+        <button type="button" class="f-chip ${st.tab === 'products' ? 'active' : ''}" onclick="setOdooExportTab_('products')">1. Products Import (${pendingProductsCnt})</button>
+        <button type="button" class="f-chip ${st.tab === 'inventory' ? 'active' : ''}" onclick="setOdooExportTab_('inventory')">2. Inventory Adjustment (${pendingInvCnt})</button>
+        <button type="button" class="f-chip ${st.tab === 'locations' ? 'active' : ''}" onclick="setOdooExportTab_('locations')">3. Locations / Transfers (${pendingLocCnt})</button>
+      </div>
+
+      <!-- Scope Filter Toggle -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Filter Scope:</span>
+        <div class="filter-chips" style="margin:0;">
+          <button type="button" class="f-chip ${st.scope === 'pending' ? 'active' : ''}" onclick="setOdooExportScope_('pending')">${st.tab === 'products' ? `Not on Odoo (${currentPendingCnt})` : `Not on Odoo / Updated Since Last Sync (${currentPendingCnt})`}</button>
+          <button type="button" class="f-chip ${st.scope === 'all' ? 'active' : ''}" onclick="setOdooExportScope_('all')">All Stock (${currentAllCnt})</button>
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.4;">${esc(formatHint)}</div>
+
       ${items.length ? `
-        <div class="v44-table-wrap" style="max-height:40vh;overflow:auto;">
+        <div class="v44-table-wrap" style="max-height:36vh;overflow:auto;">
           <table class="v44-table">
-            <thead>
-              <tr>
-                <th>Internal Reference</th>
-                <th>Category</th>
-                <th>Location</th>
-                <th>Status</th>
-                <th>Last Audited</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${previewRows.map(x => {
-                const l = normalizeStockLocation_(x.location);
-                return `
-                <tr>
-                  <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-                  <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
-                  <td style="white-space:nowrap;"><span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span></td>
-                  <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
-                  <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
+            <thead>${tableHeadHtml}</thead>
+            <tbody>${tableBodyHtml}</tbody>
           </table>
         </div>
-        ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the Excel file.</div>` : ''}
-      ` : `<div class="empty">No rugs with assigned locations match this selection.</div>`}
+        ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the ready-to-import Excel file.</div>` : ''}
+      ` : `<div class="empty">${KL_SVG.check} All items in this view are already synced with Odoo! Switch to "All Stock" if you want a full export.</div>`}
 
-      <div style="display:flex;justify-content:flex-end;gap:8px;">
-        <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-        <button type="button" class="btn-sm gold" onclick="downloadOdooLocationsExcel_(${auditedOnly ? 'true' : 'false'})" ${items.length ? '' : 'disabled'}>${KL_SVG.download} Download Odoo Locations (.xlsx)</button>
+      <!-- Auto-Clear Checkbox -->
+      <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35);font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;">
+        <input id="odooAutoMarkSyncedChk" type="checkbox" ${st.autoMarkSynced ? 'checked' : ''} onchange="toggleOdooAutoMarkSynced_(this.checked)" />
+        <span>Mark exported items as Synced to Odoo (clears <code>Not on Odoo</code> badge)</span>
+      </label>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm" onclick="markOdooSyncedManual_()" ${(st.syncing || (!items.length && !notOnOdooList.length)) ? 'disabled' : ''} title="Mark selected/pending items as Odoo_Synced = Yes in Stock_Audit without downloading">
+          ${st.syncing ? 'Syncing...' : `${KL_SVG.check} Mark as Synced to Odoo${unsyncedInSelection > 0 ? ' (' + unsyncedInSelection + ')' : (notOnOdooList.length > 0 ? ' (' + notOnOdooList.length + ')' : '')}`}
+        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
+          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
+          <button type="button" class="btn-sm gold" onclick="downloadUnifiedOdooExcel_()" ${(st.syncing || !items.length) ? 'disabled' : ''}>${KL_SVG.download} ${esc(exportBtnLabel)}</button>
+        </div>
       </div>
     </div>
   `;
-  openModal('Odoo Export — Locations Update', html);
+  openModal('Export for Odoo (Unified Sync)', html);
 }
 
-function downloadOdooSoldExcel_() {
-  const items = _getOdooSoldItems_();
-  if (!items.length) { toast('No sold rugs to export'); return; }
-  const rows = items.map(x => ({
-    cells: [
-      x.code,
-      _toOdooProductLabel_(x),
-      x.category || getEffectiveStockCategory_(x),
-      0,
-      Number(x.preVatPrice || 0),
-      'Sold',
-      normalizeStockLocation_(x.location) || '',
-      x.notes || '',
-      x.lastAudited || ''
-    ]
-  }));
-  const sheets = [{
-    name: 'Odoo Sold Update',
-    title: 'KAHHAL LOOMS — Odoo Reverse Export (Sold Items · Set Qty On Hand = 0)',
-    subtitle: `Date: ${STATE.today} · ${items.length} Sold Rugs · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'}`,
-    headers: ['Internal Reference', 'Product', 'Product Category', 'Quantity On Hand', 'Sales Price', 'Audit Status', 'Last Location', 'Audit Notes', 'Last Audited'],
-    colWidths: [18, 42, 18, 16, 14, 12, 18, 28, 13],
-    rows: rows,
-    orientation: 'landscape'
-  }];
-  const blob = buildA4PrintXlsxBlob(sheets);
-  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Sold_${STATE.today}.xlsx`, 'Odoo Sold Export');
-  closeModal();
-  toast(`Odoo Sold Excel exported (${items.length} rugs)!`);
+async function _applyMarkOdooSyncedBackend_(skusToSync, allPendingFlag) {
+  const st = _ensureOdooExportState_();
+  st.syncing = true;
+  try {
+    const payload = allPendingFlag
+      ? { action: 'markOdooSynced', allPending: true }
+      : { action: 'markOdooSynced', skus: skusToSync };
+    const res = await apiPost(payload, { silentToast: true });
+    if (!res || !res.ok) {
+      toast((res && res.error) ? res.error : 'Could not update Odoo sync status');
+      return false;
+    }
+    const syncedKeySet = new Set((Array.isArray(res.syncedSkus) ? res.syncedSkus : (skusToSync || [])).map(s => klNormSkuKey_(s)));
+    const allItems = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
+    allItems.forEach(it => {
+      if (allPendingFlag || syncedKeySet.has(klNormSkuKey_(it.code))) {
+        it.odooSynced = true;
+      }
+    });
+    if (!STATE.knottedStock.summary) STATE.knottedStock.summary = {};
+    if (res.lastOdooSyncIso) STATE.knottedStock.summary.lastOdooSyncIso = res.lastOdooSyncIso;
+    STATE.knottedStock.summary.notOnOdooCount = allItems.filter(x => x.odooSynced === false).length;
+    return res;
+  } catch (e) {
+    toast(e.message || 'Network error marking items synced');
+    return false;
+  } finally {
+    st.syncing = false;
+  }
 }
 
-function downloadOdooLocationsExcel_(auditedOnly) {
-  const items = _getOdooLocationItems_(!!auditedOnly);
-  if (!items.length) { toast('No located rugs to export'); return; }
-  const rows = items.map(x => ({
-    cells: [
-      x.code,
-      _toOdooProductLabel_(x),
-      x.category || getEffectiveStockCategory_(x),
-      normalizeStockLocation_(x.location) || '',
-      1,
-      x.status || 'Available',
-      x.notes || '',
-      x.lastAudited || ''
-    ]
-  }));
-  const sheets = [{
-    name: 'Odoo Locations Update',
-    title: `KAHHAL LOOMS — Odoo Reverse Export (Locations Update${auditedOnly ? ' · Audited Only' : ''})`,
-    subtitle: `Date: ${STATE.today} · ${items.length} Rugs · Source: ${(STATE.knottedStock.summary && STATE.knottedStock.summary.odooFileName) || 'Odoo'}`,
-    headers: ['Internal Reference', 'Product', 'Product Category', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited'],
-    colWidths: [18, 42, 18, 22, 16, 12, 28, 13],
-    rows: rows,
-    orientation: 'landscape'
-  }];
-  const blob = buildA4PrintXlsxBlob(sheets);
-  const tag = auditedOnly ? 'Audited' : 'All';
-  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Locations_${tag}_${STATE.today}.xlsx`, 'Odoo Locations Export');
-  closeModal();
-  toast(`Odoo Locations Excel exported (${items.length} rugs)!`);
+async function markOdooSyncedManual_() {
+  if (!requireAdmin_()) return;
+  const st = _ensureOdooExportState_();
+  const modalItems = _getOdooModalItems_(st.tab, st.scope);
+  const skus = modalItems.length
+    ? modalItems.map(x => String(x.code || '').trim()).filter(Boolean)
+    : (STATE.knottedStock.items || []).filter(x => x.odooSynced === false).map(x => String(x.code || '').trim()).filter(Boolean);
+  const res = await _applyMarkOdooSyncedBackend_(skus, !skus.length);
+  if (res && res.ok) {
+    renderOdooSyncExportModal_();
+    render();
+    toast(`Marked ${res.updatedCount || skus.length} item(s) as Synced to Odoo`);
+  }
 }
 
-function downloadOdooPendingExcel_() {
-  const items = _getOdooProductsSyncItems_();
-  if (!items.length) { toast('No Pending Odoo rugs or updated descriptions to export'); return; }
-  const newCount = items.filter(x => !!x.pendingOdoo).length;
-  const updatedCount = items.length - newCount;
-  const rows = items.map(x => {
-    const cleanName = String(x.description || '').startsWith('Pending Odoo Entry') ? '' : _stripSkuBracketPrefix_(x.description || '');
-    const qty = String(x.status || '') === 'Sold' ? 0 : 1;
-    const syncAction = x.pendingOdoo ? 'New Product' : 'Update Description';
-    return {
-      cells: [
-        x.code,
-        cleanName,
-        getEffectiveStockCategory_(x),
-        x.size || '',
-        Number(x.sqm || 0),
-        normalizeStockLocation_(x.location) || '',
-        qty,
-        x.status || 'Available',
-        x.notes || '',
-        x.lastAudited || '',
-        syncAction
-      ]
+async function downloadUnifiedOdooExcel_() {
+  if (!requireAdmin_()) return;
+  const st = _ensureOdooExportState_();
+  const items = _getOdooModalItems_(st.tab, st.scope);
+  if (!items.length) { toast('No items to export in current selection'); return; }
+
+  let sheetSpec = null;
+  let fileName = '';
+  const scopeTag = st.scope === 'all' ? 'All' : 'Sync';
+
+  if (st.tab === 'products') {
+    sheetSpec = {
+      name: 'Odoo Products Import',
+      noBanner: true,
+      headers: ['Internal Reference', 'Name', 'Product Category', 'Location', 'Status'],
+      colWidths: [20, 44, 24, 22, 14],
+      rows: items.map(x => ({
+        cells: [
+          String(x.code || ''),
+          _stripSkuBracketPrefix_(x.description || ''),
+          getEffectiveStockCategory_(x),
+          normalizeStockLocation_(x.location) || '',
+          x.status || 'Available'
+        ]
+      })),
+      orientation: 'landscape'
     };
-  });
-  const sheets = [{
-    name: 'Odoo Products Sync',
-    title: 'KAHHAL LOOMS — Odoo Products Sync (New Products & Updated Descriptions)',
-    subtitle: `Date: ${STATE.today} · ${items.length} Rug(s) (${newCount} New Product · ${updatedCount} Update Description) · Odoo Products Import Format`,
-    headers: ['Internal Reference', 'Name', 'Product Category', 'Size', 'SQM', 'Location', 'Quantity On Hand', 'Status', 'Audit Notes', 'Last Audited', 'Sync Action'],
-    colWidths: [18, 38, 22, 13, 9, 20, 16, 12, 28, 13, 20],
-    rows: rows,
-    orientation: 'landscape'
-  }];
-  const blob = buildA4PrintXlsxBlob(sheets);
-  shareOrDownloadBlob(blob, `KAHHAL_LOOMS_Odoo_Products_Sync_${STATE.today}.xlsx`, 'Odoo Products Sync Export');
-  closeModal();
-  toast(`Odoo Products Sync Excel exported (${items.length} rugs)!`);
+    fileName = `KAHHAL_Odoo_Products_Import_${scopeTag}_${STATE.today}.xlsx`;
+  } else if (st.tab === 'inventory') {
+    sheetSpec = {
+      name: 'Odoo Physical Inventory',
+      noBanner: true,
+      headers: ['Internal Reference', 'Product', 'Location', 'Counted Quantity', 'Status', 'Notes'],
+      colWidths: [20, 44, 22, 18, 14, 32],
+      rows: items.map(x => {
+        const stVal = String(x.status || 'Available');
+        const qty = (stVal === 'Sold' || stVal === 'Missing') ? 0 : 1;
+        return {
+          cells: [
+            String(x.code || ''),
+            _toOdooProductLabel_(x),
+            normalizeStockLocation_(x.location) || '',
+            qty,
+            stVal,
+            _formatStockDisplayNote_(x) || ''
+          ]
+        };
+      }),
+      orientation: 'landscape'
+    };
+    fileName = `KAHHAL_Odoo_Inventory_Adjustment_${scopeTag}_${STATE.today}.xlsx`;
+  } else {
+    sheetSpec = {
+      name: 'Odoo Locations Update',
+      noBanner: true,
+      headers: ['Internal Reference', 'Product', 'Location', 'Status', 'Last Audited', 'Notes'],
+      colWidths: [20, 44, 22, 14, 14, 32],
+      rows: items.map(x => ({
+        cells: [
+          String(x.code || ''),
+          _toOdooProductLabel_(x),
+          normalizeStockLocation_(x.location) || '',
+          x.status || 'Available',
+          x.lastAudited || '',
+          _formatStockDisplayNote_(x) || ''
+        ]
+      })),
+      orientation: 'landscape'
+    };
+    fileName = `KAHHAL_Odoo_Locations_Update_${scopeTag}_${STATE.today}.xlsx`;
+  }
+
+  const blob = buildA4PrintXlsxBlob([sheetSpec]);
+  shareOrDownloadBlob(blob, fileName, 'Odoo Sync Export');
+
+  if (st.autoMarkSynced) {
+    const skusToSync = items.map(x => String(x.code || '').trim()).filter(Boolean);
+    closeModal();
+    const res = await _applyMarkOdooSyncedBackend_(skusToSync, false);
+    render();
+    if (res && res.ok) {
+      toast(`Exported ${items.length} rug(s) & cleared Not on Odoo badge!`);
+    } else {
+      toast(`Exported ${items.length} rug(s) (.xlsx)`);
+    }
+  } else {
+    closeModal();
+    toast(`Exported ${items.length} rug(s) for Odoo (.xlsx)`);
+  }
 }
 /* ==================== 3. VAT (14%) MODULE ==================== */
 
@@ -14356,7 +14893,7 @@ function openGeminiKeyModal() {
   const hasKey = !!(STATE.vat && STATE.vat.data && STATE.vat.data.hasGeminiKey);
   openModal('Configure Gemini API Key (Admin Verified)', `
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
-      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 2.5 Flash. Protected by Admin password &amp; daily quota cap (150/day).
+      Save your Google AI Studio Gemini API Key securely inside Apps Script <code>PropertiesService</code> so VAT invoices (images &amp; PDFs) auto-extract server-side via Gemini 3.8 Flash. Protected by Admin password &amp; daily quota cap (150/day).
     </div>
     <div class="field-group">
       <label>Confirm Admin Password *</label>
@@ -15500,10 +16037,12 @@ function restoreFormDraftsOnLoad(expectedRole) {
         STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }];
       }
     }
-    if (d.designApproval && (d.designApproval.client || d.designApproval.poNum || (Array.isArray(d.designApproval.items) && d.designApproval.items.some(x => x && (x.location || x.design || x.bgColor))))) {
+    if (d.designApproval && (d.designApproval.client || d.designApproval.poNum || (Array.isArray(d.designApproval.items) && d.designApproval.items.some(x => x && (x.location || x.design || x.bgColor || x.patternColor))))) {
       safeCopyKeys_(STATE.designApproval, d.designApproval, ['client','tel','address','email','poNum','date','items']);
       if (!Array.isArray(STATE.designApproval.items) || !STATE.designApproval.items.length) {
-        STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }];
+        STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }];
+      } else if (typeof daNormalizeItem_ === 'function') {
+        STATE.designApproval.items = STATE.designApproval.items.map(it => daNormalizeItem_(it));
       }
     }
     if (d.clientPdf && (d.clientPdf.client || d.clientPdf.skusText)) {
@@ -15534,7 +16073,7 @@ function resetFormDraft(kind) {
   } else if (kind === 'approval') {
     STATE.designApproval = {
       client: '', tel: '', address: '', email: '', poNum: '', date: todayIso,
-      items: [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', material: 'Wool (100%)', pile: 'Normal Pile', bgColor: '', patternColor: '', photoDataUrl: '' }],
+      items: [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }],
       loading: false, statusMsg: '', result: null
     };
   } else if (kind === 'clientPdf') {
