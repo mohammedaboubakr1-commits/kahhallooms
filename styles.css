@@ -5284,3 +5284,89 @@ body:not(.theme-light) .kl-stage-btn.active .kl-stage-num {
   background: var(--surface-soft);
   padding: 8px 14px !important;
 }
+
+/* ============================================================================
+ * v5.3.2 — CATALOG PDF SYNC BUTTON & LIVE STATUS PILL (LIGHT + DARK)
+ * ============================================================================ */
+.kl-pdf-sync-btn,
+.kl-pdf-sync-btn-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kl-pdf-sync-btn:disabled,
+.kl-pdf-sync-btn-sec:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.kl-pdf-sync-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(177, 142, 102, 0.22);
+}
+.kl-pdf-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid rgba(177, 142, 102, 0.35);
+  background: rgba(26, 15, 5, 0.42);
+  color: rgba(255, 255, 255, 0.88);
+}
+.kl-pdf-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--kl-taupe, #8C7358);
+}
+.kl-pdf-sync-pill.is-idle {
+  border-color: rgba(140, 115, 88, 0.45);
+  color: rgba(255, 255, 255, 0.78);
+}
+.kl-pdf-sync-pill.is-running {
+  border-color: var(--kl-antique-gold, #B18E66);
+  background: rgba(177, 142, 102, 0.22);
+  color: #F5E6D0;
+}
+.kl-pdf-sync-pill.is-running .kl-pdf-sync-dot {
+  background: var(--kl-antique-gold, #B18E66);
+  animation: klPdfSyncPulse 1.3s ease-in-out infinite;
+}
+.kl-pdf-sync-pill.is-done {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(31, 122, 83, 0.24);
+  color: #BBF7D0;
+}
+.kl-pdf-sync-pill.is-done .kl-pdf-sync-dot {
+  background: #4ADE80;
+}
+.kl-pdf-sync-pill.is-error {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(200, 62, 55, 0.24);
+  color: #FECACA;
+}
+.kl-pdf-sync-pill.is-error .kl-pdf-sync-dot {
+  background: #F87171;
+}
+@keyframes klPdfSyncPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+body.theme-light .kl-pdf-sync-pill.is-idle {
+  background: rgba(26, 15, 5, 0.36);
+  color: #F5EFE6;
+}
+body.theme-light .kl-pdf-sync-btn-sec {
+  border-color: rgba(140, 115, 88, 0.38);
+  color: var(--kl-espresso, #1A0F05);
+}
