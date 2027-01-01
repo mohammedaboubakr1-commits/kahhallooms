@@ -5197,6 +5197,10 @@ body:not(.theme-light) .kl-stage-btn.active .kl-stage-num {
   color: #F1F1EF;
   font-size: 28px;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   cursor: pointer;
 }
 .kl-gallery-nav.prev { left: 8px; }
