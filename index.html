@@ -30,7 +30,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=v5.3.4" />
+  <link rel="stylesheet" href="./styles.css?v=v5.3.5" />
 </head>
 <body>
 
@@ -134,7 +134,7 @@
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v5.3.2</span>
+      <span id="appVerBadge" class="kl-search-ver">v5.3.5</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -175,7 +175,7 @@
     <div class="side-actions">
       <button class="side-act-btn primary-cta admin-only" onclick="jumpToQuickQuote()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="side-label">Create Quote</span></button>
       <button class="side-act-btn admin-only" onclick="jumpToConvertPo()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="side-label">Convert PO</span></button>
-      <button class="side-act-btn" onclick="openVoiceTaskModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg><span class="side-label">+ Voice Task</span></button>
+      <button class="side-act-btn admin-only" onclick="openVoiceTaskModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg><span class="side-label">+ Voice Task</span></button>
       <button class="side-act-btn admin-only" onclick="openOutflowModal(null)"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span class="side-label">Log Expense</span></button>
     </div>
   </aside>
@@ -241,7 +241,7 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.3.4';
+const APP_VERSION = 'v5.3.5';
 const MIN_BACKEND_VERSION = 'v5.1.0';
 const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'trialsReserved', 'washing'];
 window.normalizeSkuKey = function(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
@@ -457,6 +457,10 @@ function forgetDeviceUrl() {
     localStorage.removeItem(DASH_CACHE_KEY);
     localStorage.removeItem(DASH_CACHE_KEY + '_admin');
     localStorage.removeItem(DASH_CACHE_KEY + '_showroom');
+    localStorage.removeItem(LAST_ACTIVE_TS_KEY);
+    if (typeof STOCK_CACHE_STORAGE_KEY !== 'undefined') localStorage.removeItem(STOCK_CACHE_STORAGE_KEY);
+    if (typeof TASK_DRAFT_KEY !== 'undefined') localStorage.removeItem(TASK_DRAFT_KEY);
+    if (typeof OUTFLOW_DRAFT_KEY !== 'undefined') localStorage.removeItem(OUTFLOW_DRAFT_KEY);
     sessionStorage.removeItem(DASH_CACHE_KEY);
     sessionStorage.removeItem(DASH_CACHE_KEY + '_admin');
     sessionStorage.removeItem(DASH_CACHE_KEY + '_showroom');
@@ -1387,6 +1391,9 @@ function defaultOutflowDateForDisplayedMonth_() {
   return `${yr}-${mm}-01`;
 }
 
+let _safeMonthReqSeq = 0;
+let _loadDataReqSeq = 0;
+
 async function switchSafeMonth(monthShort, forceReload) {
   const dashM = getActiveDashboardSafeMonth_();
   const targetM = (monthShort && SAFE_MONTHS_LIST.includes(monthShort)) ? monthShort : dashM;
@@ -1396,6 +1403,7 @@ async function switchSafeMonth(monthShort, forceReload) {
     render();
     return;
   }
+  const reqSeq = ++_safeMonthReqSeq;
   STATE.safeMonth = (targetM === dashM) ? '' : targetM;
   const cacheKey = String(STATE.activeYear || '') + ':' + targetM;
   if (!forceReload && _safeMonthCache[cacheKey]) {
@@ -1411,6 +1419,7 @@ async function switchSafeMonth(monthShort, forceReload) {
   render();
   try {
     const res = await apiPost({ action: 'getSafeMonth', year: STATE.activeYear, monthTab: targetM });
+    if (reqSeq !== _safeMonthReqSeq) return;
     STATE.safeMonthLoading = false;
     if (!res || !res.ok || !res.treasury) {
       toast((res && res.error) || ('Could not load ' + targetM + ' Safe & Expenses'));
@@ -1429,6 +1438,7 @@ async function switchSafeMonth(monthShort, forceReload) {
     saveDashCache();
     render();
   } catch (e) {
+    if (reqSeq !== _safeMonthReqSeq) return;
     STATE.safeMonthLoading = false;
     render();
   }
@@ -1444,6 +1454,9 @@ function stepSafeMonth_(delta) {
 function switchYear(yr) {
   const y = Number(yr);
   if (!y || y === STATE.activeYear) return;
+  _safeMonthReqSeq++;
+  _loadDataReqSeq++;
+  if (typeof _vatReqSeq !== 'undefined') _vatReqSeq++;
   STATE.selectedYear = y;
   STATE.yearSwitching = true;
   STATE.safeMonth = '';
@@ -1484,6 +1497,7 @@ async function loadData(showToast, silentBg) {
   const url = localStorage.getItem(STORAGE_URL);
   const token = getStoredToken_();
   if (!url || !token) return lockApp(true, true);
+  const reqSeq = ++_loadDataReqSeq;
   if (!silentBg) setLoading(true);
   else { _pendingBgSyncs++; updateSyncIndicator(); }
   try {
@@ -1496,6 +1510,7 @@ async function loadData(showToast, silentBg) {
     const data = await res.json();
     if (!silentBg) setLoading(false);
     else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
+    if (reqSeq !== _loadDataReqSeq) return;
     if (!data.ok) {
       if (data.error === 'SESSION_EXPIRED' || data.error === 'INVALID_PASSCODE') {
         document.getElementById('lockErr').textContent = 'Session expired. Please sign in again.';
@@ -1510,10 +1525,22 @@ async function loadData(showToast, silentBg) {
     applyData(data);
     if (showToast) toast('Synced with Command Center & Master Sheet');
   } catch (err) {
-    STATE.yearSwitching = false;
     if (!silentBg) setLoading(false);
     else { _pendingBgSyncs = Math.max(0, _pendingBgSyncs - 1); updateSyncIndicator(); }
-    if (!silentBg) document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
+    if (reqSeq !== _loadDataReqSeq) return;
+    const wasYearSwitch = !!STATE.yearSwitching;
+    STATE.yearSwitching = false;
+    if (wasYearSwitch && STATE.activeYear) STATE.selectedYear = STATE.activeYear;
+    const shellEl = document.getElementById('appShell');
+    const isUnlocked = !!(shellEl && shellEl.style.display !== 'none');
+    if (!silentBg) {
+      if (isUnlocked) {
+        toast('Sync failed — check internet connection and retry.');
+        render();
+      } else {
+        document.getElementById('lockErr').textContent = 'Connection failed. Check Web App URL & Access = Anyone.';
+      }
+    }
   }
 }
 
@@ -1614,6 +1641,22 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
       body: JSON.stringify({ action: 'logout', token })
     }).catch(() => {});
   }
+  _safeMonthReqSeq++;
+  _loadDataReqSeq++;
+  if (typeof _vatReqSeq !== 'undefined') _vatReqSeq++;
+  if (typeof closeModal === 'function') { try { closeModal(true); } catch (cmErr) {} }
+  const modalBodyEl = document.getElementById('modalBody');
+  if (modalBodyEl) modalBodyEl.innerHTML = '';
+  const crmDdEl = document.getElementById('crmDropdown');
+  if (crmDdEl) { crmDdEl.innerHTML = ''; crmDdEl.style.display = 'none'; }
+  if (typeof klHideClientAc_ === 'function') { try { klHideClientAc_(); } catch (acErr) {} }
+  _crmArchiveCache = null;
+  _crmIncludeArchived = false;
+  if (typeof _taskPendingAttachment !== 'undefined') _taskPendingAttachment = null;
+  if (typeof _pendingOutflowPhoto !== 'undefined') _pendingOutflowPhoto = '';
+  window._pendingSafeRetryPayload = null;
+  if (typeof _navStack !== 'undefined' && Array.isArray(_navStack)) _navStack.length = 0;
+
   // Wipe sensitive in-memory state and rendered DOM so nothing remains inspectable on a shared device
   if (typeof STATE === 'object' && STATE) {
     STATE.orders = []; STATE.tasks = []; STATE.receivables = []; STATE.trials = [];
@@ -1627,9 +1670,11 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
     if (STATE.quoteStock) { STATE.quoteStock.client = ''; STATE.quoteStock.tel = ''; STATE.quoteStock.address = ''; STATE.quoteStock.email = ''; STATE.quoteStock.items = [{ sku: '', qty: 1, unitPrice: '', unitPriceEgp: '', description: '', photoUrl: '', catalogSource: '', soldWarning: false }]; STATE.quoteStock.lastResult = null; STATE.quoteStock.result = null; }
     if (STATE.quoteTufted) { STATE.quoteTufted.client = ''; STATE.quoteTufted.tel = ''; STATE.quoteTufted.address = ''; STATE.quoteTufted.email = ''; STATE.quoteTufted.items = [{ location: '', design: '', material: 'Wool (100%)', pile: 'Normal Pile', colors: '', shape: 'Rectangular', length: 3.0, width: 2.0, sqm: 0, qty: 1 }]; STATE.quoteTufted.lastResult = null; STATE.quoteTufted.result = null; }
+    if (STATE.quoteStage2) { STATE.quoteStage2.client = ''; STATE.quoteStage2.records = []; STATE.quoteStage2.selectedRecordIdx = 0; STATE.quoteStage2.selectedOptIdxs = []; STATE.quoteStage2.poNum = ''; STATE.quoteStage2.downPayment = ''; STATE.quoteStage2.currency = 'EGP'; STATE.quoteStage2.exchangeRate = ''; STATE.quoteStage2.result = null; STATE.quoteStage2.statusMsg = ''; }
+    if (STATE.quoteStage3) { STATE.quoteStage3.client = ''; STATE.quoteStage3.dealId = ''; STATE.quoteStage3.poNum = ''; STATE.quoteStage3.currency = 'EGP'; STATE.quoteStage3.exchangeRate = ''; STATE.quoteStage3.amountPaid = ''; STATE.quoteStage3.items = []; STATE.quoteStage3.result = null; STATE.quoteStage3.statusMsg = ''; }
     if (STATE.cashFlow) STATE.cashFlow.data = null;
     if (STATE.vat) { STATE.vat.data = null; STATE.vat.uploadQueue = []; }
-    if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; if (STATE.knottedStock.reconcile) STATE.knottedStock.reconcile.data = null; }
+    if (STATE.knottedStock) { STATE.knottedStock.items = []; STATE.knottedStock.summary = null; STATE.knottedStock.basket = []; STATE.knottedStock.bulkSelected = []; if (STATE.knottedStock.reconcile) STATE.knottedStock.reconcile.data = null; }
   }
   updateOfflineQueueBanner_();
   _lastSafeSnapBlob = null; _lastSafeSnapPdfContext = null;
@@ -3445,11 +3490,6 @@ function renderReorderableList(listKey, items, renderFn, emptyText) {
   return `<div class="card-grid two-col">` + items.map(renderFn).join('') + `</div>`;
 }
 
-function reorderToggleBtnHtml() {
-  return '';
-}
-
-
 function dueCountdownBadgeHtml(dateStr, isDone) {
   if (isDone || !dateStr) return '';
   const d = daysBetween(STATE.today, String(dateStr).slice(0, 10));
@@ -3651,7 +3691,6 @@ function renderSales() {
       <button class="f-chip ${STATE.showCompleted ? 'active' : ''}" onclick="toggleShowCompleted()">
         ${STATE.showCompleted ? 'Showing All (Incl. Completed)' : ('Active Only' + (hiddenCount > 0 ? ' · +' + hiddenCount + ' archived' : ''))}
       </button>
-      <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
     </div>`;
 
   let body = '';
@@ -3732,7 +3771,6 @@ function renderSales() {
           <button class="f-chip ${pf==='ready'?'active':''}" onclick="setPipelineFilter('ready')">Ready (${activeOrders.filter(o => getStageIndex(o.Stage) === 3).length})</button>
           <button class="f-chip ${pf==='scheduled'?'active':''}" onclick="setPipelineFilter('scheduled')">Scheduled (${activeOrders.filter(o => getStageIndex(o.Stage) === 3.5).length})</button>
         </div>
-        <div style="display:flex;gap:6px;">${reorderToggleBtnHtml()}</div>
       </div>
       ${showScheduled ? `<div class="sec-head"><div class="sec-title">Scheduled Delivery <span class="sec-count">${scheduled.length}</span></div></div>` + renderSplitGroup_('prod_scheduled', scheduled, 'No deliveries scheduled yet.') : ''}
       ${showReady ? `<div class="sec-head"><div class="sec-title">Ready / At Showroom <span class="sec-count">${ready.length}</span></div></div>` + renderSplitGroup_('prod_ready', ready, 'No items waiting for delivery.') : ''}
@@ -4657,7 +4695,7 @@ function scOpenPhoto(idx) {
   if (!src && !item.photoFileId) return toast('No photo available for this SKU');
   openModal(`Rug Photo — ${item.sku}`, `
     <div style="text-align:center;">
-      ${src ? `<img id="scFullPhotoImg" src="${esc(src)}" style="max-width:100%;max-height:76vh;border-radius:12px;border:1px solid var(--border);object-fit:contain;" />` : '<div class="empty">Loading photo...</div>'}
+      ${src ? `<img id="scFullPhotoImg" src="${esc(src)}" onerror="this.onerror=null;this.style.display='none';const fb=document.getElementById('scFullPhotoFb');if(fb)fb.style.display='block';" style="max-width:100%;max-height:76vh;border-radius:12px;border:1px solid var(--border);object-fit:contain;" /><div id="scFullPhotoFb" class="empty" style="display:none;">Photo preview unavailable — try Open in Drive.</div>` : '<div class="empty">Loading photo...</div>'}
       <div class="card-sub" style="margin-top:8px;">${esc(item.description || '')}</div>
       <div class="btn-grid" style="margin-top:12px;">
         <button class="act-btn primary" onclick="scDownloadPhoto(${idx})">Download Full JPG</button>
@@ -5256,10 +5294,6 @@ function togglePrivacy() {
   toast(next === '1' ? 'Numbers hidden' : 'Numbers visible');
 }
 
-function tagMoneyNodes() {
-  // No-op: monetary elements are styled directly via CSS (.money-val, .kpi-val, .num-col, .cf-row-amt, .kl-fin-hero-val, .kl-fin-sub-val, .kl-ob-val, .money-blur)
-}
-
 function openKpiDetail(type) {
   if (type === 'treasury') {
     const tr = (STATE.monthEnd && STATE.monthEnd.treasury) || null;
@@ -5445,7 +5479,6 @@ function openModal(title, html, opts) {
   if (mb) mb.classList.toggle('kl-lightbox-modal', !!(opts && opts.lightbox));
   mb.style.display = 'flex';
   mb.classList.add('open');
-  if (document.body.classList.contains('hide-money')) tagMoneyNodes();
   document.documentElement.classList.add('modal-open');
   document.body.classList.add('modal-open');
   if (!wasOpen) {
@@ -5728,6 +5761,7 @@ function jumpToConvertPo() {
 }
 
 function openVoiceTaskModal() {
+  if (typeof requireAdmin_ === 'function' && !requireAdmin_()) return;
   openTaskModal(null, 'Follow-up', true);
 }
 
@@ -5854,6 +5888,8 @@ function saveTaskDraft_() {
     const titleEl = document.getElementById('t_title');
     if (!titleEl) return;
     localStorage.setItem(TASK_DRAFT_KEY, JSON.stringify({
+      role: STATE.role || '',
+      ts: Date.now(),
       Title: titleEl.value || '',
       Category: (document.getElementById('t_cat') || {}).value || 'Follow-up',
       Due_Date: (document.getElementById('t_due') || {}).value || '',
@@ -5871,6 +5907,7 @@ function clearTaskDraft_() {
 }
 
 function openTaskModal(row, defaultCat, autoVoice) {
+  if (typeof requireAdmin_ === 'function' && !requireAdmin_()) return;
   _taskPendingAttachment = null;
   let draftRestored = false;
   let t = row ? STATE.tasks.find(x => x._row === row) : { Category: defaultCat || 'Follow-up', Due_Date: STATE.today, Priority: 'Normal' };
@@ -5879,7 +5916,11 @@ function openTaskModal(row, defaultCat, autoVoice) {
       const raw = localStorage.getItem(TASK_DRAFT_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && (parsed.Title || parsed.Notes)) {
+        const expired = !parsed || !parsed.ts || (Date.now() - Number(parsed.ts)) > 48 * 3600 * 1000;
+        const roleMismatch = !parsed || !parsed.role || parsed.role !== STATE.role;
+        if (expired || roleMismatch) {
+          localStorage.removeItem(TASK_DRAFT_KEY);
+        } else if (parsed.Title || parsed.Notes) {
           t = Object.assign({}, t, parsed);
           draftRestored = true;
         }
@@ -6303,6 +6344,8 @@ function saveOutflowDraft_() {
     const aEl = document.getElementById('o_amt');
     if (!pEl && !aEl) return;
     localStorage.setItem(OUTFLOW_DRAFT_KEY, JSON.stringify({
+      role: STATE.role || '',
+      ts: Date.now(),
       Payee: pEl ? pEl.value : '',
       Amount_EGP: aEl ? aEl.value : '',
       Category: (document.getElementById('o_cat') || {}).value || 'MISC',
@@ -6321,6 +6364,7 @@ function clearOutflowDraft_() {
 }
 
 function openOutflowModal(row) {
+  if (typeof requireAdmin_ === 'function' && !requireAdmin_()) return;
   _pendingOutflowPhoto = '';
   _outflowPhotoLoading = false;
   let outflowDraftRestored = false;
@@ -6330,7 +6374,11 @@ function openOutflowModal(row) {
       const raw = localStorage.getItem(OUTFLOW_DRAFT_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && (parsed.Payee || parsed.Amount_EGP)) {
+        const expired = !parsed || !parsed.ts || (Date.now() - Number(parsed.ts)) > 48 * 3600 * 1000;
+        const roleMismatch = !parsed || !parsed.role || parsed.role !== STATE.role;
+        if (expired || roleMismatch) {
+          localStorage.removeItem(OUTFLOW_DRAFT_KEY);
+        } else if (parsed.Payee || parsed.Amount_EGP) {
           o = Object.assign({}, o, parsed);
           outflowDraftRestored = true;
         }
@@ -6940,25 +6988,35 @@ async function qs2SubmitConfirmedOrder() {
   const client = String(s2.client || '').trim();
   const poNum = String(s2.poNum || '').trim().toUpperCase();
   const downPayment = Number(s2.downPayment || 0);
+  const currency = ['USD', 'EUR'].includes(String(s2.currency || '').toUpperCase()) ? String(s2.currency).toUpperCase() : 'EGP';
+  const exchangeRate = currency === 'EGP' ? 1 : Number(s2.exchangeRate || 0);
   const selectedItems = (s2.items || []).filter(x => x.selected !== false && (String(x.sku || '').trim() || String(x.design || '').trim()));
   if (!client) { toast('Enter Client Name'); return; }
   if (!poNum) { toast('Enter PO# (e.g. POT27001)'); return; }
   if (!selectedItems.length) { toast('Check at least one confirmed option'); return; }
+  if (selectedItems.length > 7) { toast('Maximum 7 confirmed options per PO'); return; }
+  if (currency !== 'EGP' && !(isFinite(exchangeRate) && exchangeRate > 0)) {
+    toast(`Enter a valid Exchange Rate (${currency} -> EGP)`);
+    return;
+  }
 
   s2.submitting = true;
   s2.statusMsg = 'Generating Confirmed Price Quotation (.xlsx + .pdf), Design Approval & syncing PO...';
   s2.result = null;
   render();
   try {
+    const reqId = typeof genClientId_ === 'function' ? genClientId_('Q2') : ('Q2_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
     const res = await apiPost({
       action: 'convertQuoteToConfirmedOrder',
+      requestId: reqId,
       client,
       poNum,
       downPayment,
       paymentMethod: s2.paymentMethod || 'Bank Transfer',
       paymentDate: s2.paymentDate || STATE.today,
       folderId: s2.folderId || '',
-      currency: s2.currency || 'EGP',
+      currency,
+      exchangeRate,
       discountPct: Number(s2.discountPct || 0),
       vatPct: Number(s2.vatPct !== '' ? s2.vatPct : 14),
       vatInclusive: !!s2.vatInclusive,
@@ -7018,7 +7076,7 @@ function renderQuoteStage2() {
   const resBox = s2.result ? `
     <div class="card border-green" style="margin-top:12px;">
       <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:4px;">Confirmed Order ${esc(s2.result.poNum)} Ready</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s2.result.fileName || '')} · ${esc(s2.result.paymentLine || '')} · Remaining: <strong>${fmtMoney(s2.result.remaining || 0)} EGP</strong></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s2.result.fileName || '')} · ${esc(s2.result.paymentLine || '')} · Remaining: <strong>${fmtMoney(s2.result.remaining || 0)} ${esc(s2.currency || 'EGP')}</strong></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('stage2')">${WA_SVG} Share PDF to WhatsApp</button>
         ${s2.result.pdfUrl ? `<a class="act-btn primary" style="flex:1;min-width:130px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s2.result.pdfUrl))}">Open PDF</a>` : ''}
@@ -7043,13 +7101,21 @@ function renderQuoteStage2() {
         <div class="field-group"><label>PO# (Styled in RED) *</label><input value="${esc(s2.poNum || '')}" placeholder="e.g. POT27001" style="font-weight:700;color:var(--red);" oninput="STATE.quoteStage2.poNum=this.value.toUpperCase()" /></div>
       </div>
       <div class="qt-grid-3">
-        <div class="field-group"><label>Down Payment (EGP) *</label><input type="number" min="0" value="${esc(s2.downPayment || '')}" placeholder="e.g. 50000" oninput="STATE.quoteStage2.downPayment=this.value" /></div>
+        <div class="field-group"><label>Down Payment (${esc(s2.currency || 'EGP')}) *</label><input type="number" min="0" value="${esc(s2.downPayment || '')}" placeholder="e.g. 50000" oninput="STATE.quoteStage2.downPayment=this.value" /></div>
         <div class="field-group"><label>Payment Method *</label>
           <select onchange="STATE.quoteStage2.paymentMethod=this.value">
             ${payMethods.map(m => `<option value="${esc(m)}" ${s2.paymentMethod === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
           </select>
         </div>
         <div class="field-group"><label>Payment Date *</label><input type="date" value="${esc(s2.paymentDate || STATE.today)}" onchange="STATE.quoteStage2.paymentDate=this.value" /></div>
+      </div>
+      <div class="qt-grid-2">
+        <div class="field-group"><label>Currency</label>
+          <select onchange="STATE.quoteStage2.currency=this.value;if(this.value==='EGP')STATE.quoteStage2.exchangeRate='';render()">
+            ${['EGP', 'USD', 'EUR'].map(c => `<option value="${c}" ${(s2.currency || 'EGP') === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        ${(s2.currency || 'EGP') !== 'EGP' ? `<div class="field-group"><label>Exchange Rate (1 ${esc(s2.currency)} -> EGP) *</label><input type="number" min="0.01" step="0.01" value="${esc(s2.exchangeRate || '')}" placeholder="e.g. 50.5" oninput="STATE.quoteStage2.exchangeRate=this.value" /></div>` : '<div></div>'}
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
@@ -7099,23 +7165,33 @@ function qs3LookupSkuLocal(idx, rawVal) {
 async function qs3SubmitCloseSale() {
   const s3 = STATE.quoteStage3;
   const client = String(s3.client || '').trim();
+  const currency = ['USD', 'EUR'].includes(String(s3.currency || '').toUpperCase()) ? String(s3.currency).toUpperCase() : 'EGP';
+  const exchangeRate = currency === 'EGP' ? 1 : Number(s3.exchangeRate || 0);
   const validItems = (s3.items || []).filter(x => String(x.sku || '').trim() || String(x.design || '').trim());
   if (!client) { toast('Enter Client Name'); return; }
   if (!validItems.length) { toast('Add at least one sold rug/item'); return; }
+  if (validItems.length > 7) { toast('Maximum 7 sold items per quotation'); return; }
+  if (currency !== 'EGP' && !(isFinite(exchangeRate) && exchangeRate > 0)) {
+    toast(`Enter a valid Exchange Rate (${currency} -> EGP)`);
+    return;
+  }
 
   s3.submitting = true;
   s3.statusMsg = 'Generating Sold Quotation (.xlsx + .pdf), syncing Monthly_Closing & 1_Input_Sales, marking SKUs Sold...';
   s3.result = null;
   render();
   try {
+    const reqId = typeof genClientId_ === 'function' ? genClientId_('Q3') : ('Q3_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
     const res = await apiPost({
       action: 'closeSaleQuotation',
+      requestId: reqId,
       client,
       dealId: String(s3.dealId || '').trim(),
       dealType: s3.dealType || 'Stock Sale',
       paymentMethod: s3.paymentMethod || 'Bank Transfer',
       closeDate: s3.closeDate || STATE.today,
-      currency: s3.currency || 'EGP',
+      currency,
+      exchangeRate,
       discountPct: Number(s3.discountPct || 0),
       vatPct: Number(s3.vatPct !== '' ? s3.vatPct : 14),
       vatInclusive: !!s3.vatInclusive,
@@ -7162,14 +7238,14 @@ function renderQuoteStage3() {
       <div class="qt-grid-3">
         <div class="field-group" style="margin-bottom:0;"><label>Size</label><input value="${esc(it.dimensions || '')}" oninput="STATE.quoteStage3.items[${i}].dimensions=this.value" /></div>
         <div class="field-group" style="margin-bottom:0;"><label>Qty</label><input type="number" min="1" value="${esc(it.qty || 1)}" oninput="STATE.quoteStage3.items[${i}].qty=Number(this.value||1)" /></div>
-        <div class="field-group" style="margin-bottom:0;"><label>Unit Price (EGP)</label><input type="number" min="0" value="${esc(it.unitPrice || '')}" oninput="STATE.quoteStage3.items[${i}].unitPrice=Number(this.value||0)" /></div>
+        <div class="field-group" style="margin-bottom:0;"><label>Unit Price (${esc(s3.currency || 'EGP')})</label><input type="number" min="0" value="${esc(it.unitPrice || '')}" oninput="STATE.quoteStage3.items[${i}].unitPrice=Number(this.value||0)" /></div>
       </div>
     </div>`).join('');
 
   const resBox = s3.result ? `
     <div class="card border-green" style="margin-top:12px;">
       <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:4px;">Sold Quotation Ready · ${esc(s3.result.dealId)}</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s3.result.fileName || '')} · Total: <strong>${fmtMoney(s3.result.grandTotal || 0)} EGP</strong></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s3.result.fileName || '')} · Total: <strong>${fmtMoney(s3.result.grandTotal || 0)} ${esc(s3.currency || 'EGP')}</strong></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('stage3')">${WA_SVG} Share PDF to WhatsApp</button>
         ${s3.result.pdfUrl ? `<a class="act-btn primary" style="flex:1;min-width:130px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s3.result.pdfUrl))}">Open PDF</a>` : ''}
@@ -7198,6 +7274,15 @@ function renderQuoteStage3() {
           </select>
         </div>
         <div class="field-group"><label>Close Date</label><input type="date" value="${esc(s3.closeDate || STATE.today)}" onchange="STATE.quoteStage3.closeDate=this.value" /></div>
+      </div>
+      <div class="qt-grid-3">
+        <div class="field-group"><label>Currency</label>
+          <select onchange="STATE.quoteStage3.currency=this.value;if(this.value==='EGP')STATE.quoteStage3.exchangeRate='';render()">
+            ${['EGP', 'USD', 'EUR'].map(c => `<option value="${c}" ${(s3.currency || 'EGP') === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        ${(s3.currency || 'EGP') !== 'EGP' ? `<div class="field-group"><label>Exchange Rate (1 ${esc(s3.currency)} -> EGP) *</label><input type="number" min="0.01" step="0.01" value="${esc(s3.exchangeRate || '')}" placeholder="e.g. 50.5" oninput="STATE.quoteStage3.exchangeRate=this.value" /></div>` : '<div></div>'}
+        <div class="field-group"><label>Amount Paid (${esc(s3.currency || 'EGP')})</label><input type="number" min="0" value="${esc(s3.amountPaid || '')}" placeholder="Blank = full total" oninput="STATE.quoteStage3.amountPaid=this.value" /></div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
@@ -7645,7 +7730,7 @@ function renderQuoteStock() {
         <div class="card-title">Stock Quotation (Official Drive Template)</div>
         <button type="button" class="btn-sm" onclick="resetFormDraft('stock')">↺ Reset Form</button>
       </div>
-      <div class="card-sub" style="margin-bottom:12px;">Pulls descriptions from Product Variant Master, prices from active Catalog Slides, photos from Rugs Picture, checks SOLD RUGS, and saves to Sales / YYYY / Mon YYYY / Client. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
+      <div class="card-sub" style="margin-bottom:12px;">Pulls descriptions from Stock_Audit, prices from active Catalog Slides, photos from Rugs Picture, checks SOLD RUGS, and saves to Sales / YYYY / Mon YYYY / Client. <span style="color:var(--gold-dark);font-weight:600;">Auto-saves draft locally.</span></div>
       <div class="qt-grid-2">
         <div class="field-group"><label>Client Name *</label><input id="qtStockClientInp" autocomplete="off" value="${esc(q.client)}" placeholder="Full Name" onfocus="klShowClientAc_(this,'quoteStock')" oninput="STATE.quoteStock.client=this.value;klShowClientAc_(this,'quoteStock')" /></div>
         <div class="field-group"><label>Tel.</label><input id="qtStockTelInp" autocomplete="off" value="${esc(q.tel)}" placeholder="010..." onfocus="klShowClientAc_(this,'quoteStock')" oninput="STATE.quoteStock.tel=this.value;klShowClientAc_(this,'quoteStock')" /></div>
@@ -7880,7 +7965,7 @@ async function qtLookupStockSkus() {
     });
     return;
   }
-  STATE.quoteStock.statusMsg = 'Searching Product Variant Master, active Catalog Slides & Rugs Picture...';
+  STATE.quoteStock.statusMsg = 'Searching Stock_Audit, active Catalog Slides & Rugs Picture...';
   render();
   try {
     const res = await apiPost({ action: 'lookupStockSkus', skus });
@@ -7914,7 +7999,7 @@ async function qtLookupStockSkus() {
       }
     });
     STATE.quoteStock.statusMsg = res.needDriveService
-      ? 'Photos checked. Enable "Google Drive API" in Apps Script Services once to auto-read Product Variant Master descriptions.'
+      ? 'Photos checked. Enable "Google Drive API" in Apps Script Services once to auto-read Stock_Audit & Slides descriptions.'
       : (pricedCount > 0
         ? `Lookup complete (${pricedCount} price(s) auto-filled from active catalog). Review and click Generate Official Excel.`
         : 'Descriptions & photos loaded. Enter Unit Price manually if this SKU is not in active Slides.');
@@ -8408,8 +8493,15 @@ async function qtCreateTuftedExcel() {
       items: q.items
     });
     q.result = res;
-    q.statusMsg = res.note || 'Saved to Google Drive client folder.';
-    toast('Tufted Excel ready');
+    if (Array.isArray(res.orders)) STATE.orders = res.orders;
+    if (Array.isArray(res.receivables)) STATE.receivables = res.receivables;
+    if (res.syncWarning) {
+      q.statusMsg = `⚠️ ${res.syncWarning}`;
+      toast('Tufted Excel ready — sheet sync needs manual check');
+    } else {
+      q.statusMsg = res.note || 'Saved to Google Drive client folder.';
+      toast('Tufted Excel ready');
+    }
   } catch (err) {
     q.statusMsg = err.message;
   }
@@ -13786,6 +13878,18 @@ function _normalizeLoadedStockItem_(it) {
 }
 
 const STOCK_CACHE_STORAGE_KEY = 'kl_stock_inventory_cache_v1';
+const STOCK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function _persistKnottedStockCache_() {
+  try {
+    if (!STATE.knottedStock || !Array.isArray(STATE.knottedStock.items)) return;
+    localStorage.setItem(STOCK_CACHE_STORAGE_KEY, JSON.stringify({
+      ts: Date.now(),
+      items: STATE.knottedStock.items,
+      summary: STATE.knottedStock.summary || null
+    }));
+  } catch (ce) {}
+}
 
 async function loadKnottedStock(forceRefresh, opts) {
   let isBg = !!(opts && opts.background);
@@ -13818,13 +13922,7 @@ async function loadKnottedStock(forceRefresh, opts) {
       STATE.knottedStock.items = (res.items || []).map(_normalizeLoadedStockItem_);
       STATE.knottedStock.summary = res.summary || null;
       STATE.knottedStock.error = '';
-      try {
-        localStorage.setItem(STOCK_CACHE_STORAGE_KEY, JSON.stringify({
-          ts: Date.now(),
-          items: STATE.knottedStock.items,
-          summary: STATE.knottedStock.summary
-        }));
-      } catch (ce) {}
+      _persistKnottedStockCache_();
     }
   } catch (e) {
     if (!isBg) {
@@ -13850,7 +13948,12 @@ function _restoreCachedKnottedStock_() {
     const raw = localStorage.getItem(STOCK_CACHE_STORAGE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+    const isFresh = parsed && Number(parsed.ts) > 0 && (Date.now() - Number(parsed.ts)) <= STOCK_CACHE_TTL_MS;
+    if (!isFresh) {
+      localStorage.removeItem(STOCK_CACHE_STORAGE_KEY);
+      return false;
+    }
+    if (Array.isArray(parsed.items) && parsed.items.length > 0) {
       STATE.knottedStock.items = parsed.items.map(_normalizeLoadedStockItem_);
       STATE.knottedStock.summary = parsed.summary || null;
       STATE.knottedStock.error = '';
@@ -14151,6 +14254,7 @@ async function executeStockBulkMove_() {
     }
   }
 
+  if (okCount > 0) _persistKnottedStockCache_();
   ks.bulkSelected = [];
   ks.bulkMoveMode = false;
   render();
@@ -14564,6 +14668,7 @@ async function submitStockAudit_(code) {
         target.vatInclPrice = Math.round(Number(res.catalogPush.priceNum));
         target.preVatPrice = Math.round(Number(res.catalogPush.priceNum) / 1.14);
       }
+      _persistKnottedStockCache_();
     }
     _auditPublishPhotoDataUrl = '';
     if (res.catalogPush && res.catalogPush.ok) {
@@ -14747,6 +14852,7 @@ async function submitAddStockAudit_() {
         }
       }
     }
+    _persistKnottedStockCache_();
     closeModal();
     render();
     toast(`Added ${rawSku} (${cat}${loc ? ' · ' + loc : ''})`);
@@ -15132,7 +15238,7 @@ function _renderGalleryOverlay_() {
       <button type="button" class="kl-gallery-nav prev" onclick="galleryNav_(-1)" aria-label="Previous Rug">‹</button>
       <div class="kl-gallery-img-wrap">
         ${previewUrl
-          ? `<img id="klGalleryMainImg" src="${previewUrl}" alt="${esc(it.code)}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w1600';}" />`
+          ? `<img id="klGalleryMainImg" src="${previewUrl}" alt="${esc(it.code)}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w1600';}else{this.onerror=null;this.style.display='none';}" />`
           : `<div class="kl-gallery-no-photo">No Photo Available<div style="font-size:12px;margin-top:4px;opacity:0.7;">${esc(it.code)}</div></div>`}
       </div>
       <button type="button" class="kl-gallery-nav next" onclick="galleryNav_(1)" aria-label="Next Rug">›</button>
@@ -16024,6 +16130,7 @@ async function _applyMarkOdooSyncedBackend_(skusToSync, allPendingFlag) {
     if (!STATE.knottedStock.summary) STATE.knottedStock.summary = {};
     if (res.lastOdooSyncIso) STATE.knottedStock.summary.lastOdooSyncIso = res.lastOdooSyncIso;
     STATE.knottedStock.summary.notOnOdooCount = allItems.filter(x => x.odooSynced === false).length;
+    _persistKnottedStockCache_();
     return res;
   } catch (e) {
     toast(e.message || 'Network error marking items synced');
@@ -16036,6 +16143,7 @@ async function _applyMarkOdooSyncedBackend_(skusToSync, allPendingFlag) {
 async function markOdooSyncedManual_() {
   if (!requireAdmin_()) return;
   const st = _ensureOdooExportState_();
+  if (st.syncing) return;
   const modalItems = _getOdooModalItems_(st.tab, st.scope);
   const skus = modalItems.length
     ? modalItems.map(x => String(x.code || '').trim()).filter(Boolean)
@@ -16354,12 +16462,16 @@ window.triggerManualCatalogPdfSync_ = async function() {
 };
 /* ==================== 3. VAT (14%) MODULE ==================== */
 
+let _vatReqSeq = 0;
+
 async function loadVatData() {
+  const reqSeq = ++_vatReqSeq;
   STATE.vat.loading = true;
   STATE.vat.error = '';
   render();
   try {
     const res = await apiPost({ action: 'getVatData', year: STATE.activeYear });
+    if (reqSeq !== _vatReqSeq) return;
     if (!res || !res.ok) {
       STATE.vat.error = (res && res.error) ? res.error : 'Could not load VAT data.';
     } else {
@@ -16374,8 +16486,10 @@ async function loadVatData() {
       }
     }
   } catch (e) {
+    if (reqSeq !== _vatReqSeq) return;
     STATE.vat.error = e.message || 'Network error loading VAT data.';
   }
+  if (reqSeq !== _vatReqSeq) return;
   STATE.vat.loading = false;
   render();
 }
@@ -17225,7 +17339,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v5.1.0 · kl-command-center-v5.1.0) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v5.3.5 · kl-command-center-v5.3.5) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -17260,7 +17374,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.1.0') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.3.5') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
