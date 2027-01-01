@@ -4637,13 +4637,13 @@ body.theme-light {
   color: var(--kl-espresso) !important;
 }
 
-/* Dark Mode (Deep Espresso page, Charcoal Umber elevated surfaces, Warm Alabaster text, Warm Taupe secondary) */
+/* Dark Mode (Pure OLED Black page, Graphite elevated surfaces, Warm Alabaster text, Neutral borders) */
 html:not(.theme-light),
 body:not(.theme-light) {
-  --bg: var(--kl-espresso) !important;
-  --surface: var(--kl-umber) !important;
-  --surface-soft: #2D2722 !important;
-  --border: rgba(177, 142, 102, 0.22) !important;
+  --bg: #000000 !important;
+  --surface: #161617 !important;
+  --surface-soft: #201F1E !important;
+  --border: rgba(255, 255, 255, 0.09) !important;
   --ink: var(--kl-alabaster) !important;
   --muted: var(--kl-taupe) !important;
   --gold: var(--kl-antique-gold) !important;
@@ -4657,7 +4657,8 @@ body:not(.theme-light) {
   --amber-soft: rgba(177, 142, 102, 0.24) !important;
   --red: #E49D96 !important;
   --red-soft: rgba(142, 53, 46, 0.28) !important;
-  background: var(--kl-espresso) !important;
+  background: #000000 !important;
+  background-image: none !important;
   color: var(--kl-alabaster) !important;
 }
 
@@ -4667,7 +4668,21 @@ html, body {
   color: var(--ink) !important;
 }
 body.theme-light .kl-ambient-bg { background: var(--kl-alabaster) !important; }
-body:not(.theme-light) .kl-ambient-bg { background: var(--kl-espresso) !important; }
+html:not(.theme-light) .kl-ambient-bg,
+body:not(.theme-light) .kl-ambient-bg {
+  background: #000000 !important;
+  background-image: none !important;
+}
+html:not(.theme-light) .kl-ambient-bg .kl-orb,
+body:not(.theme-light) .kl-ambient-bg .kl-orb,
+body:not(.theme-light) .kl-orb,
+body:not(.theme-light) .kl-orb-1,
+body:not(.theme-light) .kl-orb-2,
+body:not(.theme-light) .kl-orb-3 {
+  display: none !important;
+  opacity: 0 !important;
+  background: none !important;
+}
 
 /* Editorial Serif Headings vs Clean Operational Sans-Serif */
 .sec-title,
@@ -4707,8 +4722,8 @@ body.theme-light .topbar {
   -webkit-backdrop-filter: blur(12px) !important;
 }
 body:not(.theme-light) .topbar {
-  background: rgba(26, 15, 5, 0.92) !important;
-  border-bottom: 1px solid rgba(177, 142, 102, 0.28) !important;
+  background: rgba(0, 0, 0, 0.92) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
 .topbar .brand-ver,
 .topbar .kl-status-line {
@@ -4777,21 +4792,36 @@ body.theme-light .meta-row {
   color: var(--kl-umber) !important;
 }
 
+/* Dark Mode Main Cards (#161617) & Neutral Borders (zero brown tint) */
 body:not(.theme-light) .card,
-body:not(.theme-light) .kpi-card,
 body:not(.theme-light) .empty,
-body:not(.theme-light) .quick-btn,
-body:not(.theme-light) .kl-quick-pills-3 .quick-btn,
 body:not(.theme-light) .qt-item-box,
 body:not(.theme-light) .pdf-row,
 body:not(.theme-light) .kl-open-balance-card,
-body:not(.theme-light) .kl-qs-tile,
 body:not(.theme-light) .vat-queue-item,
 body:not(.theme-light) .cf-month-card,
-body:not(.theme-light) .v44-table-wrap {
-  background: var(--kl-umber) !important;
-  border: 1px solid rgba(177, 142, 102, 0.22) !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28) !important;
+body:not(.theme-light) .v44-table-wrap,
+body:not(.theme-light) .kl-fin-hero,
+body:not(.theme-light) .card.dark-hero {
+  background: #161617 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45) !important;
+  color: var(--kl-alabaster) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Dark Mode Small Metric Cards (#201F1E) & Neutral Borders */
+body:not(.theme-light) .kpi-card,
+body:not(.theme-light) .kl-bento-2x2 .kpi-card,
+body:not(.theme-light) .kl-mini-kpi-3 .kpi-card,
+body:not(.theme-light) .today-kpi-grid .kpi-card,
+body:not(.theme-light) .quick-btn,
+body:not(.theme-light) .kl-quick-pills-3 .quick-btn,
+body:not(.theme-light) .kl-qs-tile,
+body:not(.theme-light) .kl-stat-pill:not(.active) {
+  background: #201F1E !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36) !important;
   color: var(--kl-alabaster) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -4815,6 +4845,10 @@ body.theme-light .kl-open-balance-card {
 #lockScreen {
   background: linear-gradient(160deg, var(--kl-espresso) 0%, var(--kl-umber) 60%, var(--kl-espresso) 100%) !important;
 }
+html:not(.theme-light) #lockScreen,
+body:not(.theme-light) #lockScreen {
+  background: #000000 !important;
+}
 .modal-backdrop,
 .kl-dialog-backdrop {
   backdrop-filter: blur(8px) !important;
@@ -4828,8 +4862,8 @@ body.theme-light .kl-dialog-box {
 }
 body:not(.theme-light) .modal-box,
 body:not(.theme-light) .kl-dialog-box {
-  background: var(--kl-umber) !important;
-  border: 1px solid rgba(177, 142, 102, 0.32) !important;
+  background: #161617 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   color: var(--kl-alabaster) !important;
 }
 
@@ -4845,8 +4879,15 @@ body.theme-light .floating-dock {
 }
 body:not(.theme-light) #floatingDock,
 body:not(.theme-light) .floating-dock {
-  background: rgba(26, 15, 5, 0.94) !important;
-  border: 1px solid rgba(177, 142, 102, 0.34) !important;
+  background: #1A1A1B !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+}
+body:not(.theme-light) #floatingDock .nav-tab.active,
+body:not(.theme-light) .floating-dock .nav-tab.active,
+body:not(.theme-light) #floatingDock .nav-tab.active .ico-svg,
+body:not(.theme-light) .floating-dock .nav-tab.active .ico-svg {
+  color: #B18E66 !important;
 }
 #floatingDock .dock-fab-center,
 .dock-fab-center {
@@ -4859,8 +4900,8 @@ body.theme-light .desktop-sidebar {
   border-right: 1px solid rgba(140, 115, 88, 0.22) !important;
 }
 body:not(.theme-light) .desktop-sidebar {
-  background: #231810 !important;
-  border-right: 1px solid rgba(177, 142, 102, 0.20) !important;
+  background: #161617 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
 
 /* Refined Earthy-Luxury Status Badges (Available / Reserved / Sold) in Light & Dark Modes */
