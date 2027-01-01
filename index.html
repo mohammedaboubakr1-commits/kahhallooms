@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://script.google.com https://script.googleusercontent.com https://drive.google.com https://lh3.googleusercontent.com https://*.googleusercontent.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests;" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0E1014" />
+  <meta name="theme-color" content="#3D3935" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="application-name" content="KAHHAL LOOMS" />
@@ -17,8 +17,20 @@
   <title>KAHHAL LOOMS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=v5.2.3" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700&family=Cairo:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function(){
+      try {
+        var m = localStorage.getItem('kl_theme_mode') === 'dark' ? 'dark' : 'light';
+        var isLight = (m === 'light');
+        document.documentElement.classList.toggle('theme-light', isLight);
+        document.documentElement.setAttribute('data-theme', m);
+        var mt = document.querySelector('meta[name="theme-color"]');
+        if (mt) mt.setAttribute('content', isLight ? '#3D3935' : '#1A0F05');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=v5.3.1" />
 </head>
 <body>
 
@@ -75,7 +87,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="themeToggleBtn" title="Switch Light / Dark Mode" aria-label="Switch Light or Dark Mode" onclick="toggleThemeMode()"><svg class="ico-svg sm" id="themeToggleIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <button class="icon-btn kl-theme-pill" id="themeToggleBtn" title="Switch Light / Dark Mode" aria-label="Switch Light or Dark Mode" onclick="toggleThemeMode()"><svg class="ico-svg sm" id="themeToggleIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span class="kl-theme-pill-lbl" id="themeToggleLabel">Dark</span></button>
         <button class="icon-btn" id="eyeBtn" title="Hide / Show Numbers" aria-label="Hide or show numbers" onclick="togglePrivacy()"><svg class="ico-svg sm" id="eyeIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         <button class="icon-btn" title="Sync / Refresh" aria-label="Refresh data" onclick="loadData(true)"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
         <div class="kl-hdr-menu-wrap">
@@ -122,7 +134,7 @@
              placeholder="Search client, SKU, or Drive..."
              oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)" />
       <kbd class="kbd-hint">/</kbd>
-      <span id="appVerBadge" class="kl-search-ver">v5.2.3</span>
+      <span id="appVerBadge" class="kl-search-ver">v5.3.1</span>
       <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div id="crmDropdown" class="crm-dropdown"></div>
     </div>
@@ -162,10 +174,9 @@
     <div class="side-sec-title">Quick Actions</div>
     <div class="side-actions">
       <button class="side-act-btn primary-cta admin-only" onclick="jumpToQuickQuote()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="side-label">Create Quote</span></button>
+      <button class="side-act-btn admin-only" onclick="jumpToConvertPo()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="side-label">Convert PO</span></button>
+      <button class="side-act-btn" onclick="openVoiceTaskModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg><span class="side-label">+ Voice Task</span></button>
       <button class="side-act-btn admin-only" onclick="openOutflowModal(null)"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span class="side-label">Log Expense</span></button>
-      <button class="side-act-btn admin-only" onclick="openMorningBriefingModal()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="side-label">Morning Briefing</span></button>
-      <button class="side-act-btn" onclick="jumpToStockChecker()"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="side-label">Stock Checker</span></button>
-      <button class="side-act-btn" onclick="openTrialModal(null, '', '', 'Home Trial (With Client)')"><svg class="ico-svg sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="side-label">Arrange Trial</span></button>
     </div>
   </aside>
 
@@ -230,9 +241,10 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.2.3';
+const APP_VERSION = 'v5.3.1';
 const MIN_BACKEND_VERSION = 'v5.1.0';
-const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'stock', 'trialsReserved', 'washing'];
+const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'trialsReserved', 'washing'];
+window.normalizeSkuKey = function(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
 function compareSemver_(a, b) {
   const parse = (v) => {
     const m = String(v || '').trim().replace(/^v/i, '').match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
@@ -293,10 +305,26 @@ let STATE = {
   trialsFilter: 'all',
   ordersFilter: 'all',
   subTab: {
-    sales: 'trialsReserved', // trialsReserved | washing | tasks | orders
+    sales: 'knotted',        // knotted | trialsReserved | washing | pipeline | catalogs | tasks
     inventory: 'stock',      // stock | catalogs | pipeline
     finance: 'pending',      // pending | closing | monthend | outflows
-    quotes: 'stock'          // stock | tufted
+    quotes: 'stock'          // stock | tufted | approval
+  },
+  catalogPdfMode: 'catalogs', // catalogs | builder
+  quoteStage: 'stage1',       // stage1 | stage2 | stage3
+  quoteStage2: {
+    clientQuery: '', loading: false, records: [], clients: [], selectedQuoteId: '',
+    client: '', folderId: '', currency: 'EGP', discountPct: 0, vatPct: 14, vatInclusive: false,
+    poNum: '', downPayment: '', paymentMethod: 'Bank Transfer',
+    paymentDate: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
+    items: [], submitting: false, statusMsg: '', result: null
+  },
+  quoteStage3: {
+    clientQuery: '', client: '', dealId: '', dealType: 'Stock Sale', paymentMethod: 'Bank Transfer',
+    closeDate: (function(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch(e){ return new Date().toISOString().slice(0,10); } })(),
+    currency: 'EGP', discountPct: 0, vatPct: 14, vatInclusive: false, amountPaid: '',
+    items: [{ sku: '', design: '', dimensions: '', material: '', qty: 1, unitPrice: '' }],
+    submitting: false, statusMsg: '', result: null
   },
   quoteStock: {
     client: '', tel: '', address: '', email: '',
@@ -332,7 +360,7 @@ let STATE = {
   },
   desktopViewMode: (function(){ try { return localStorage.getItem('kl_desktop_view_mode') || 'grid'; } catch(e){ return 'grid'; } })(),
   cashFlow: { loading: false, error: '', data: null, activeSection: 'mk', monthFilter: 'ALL', hkViewMode: 'ledger', mkViewMode: 'ledger' },
-  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], notOnOdooFilter: false, search: '', bulkMoveMode: false, bulkSelected: [], actionsMenuOpen: false, odooExport: { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false }, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
+  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], notOnOdooFilter: false, search: '', bulkMoveMode: false, bulkSelected: [], basket: [], galleryHidePrice: false, actionsMenuOpen: false, odooExport: { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false }, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
@@ -1975,6 +2003,50 @@ function onCrmSearchInput(val) {
   _debouncedCrmSearch_(val);
 }
 
+let _crmIncludeArchived = false;
+let _crmArchiveCache = null;
+let _crmArchiveLoading = false;
+
+async function toggleCrmIncludeArchived_(ev) {
+  if (ev) ev.stopPropagation();
+  _crmIncludeArchived = !_crmIncludeArchived;
+  const val = (document.getElementById('crmSearch') || {}).value || '';
+  if (_crmIncludeArchived && !_crmArchiveCache && !_crmArchiveLoading) {
+    _crmArchiveLoading = true;
+    onCrmSearch(val);
+    try {
+      const res = await apiPost({ action: 'getArchiveTrash' }, { silentToast: true });
+      _crmArchiveCache = (res && res.ok && Array.isArray(res.items)) ? res.items : [];
+    } catch (e) {
+      _crmArchiveCache = [];
+    } finally {
+      _crmArchiveLoading = false;
+    }
+  }
+  onCrmSearch(val);
+}
+
+async function restoreFromGlobalSearch_(archiveId, ev) {
+  if (ev) ev.stopPropagation();
+  if (!archiveId) return;
+  toast('Restoring archived record...');
+  try {
+    const res = await apiPost({ action: 'restoreArchivedRow', archiveId }, { silentToast: true });
+    if (res && res.ok) {
+      if (Array.isArray(_crmArchiveCache)) {
+        _crmArchiveCache = _crmArchiveCache.filter(x => String(x.Archive_ID || x.archiveId) !== String(archiveId));
+      }
+      toast('Record restored cleanly!');
+      onCrmSearch((document.getElementById('crmSearch') || {}).value || '');
+      loadData(false, true).catch(() => {});
+    } else {
+      toast((res && res.error) || 'Could not restore archived record');
+    }
+  } catch (e) {
+    toast('Restore failed — please retry');
+  }
+}
+
 function onCrmSearch(val) {
   const q = normalizeName(val);
   const dd = document.getElementById('crmDropdown');
@@ -1995,6 +2067,45 @@ function onCrmSearch(val) {
     </div>` : '';
 
   const isSrSearch = STATE.role === 'showroom';
+  const archiveToggleRow = isSrSearch ? '' : `
+    <div class="crm-dd-item crm-arch-toggle" onclick="toggleCrmIncludeArchived_(event)">
+      <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;font-weight:600;">
+        <input type="checkbox" ${_crmIncludeArchived ? 'checked' : ''} onclick="event.stopPropagation();toggleCrmIncludeArchived_(event)" />
+        <span>Include Archived / Trash</span>
+      </label>
+      <span class="crm-dd-meta">${_crmArchiveLoading ? 'Loading archive...' : (_crmIncludeArchived ? ((_crmArchiveCache || []).length + ' archived') : 'Off')}</span>
+    </div>`;
+
+  let archivedRowsHtml = '';
+  if (_crmIncludeArchived && !isSrSearch && Array.isArray(_crmArchiveCache)) {
+    const qNormKey = window.normalizeSkuKey(rawTrim);
+    const matchedArch = _crmArchiveCache.filter(item => {
+      const blob = String(item.Source_Sheet || item.sheet || '') + ' ' + String(item.Row_JSON || item.rowJson || '') + ' ' + String(item.Archive_ID || item.archiveId || '');
+      const low = blob.toLowerCase();
+      return low.includes(rawTrim.toLowerCase()) || (qNormKey.length >= 4 && window.normalizeSkuKey(blob).includes(qNormKey));
+    }).slice(0, 8);
+    archivedRowsHtml = matchedArch.map(item => {
+      const aid = String(item.Archive_ID || item.archiveId || '');
+      const src = String(item.Source_Sheet || item.sheet || 'Archived');
+      let preview = String(item.Row_JSON || item.rowJson || '').slice(0, 90);
+      try {
+        const arr = JSON.parse(String(item.Row_JSON || item.rowJson || '[]'));
+        if (Array.isArray(arr)) preview = arr.filter(x => x !== '' && x !== null && x !== undefined).slice(0, 4).join(' · ');
+      } catch (e) {}
+      return `
+        <div class="crm-dd-item" style="background:var(--surface-soft);">
+          <div style="min-width:0;flex:1;">
+            <div class="crm-dd-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge amber" style="font-size:10px;padding:1px 6px;">Archived</span>
+              <span style="font-size:12.5px;">${esc(src)}</span>
+            </div>
+            <div class="crm-dd-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(preview)}</div>
+          </div>
+          <button type="button" class="btn-sm gold" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="restoreFromGlobalSearch_('${escJsAttr(aid)}', event)">Restore</button>
+        </div>`;
+    }).join('');
+  }
+
   const driveRow = isSrSearch ? '' : `
     <div class="crm-dd-item" style="background:var(--gold-soft);" data-dd-action="drive" data-dd-val="${esc(rawTrim)}" onclick="handleCrmDropdownClick(this)">
       <div>
@@ -2003,13 +2114,13 @@ function onCrmSearch(val) {
       </div>
       <span class="crm-dd-pill">Drive</span>
     </div>`;
-  if (!clients.length) {
-    dd.innerHTML = skuRow + driveRow || `<div class="crm-dd-item"><div class="crm-dd-meta">No matching showroom records or SKU</div></div>`;
+  if (!clients.length && !archivedRowsHtml) {
+    dd.innerHTML = archiveToggleRow + skuRow + driveRow || `<div class="crm-dd-item"><div class="crm-dd-meta">No matching showroom records or SKU</div></div>`;
     dd.style.display = 'block';
     return;
   }
 
-  dd.innerHTML = skuRow + clients.map(c => {
+  dd.innerHTML = archiveToggleRow + skuRow + archivedRowsHtml + clients.map(c => {
     const totalCount = c.orders.length + c.receivables.length + c.closing.length + c.trials.length + c.washing.length + c.history2026.length;
     const rem = c.receivables.reduce((s, r) => s + Number(r.Remaining_EGP || 0), 0);
     const parts = [];
@@ -2752,6 +2863,15 @@ function renderOrderCard(o) {
         ? `<button class="act-btn primary" onclick="openConvertToOrderModal(${o._row})">${KL_SVG.refresh} Convert to PO</button>`
         : `<button class="act-btn green" disabled>${KL_SVG.check} Completed</button>`);
 
+  const isWaitingSameh = !isDelivered && stageIdx === 0;
+  let samehOverdueDays = 0;
+  if (isWaitingSameh && samehDue) {
+    const sDiffVal = daysBetween(STATE.today, samehDue);
+    if (sDiffVal !== null && sDiffVal < 0) samehOverdueDays = Math.abs(sDiffVal);
+  }
+  const samehWaText = encodeURIComponent(
+    `أهلاً يا بشمهندس سامح، استئذنك في متابعة ${o.ID ? ('أمر شغل رقم ' + o.ID) : 'الطلب'} الخاص بالعميل ${o.Client || ''}${o.Specs ? (' — ' + String(o.Specs).slice(0, 120)) : ''}${samehOverdueDays > 0 ? (' (متأخر ' + samehOverdueDays + ' يوم عن الموعد)') : ''}. شكراً جزيلاً لحضرتك.`
+  );
   const waText = encodeURIComponent(o.WhatsApp_Draft || `Hello, following up on KAHHAL LOOMS ${o.ID} (${o.Client}).`);
 
   return `
@@ -2776,7 +2896,9 @@ function renderOrderCard(o) {
       ${o.Status_Detail ? `<div class="card-sub">${esc(o.Status_Detail)}</div>` : ''}
       <div class="btn-grid">
         ${primaryActionBtn}
-        <a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp</a>
+        ${isWaitingSameh
+          ? `<a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${samehWaText}">${WA_SVG} WhatsApp Sameh</a>`
+          : `<a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp</a>`}
       </div>
     </div>`;
 }
@@ -3107,7 +3229,36 @@ function renderToday() {
   }
 
   const isSr = STATE.role === 'showroom';
+  const readyForDeliveryCount = STATE.orders.filter(o => {
+    const idx = getStageIndex(o.Stage);
+    return idx === 3 || idx === 3.5;
+  }).length;
+  const overdueReservationsCount = (STATE.trials || []).filter(r => {
+    const isTrialCat = /trial|client/i.test(String(r.Category || ''));
+    const stLow = String(r.Status || '').toLowerCase();
+    const isAct = !['sold', 'released', 'done', 'cancelled', 'canceled'].includes(stLow);
+    if (isTrialCat || !isAct) return false;
+    const dOut = r.Date ? daysBetween(String(r.Date).slice(0, 10), today) : Number(r.Days_Active || 0);
+    return dOut !== null && dOut > 7;
+  }).length;
+
+  const actionPills = [];
+  if (overdueSameh.length > 0) {
+    actionPills.push(`<button type="button" class="kl-action-pill red" onclick="setPipelineFilter('sameh');setSubTab('sales','pipeline')"><span>Overdue Sameh</span><strong>${overdueSameh.length}</strong></button>`);
+  }
+  if (readyForDeliveryCount > 0) {
+    actionPills.push(`<button type="button" class="kl-action-pill gold" onclick="setPipelineFilter('ready');setSubTab('sales','pipeline')"><span>Ready for Delivery</span><strong>${readyForDeliveryCount}</strong></button>`);
+  }
+  if (overdueReservationsCount > 0) {
+    actionPills.push(`<button type="button" class="kl-action-pill amber" onclick="setSalesTrialsFilter('overdue');setSubTab('sales','trialsReserved')"><span>Overdue Reservations (&gt;7d)</span><strong>${overdueReservationsCount}</strong></button>`);
+  }
+  const todayActionStripHtml = `
+    <div class="kl-today-action-strip" role="region" aria-label="Today's Action Strip">
+      ${actionPills.length ? actionPills.join('') : '<span class="kl-all-clear-badge">✓ All clear for today</span>'}
+    </div>`;
+
   return `
+    ${todayActionStripHtml}
     <div class="kl-briefing-pill" onclick="openMorningBriefingModal()">
       <div style="display:flex;align-items:center;gap:9px;min-width:0;">
         <span style="display:inline-flex;align-items:center;color:#C5A059;">${KL_SVG.sun}</span>
@@ -3442,15 +3593,25 @@ function getChronoOutflows_(sourceList) {
 
 function setSalesTrialsFilter(f) { STATE.trialsFilter = f; render(); }
 
+function setCatalogPdfMode(mode) {
+  STATE.catalogPdfMode = (mode === 'builder') ? 'builder' : 'catalogs';
+  render();
+}
+
 function renderSales() {
   const isSr = STATE.role === 'showroom';
-  // Map legacy subtab names seamlessly into unified Sales & Showroom tab
+  // Map legacy subtab names seamlessly into the 6-tab Sales & Showroom structure
   if (STATE.subTab.sales === 'homeTrials' || STATE.subTab.sales === 'reserved') STATE.subTab.sales = 'trialsReserved';
   if (STATE.subTab.sales === 'orders' || STATE.subTab.sales === 'samples') STATE.subTab.sales = 'pipeline';
+  if (STATE.subTab.sales === 'stock') STATE.subTab.sales = 'knotted';
+  if (STATE.subTab.sales === 'clientPdf') {
+    STATE.subTab.sales = 'catalogs';
+    STATE.catalogPdfMode = 'builder';
+  }
   const validSubs = isSr
     ? SHOWROOM_ALLOWED_SALES_SUBS
-    : ['trialsReserved', 'washing', 'tasks', 'stock', 'knotted', 'catalogs', 'newStock', 'clientPdf', 'pipeline'];
-  const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : (isSr ? 'knotted' : 'trialsReserved');
+    : ['knotted', 'trialsReserved', 'washing', 'pipeline', 'catalogs', 'tasks', 'newStock'];
+  const sub = validSubs.includes(STATE.subTab.sales) ? STATE.subTab.sales : 'knotted';
 
   const allLegacyTrials = STATE.tasks.filter(t => String(t.Category).toLowerCase().includes('trial'));
   const allTasks = STATE.tasks.filter(t => !String(t.Category).toLowerCase().includes('trial'));
@@ -3495,13 +3656,18 @@ function renderSales() {
     const isTrialCat = r => /trial|client/i.test(String(r.Category || ''));
     const trialEntries = reserved.filter(isTrialCat);
     const resOnlyEntries = reserved.filter(r => !isTrialCat(r));
-    const shownTrials = tf === 'reserved' ? resOnlyEntries : (tf === 'trials' ? trialEntries : reserved);
+    const overdueResEntries = resOnlyEntries.filter(r => {
+      const dOut = r.Date ? daysBetween(String(r.Date).slice(0, 10), STATE.today) : Number(r.Days_Active || 0);
+      return dOut !== null && dOut > 7;
+    });
+    const shownTrials = tf === 'overdue' ? overdueResEntries : (tf === 'reserved' ? resOnlyEntries : (tf === 'trials' ? trialEntries : reserved));
     const showLegacy = (tf === 'all' || tf === 'trials') && legacyTrials.length > 0;
     const filterRow = `
       <div class="filter-chips" style="margin-bottom:10px;">
         <button class="f-chip ${tf==='all'?'active':''}" onclick="setSalesTrialsFilter('all')">All (${reserved.length + legacyTrials.length})</button>
         <button class="f-chip ${tf==='trials'?'active':''}" onclick="setSalesTrialsFilter('trials')">Home Trials (${trialEntries.length + legacyTrials.length})</button>
         <button class="f-chip ${tf==='reserved'?'active':''}" onclick="setSalesTrialsFilter('reserved')">Reserved Rugs (${resOnlyEntries.length})</button>
+        ${overdueResEntries.length ? `<button class="f-chip ${tf==='overdue'?'active':''}" onclick="setSalesTrialsFilter('overdue')">Overdue &gt;7d (${overdueResEntries.length})</button>` : ''}
       </div>`;
     const sortedTrials = sortChronoTodayFirst(shownTrials, t => t.Date);
     const sortedLegacy = sortChronoTodayFirst(legacyTrials, t => t.Due_Date);
@@ -3564,86 +3730,92 @@ function renderSales() {
       ${showQalyub ? `<div class="sec-head"><div class="sec-title">In Qalyub Production <span class="sec-count">${atQalyub.length}</span></div></div>` + renderSplitGroup_('prod_qalyub', atQalyub, 'No items currently in Qalyub production.') : ''}
       ${showSameh ? `<div class="sec-head"><div class="sec-title">With Sameh / Client Review <span class="sec-count">${atSameh.length}</span></div>${(atSameh.length || confirmedOnly.length) ? `<button class="btn-sm gold" onclick="openSamehFollowupModal()">${WA_SVG} Sameh WhatsApp</button>` : ''}</div>` + renderSplitGroup_('prod_sameh', atSameh, 'Nothing waiting on Sameh.') : ''}
     `;
-  } else if (sub === 'stock') {
-    body = renderStockChecker();
   } else if (sub === 'knotted') {
     body = renderKnottedStock();
   } else if (sub === 'newStock') {
+    smartAddBtn = `<button class="btn-sm" onclick="setSubTab('sales','knotted')">← Back to Stock</button>`;
     body = renderNewStockIntake();
-  } else if (sub === 'clientPdf') {
-    body = renderClientPdfBuilder();
   } else {
-    const cp = getCatalogPdfs();
-    const pdfCard = (p) => `
-      <a class="pdf-row" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(p.url))}">
-        <div class="pdf-row-left">
-          <div class="pdf-ico"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
-          <div style="min-width:0;">
-            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
-            <div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.file)}</div>
+    const cMode = STATE.catalogPdfMode === 'builder' ? 'builder' : 'catalogs';
+    const catSwitcher = `
+      <div class="pills" style="margin-bottom:12px;">
+        <button type="button" class="pill ${cMode === 'catalogs' ? 'active' : ''}" onclick="setCatalogPdfMode('catalogs')">Catalog PDFs</button>
+        <button type="button" class="pill ${cMode === 'builder' ? 'active' : ''}" onclick="setCatalogPdfMode('builder')">Build Client PDF</button>
+      </div>`;
+    if (cMode === 'builder') {
+      body = catSwitcher + renderClientPdfBuilder();
+    } else {
+      const cp = getCatalogPdfs();
+      const pdfCard = (p) => `
+        <a class="pdf-row" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(p.url))}">
+          <div class="pdf-row-left">
+            <div class="pdf-ico"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
+              <div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.file)}</div>
+            </div>
+          </div>
+          <span class="badge gold">${esc(p.tag || 'PDF')}</span>
+        </a>`;
+      body = catSwitcher + `
+        <div class="card border-gold dark-hero" style="margin-bottom:14px;">
+          <div class="card-top">
+            <div>
+              <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">LIVE GOOGLE DRIVE PDFs</div>
+              <div style="font-size:16px;font-weight:700;margin-top:2px;">Updated Stock · ${esc(cp.updatedDate || 'Latest')}</div>
+            </div>
+            <a class="btn-sm gold" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(cp.folderUrl))}" style="text-decoration:none;">Open Folder</a>
           </div>
         </div>
-        <span class="badge gold">${esc(p.tag || 'PDF')}</span>
-      </a>`;
-    body = `
-      <div class="card border-gold dark-hero" style="margin-bottom:14px;">
-        <div class="card-top">
-          <div>
-            <div style="font-size:11px;color:var(--gold);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">LIVE GOOGLE DRIVE PDFs</div>
-            <div style="font-size:16px;font-weight:700;margin-top:2px;">Updated Stock · ${esc(cp.updatedDate || 'Latest')}</div>
-          </div>
-          <a class="btn-sm gold" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(cp.folderUrl))}" style="text-decoration:none;">Open Folder</a>
-        </div>
-      </div>
-      <div class="sec-head"><div class="sec-title">Updated Stock Catalogs <span class="sec-count">${(cp.updatedStock||[]).length}</span></div></div>
-      <div class="card-grid two-col">${(cp.updatedStock||[]).map(pdfCard).join('')}</div>
-      <div class="sec-head"><div class="sec-title">Hand Tufted <span class="sec-count">${(cp.handTufted||[]).length}</span></div></div>
-      <div class="card-grid two-col">${(cp.handTufted||[]).map(pdfCard).join('')}</div>
-      <div class="sec-head"><div class="sec-title">Monochrome Collection <span class="sec-count">${(cp.monochrome||[]).length}</span></div></div>
-      <div class="card-grid two-col">${(cp.monochrome||[]).map(pdfCard).join('')}</div>
-    `;
+        <div class="sec-head"><div class="sec-title">Updated Stock Catalogs <span class="sec-count">${(cp.updatedStock||[]).length}</span></div></div>
+        <div class="card-grid two-col">${(cp.updatedStock||[]).map(pdfCard).join('')}</div>
+        <div class="sec-head"><div class="sec-title">Hand Tufted <span class="sec-count">${(cp.handTufted||[]).length}</span></div></div>
+        <div class="card-grid two-col">${(cp.handTufted||[]).map(pdfCard).join('')}</div>
+        <div class="sec-head"><div class="sec-title">Monochrome Collection <span class="sec-count">${(cp.monochrome||[]).length}</span></div></div>
+        <div class="card-grid two-col">${(cp.monochrome||[]).map(pdfCard).join('')}</div>
+      `;
+    }
   }
 
   const activeResAll = (STATE.trials || []).filter(isResActive);
   const invTrialCount = activeResAll.filter(r => /trial|client/i.test(String(r.Category || ''))).length + (STATE.tasks || []).filter(t => t.Status !== 'Done' && String(t.Category).toLowerCase().includes('trial')).length;
   const invReservedCount = activeResAll.filter(r => !/trial|client/i.test(String(r.Category || ''))).length;
   const invKnottedCount = (STATE.knottedStock && STATE.knottedStock.summary && Number(STATE.knottedStock.summary.availableCount) > 0) ? Number(STATE.knottedStock.summary.availableCount) : null;
-  const invCard1Label = invKnottedCount !== null ? 'In Gallery' : (isSr ? 'Stock' : 'Pipeline');
-  const invCard1Val = invKnottedCount !== null ? invKnottedCount : (isSr ? 'Browse' : activeOrders.length);
-  const invCard1Click = (invKnottedCount !== null || isSr) ? "setSubTab('sales','knotted')" : "setSubTab('sales','pipeline')";
+  const invCard1Label = invKnottedCount !== null ? 'In Gallery' : 'Stock';
+  const invCard1Val = invKnottedCount !== null ? invKnottedCount : (STATE.knottedStock && STATE.knottedStock.items ? STATE.knottedStock.items.length : '—');
+  const stockSf = (STATE.knottedStock && STATE.knottedStock.statusFilter) || 'all';
 
   return `
-    <div class="kl-mini-kpi-3">
-      <div class="kpi-card clickable dark-hero" onclick="${invCard1Click}">
-        <div class="kpi-label">${invCard1Label}</div>
-        <div class="kpi-val">${invCard1Val}</div>
-      </div>
-      <div class="kpi-card clickable" onclick="setSalesTrialsFilter('reserved');setSubTab('sales','trialsReserved')">
-        <div class="kpi-label">Reserved</div>
-        <div class="kpi-val gold">${invReservedCount}</div>
-      </div>
-      <div class="kpi-card clickable" onclick="setSalesTrialsFilter('trials');setSubTab('sales','trialsReserved')">
-        <div class="kpi-label">Out / Trial</div>
-        <div class="kpi-val">${invTrialCount}</div>
-      </div>
+    <div class="kl-stats-pill-strip" role="group" aria-label="Quick Stock & Showroom Status Filters">
+      <button type="button" class="kl-stat-pill ${sub==='knotted' && stockSf==='available' ? 'active' : ''}" onclick="setKnottedStatusFilter('available');setSubTab('sales','knotted')">
+        <span class="kl-stat-dot green"></span>
+        <span class="kl-stat-lbl">${invCard1Label}</span>
+        <strong class="kl-stat-val">${invCard1Val}</strong>
+      </button>
+      <button type="button" class="kl-stat-pill ${sub==='knotted' && stockSf==='reserved' ? 'active' : ''}" onclick="if(STATE.subTab.sales==='knotted'){setKnottedStatusFilter('reserved');}else{setSalesTrialsFilter('reserved');setSubTab('sales','trialsReserved');}">
+        <span class="kl-stat-dot gold"></span>
+        <span class="kl-stat-lbl">Reserved</span>
+        <strong class="kl-stat-val">${invReservedCount}</strong>
+      </button>
+      <button type="button" class="kl-stat-pill ${sub==='trialsReserved' && STATE.trialsFilter==='trials' ? 'active' : ''}" onclick="setSalesTrialsFilter('trials');setSubTab('sales','trialsReserved')">
+        <span class="kl-stat-dot taupe"></span>
+        <span class="kl-stat-lbl">Out / Trial</span>
+        <strong class="kl-stat-val">${invTrialCount}</strong>
+      </button>
     </div>
     <div class="toolbar">
       <div class="pills">
         ${isSr ? `
         <button class="pill ${sub==='knotted'?'active':''}" onclick="setSubTab('sales','knotted')">Stock</button>
-        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('sales','stock')">Stock Checker</button>
         <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length})</button>
         <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maint. (${washing.length})</button>
         ` : `
+        <button class="pill ${sub==='knotted'||sub==='newStock'?'active':''}" onclick="setSubTab('sales','knotted')">Stock</button>
         <button class="pill ${sub==='trialsReserved'?'active':''}" onclick="setSubTab('sales','trialsReserved')">Trials &amp; Reserved (${reserved.length + legacyTrials.length})</button>
         <button class="pill ${sub==='washing'?'active':''}" onclick="setSubTab('sales','washing')">Cleaning &amp; Maint. (${washing.length})</button>
-        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
-        <button class="pill ${sub==='stock'?'active':''}" onclick="setSubTab('sales','stock')">Stock Checker</button>
-        <button class="pill ${sub==='knotted'?'active':''}" onclick="setSubTab('sales','knotted')">Stock</button>
-        <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('sales','catalogs')">Catalog PDFs</button>
-        <button class="pill ${sub==='newStock'?'active':''}" onclick="setSubTab('sales','newStock')">+ New Stock</button>
-        <button class="pill ${sub==='clientPdf'?'active':''}" onclick="setSubTab('sales','clientPdf')">Client PDF</button>
         <button class="pill ${sub==='pipeline'?'active':''}" onclick="setSubTab('sales','pipeline')">Factory Pipeline (${activeOrders.length})</button>
+        <button class="pill ${sub==='catalogs'?'active':''}" onclick="setSubTab('sales','catalogs')">Catalog &amp; PDFs</button>
+        <button class="pill ${sub==='tasks'?'active':''}" onclick="setSubTab('sales','tasks')">Tasks (${regularTasks.length})</button>
         `}
       </div>
       <div class="add-group">
@@ -4564,132 +4736,6 @@ function scWhatsAppMsg(item) {
   ].join('\n');
 }
 
-function renderStockChecker() {
-  const sc = STATE.stockChecker || { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
-  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
-  const selSet = new Set(sc.selectedSkus);
-  const allNorms = (sc.items || []).map(it => scNormSku(it.sku)).filter(Boolean);
-  const allSelected = allNorms.length > 0 && allNorms.every(n => selSet.has(n));
-  const selItems = scGetSelectedItems_();
-  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
-  const curDisc = Math.max(0, Math.min(maxDisc, Number(sc.discountPct || 0)));
-  const totalVatIncl = +selItems.reduce((s, it) => s + Number(it.catalogVatInclPrice || 0), 0).toFixed(2);
-  const discAmt = +(totalVatIncl * (curDisc / 100)).toFixed(2);
-  const finalAmt = Math.max(0, +(totalVatIncl - discAmt).toFixed(2));
-
-  const calcBarHtml = selItems.length ? `
-    <div class="sc-calc-bar">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span class="badge gold">${selItems.length} Rug${selItems.length > 1 ? 's' : ''} Selected</span>
-          <span style="font-size:11.5px;color:var(--muted);">Live Price &amp; Discount Calculator</span>
-        </div>
-        <button type="button" class="btn-sm" style="padding:4px 10px !important;font-size:11px;" onclick="STATE.stockChecker.selectedSkus=[];render()">Clear Selection</button>
-      </div>
-      <div class="sc-calc-grid">
-        <div>
-          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Total Price (Inc. VAT)</div>
-          <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);margin-top:2px;">${fmtMoney(totalVatIncl)} EGP</div>
-        </div>
-        <div class="field-group" style="margin-bottom:0;">
-          <label style="font-size:11px;">Discount % ${STATE.role === 'showroom' ? '(Max 15%)' : ''}</label>
-          <input id="scCalcDiscInput" type="number" min="0" max="${maxDisc}" step="0.5" value="${esc(curDisc)}" oninput="scOnDiscountInput(this.value)" style="padding:7px 10px !important;font-size:13.5px !important;" />
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Discount Amount</div>
-          <div id="scCalcDiscAmt" class="money-blur" style="font-size:14px;font-weight:700;color:var(--amber);margin-top:2px;">${curDisc > 0 ? '-' : ''}${fmtMoney(discAmt)} EGP</div>
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;">Final After Discount (Inc. VAT)</div>
-          <div id="scCalcFinalPrice" class="money-blur" style="font-size:17px;font-weight:800;color:var(--gold);margin-top:2px;">${fmtMoney(finalAmt)} EGP</div>
-        </div>
-      </div>
-      <div id="scCalcCapWarn" style="display:none;font-size:11px;color:var(--amber);margin-top:6px;">Showroom role discount is capped at 15%.</div>
-      ${STATE.role === 'showroom' ? '' : `<button type="button" class="btn-primary btn-gold" style="margin-top:12px;" onclick="scConvertSelectedToQuote()">→ Convert to Quotation (${selItems.length} Rug${selItems.length > 1 ? 's' : ''})</button>`}
-    </div>` : '';
-
-  const cards = (sc.items || []).map((item, idx) => {
-    const st = scCheckLiveStatus(item);
-    const normSku = scNormSku(item.sku);
-    const isSel = selSet.has(normSku);
-    const borderCls = st.status === 'available' ? 'border-green' : (st.status === 'reserved' ? 'border-amber' : (st.status === 'sold' ? 'border-red' : ''));
-    const vatPrice = Number(item.catalogVatInclPrice || 0);
-    const preVat = Number(item.unitPrice || 0);
-    const thumb = item.photoUrl || item.photoThumbUrl || '';
-    const waText = encodeURIComponent(scWhatsAppMsg(item));
-    return `
-      <div class="card ${borderCls} ${isSel ? 'sc-card-selected' : ''}">
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <div onclick="scOpenPhoto(${idx})" style="width:84px;height:104px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;">
-            ${thumb
-              ? `<img src="${esc(thumb)}" style="width:100%;height:100%;object-fit:cover;" alt="${esc(item.sku)}" />`
-              : `<span style="font-size:11px;color:var(--muted);text-align:center;padding:4px;">No Photo</span>`}
-          </div>
-          <div style="flex:1;min-width:0;">
-            <div class="card-top" style="margin-bottom:4px;">
-              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-width:0;">
-                <input type="checkbox" class="sc-select-check" ${isSel ? 'checked' : ''} onchange="scToggleSelectSku('${escJsAttr(normSku)}')" aria-label="Select ${esc(item.sku)}" />
-                <span class="card-title" style="font-size:15px;">${esc(item.sku)}</span>
-              </label>
-              <span class="badge ${st.badge}">${esc(st.label)}</span>
-            </div>
-            <div class="card-sub" style="margin-bottom:6px;line-height:1.45;">${esc(item.description || 'No description entered yet')}</div>
-            ${(item.fromStockAudit && (item.location || item.category || (STATE.role === 'admin' && item.odooSynced === false))) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">
-              ${(STATE.role === 'admin' && item.odooSynced === false) ? `<span class="badge amber" style="font-size:10.5px;">Not on Odoo</span>` : ''}
-              ${item.location ? `<span class="badge" style="font-size:10.5px;">${esc(item.location)}</span>` : ''}
-              ${item.category ? `<span class="badge gold" style="font-size:10.5px;">${esc(item.category)}</span>` : ''}
-            </div>` : ''}
-            <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">${esc(st.detail)}${item.auditNotes ? ` · Note: ${esc(item.auditNotes)}` : ''}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;background:var(--surface-soft);padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
-              <div>
-                <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">Client Price (Inc. VAT)</div>
-                <div class="money-blur" style="font-size:16px;font-weight:800;color:var(--ink);">${vatPrice > 0 ? fmtMoney(vatPrice) + ' EGP' : '—'}</div>
-              </div>
-              ${preVat > 0 ? `<div style="margin-left:auto;text-align:right;">
-                <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Before VAT</div>
-                <div class="money-blur" style="font-size:12.5px;font-weight:700;color:var(--muted);">${fmtMoney(preVat)} EGP</div>
-              </div>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="btn-grid" style="margin-top:10px;">
-          <button class="act-btn primary" onclick="openShowroomPoster(${idx})" style="grid-column:span 2;">${KL_SVG.image} Showroom Poster (Client Card)</button>
-          <button class="act-btn" data-dd-action="trial" data-dd-sku="${esc(item.sku)}" data-dd-desc="${esc(item.description || '')}" onclick="handleCrmDropdownClick(this)">Reserve / Trial</button>
-          ${STATE.role === 'showroom' ? '' : `<button class="act-btn" onclick="scAddToQuote(${idx})">+ Add to Quote</button><button class="act-btn" onclick="scAddToClientPdf(${idx})">+ Client PDF</button>`}
-          <a class="act-btn wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${waText}">${WA_SVG} WhatsApp Text</a>
-          <button class="act-btn" onclick="scShareOrDownloadPhoto(${idx})">Share / Save JPG</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  return `
-    <div class="card border-gold" style="margin-bottom:14px;">
-      <div class="card-top" style="margin-bottom:8px;">
-        <div>
-          <div class="card-title">Live Stock &amp; Price Checker</div>
-          <div class="card-sub">Enter 1 or more SKU codes (separated by comma or space) to check live availability, photo &amp; catalog price.</div>
-        </div>
-        ${sc.items.length ? `<button class="btn-sm" onclick="scClearResults()">Clear</button>` : ''}
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="scSkuInput" type="text" value="${esc(sc.query)}" placeholder="e.g. 2506-411-078 or 2411-121-135, 2605-811-003"
-          style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:14px;"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();runStockCheck();}" />
-        <button class="btn-sm gold" style="padding:10px 18px;font-size:13.5px;" onclick="runStockCheck()" ${sc.loading ? 'disabled' : ''}>
-          ${sc.loading ? 'Checking...' : 'Check Stock'}
-        </button>
-      </div>
-      ${sc.error ? `<div style="color:var(--red);font-size:12.5px;margin-top:8px;">${esc(sc.error)}</div>` : ''}
-    </div>
-    ${sc.loading
-      ? klSkeletonCardsHtml_(4, 'Checking live stock availability, photos & catalog prices...')
-      : (sc.items.length
-        ? `${calcBarHtml}<div class="sec-head"><div class="sec-title">Checked Rugs <span class="sec-count">${sc.items.length}</span></div><button type="button" class="btn-sm" onclick="scToggleSelectAll()">${allSelected ? 'Clear Selection' : 'Select All'}</button></div><div class="card-grid two-col">${cards}</div>`
-        : `<div class="empty">Type any rug SKU above to see its live stock status, photo, size, and VAT-inclusive price in seconds.</div>`)}
-  `;
-}
-
 /* ==================== SUB-CARDS ==================== */
 function renderTaskCard(t) {
   const isDone = t.Status === 'Done';
@@ -4712,6 +4758,11 @@ function renderTaskCard(t) {
         </div>
       </div>
       ${t.Notes ? `<div class="card-sub">${esc(t.Notes)}</div>` : ''}
+      ${t.Attachment_URL ? `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 4px;">
+          <a class="f-chip" style="text-decoration:none;font-size:11.5px;padding:4px 10px;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(t.Attachment_URL))}">📎 View File</a>
+          <button type="button" class="f-chip" style="font-size:11.5px;padding:4px 10px;border-color:var(--gold);color:var(--gold-dark);" onclick="aiReadTaskAttachmentCard_(${Number(t._row)})">✨ AI Read</button>
+        </div>` : ''}
       <div class="btn-grid">
         <button class="act-btn ${isDone?'':'green'}" style="grid-column:span 2;" onclick="toggleTask(${t._row})">${isDone?'↺ Reopen Task':'✓ Mark Done'}</button>
       </div>
@@ -5142,21 +5193,26 @@ const THEME_SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4
 const THEME_MOON_SVG = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
 
 function applyThemeMode() {
-  let mode = 'dark';
+  let mode = 'light';
   try {
-    mode = localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    mode = localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
   } catch (e) {}
   const isLight = mode === 'light';
+  document.documentElement.classList.toggle('theme-light', isLight);
+  document.documentElement.setAttribute('data-theme', mode);
   document.body.classList.toggle('theme-light', isLight);
+  document.body.setAttribute('data-theme', mode);
   const ico = document.getElementById('themeToggleIcon');
+  const lbl = document.getElementById('themeToggleLabel');
   const btn = document.getElementById('themeToggleBtn');
   if (ico) ico.innerHTML = isLight ? THEME_MOON_SVG : THEME_SUN_SVG;
+  if (lbl) lbl.textContent = isLight ? 'Dark' : 'Light';
   if (btn) {
     btn.title = isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode';
-    btn.classList.toggle('active-toggle', isLight);
+    btn.classList.toggle('active-toggle', !isLight);
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F6F4EF' : '#1B1C1F');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#3D3935' : '#1A0F05');
 }
 
 function toggleThemeMode() {
@@ -5164,7 +5220,7 @@ function toggleThemeMode() {
   const next = isLight ? 'dark' : 'light';
   try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) {}
   applyThemeMode();
-  toast(next === 'light' ? 'Light Luxury Mode' : 'Dark Luxury Mode');
+  toast(next === 'light' ? 'Light Mode' : 'Dark Mode');
 }
 applyThemeMode();
 
@@ -5635,17 +5691,195 @@ function submitConvertToOrder(sampleRow) {
   }, 'Order ' + poId + ' created');
 }
 
-function openTaskModal(row, defaultCat) {
-  const t = row ? STATE.tasks.find(x => x._row === row) : { Category: defaultCat || 'Follow-up', Due_Date: STATE.today };
+const TASK_DRAFT_KEY = 'kl_draft_task_v1';
+let _taskVoiceRec = null;
+let _taskVoiceLang = 'ar-EG';
+let _taskPendingAttachment = null;
+
+function jumpToConvertPo() {
+  STATE.quoteStage = 'stage2';
+  switchTab('quotes');
+  if (typeof qs2LoadClientOptions === 'function') qs2LoadClientOptions(false);
+}
+
+function openVoiceTaskModal() {
+  openTaskModal(null, 'Follow-up', true);
+}
+
+function setTaskVoiceLang_(lang) {
+  _taskVoiceLang = (lang === 'en-US') ? 'en-US' : 'ar-EG';
+  const arBtn = document.getElementById('t_lang_ar');
+  const enBtn = document.getElementById('t_lang_en');
+  if (arBtn) arBtn.classList.toggle('active', _taskVoiceLang === 'ar-EG');
+  if (enBtn) enBtn.classList.toggle('active', _taskVoiceLang === 'en-US');
+}
+
+function toggleTaskVoiceMic_() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice recognition is not supported on this browser'); return; }
+  const btn = document.getElementById('t_voice_btn');
+  if (_taskVoiceRec) {
+    try { _taskVoiceRec.stop(); } catch (e) {}
+    _taskVoiceRec = null;
+    if (btn) btn.classList.remove('recording');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = _taskVoiceLang;
+  rec.continuous = false;
+  rec.interimResults = true;
+  _taskVoiceRec = rec;
+  if (btn) btn.classList.add('recording');
+  const notesEl = document.getElementById('t_notes');
+  const baseText = notesEl ? notesEl.value.trim() : '';
+  rec.onresult = function(ev) {
+    let spoken = '';
+    for (let i = 0; i < ev.results.length; i++) spoken += ev.results[i][0].transcript + ' ';
+    if (notesEl) {
+      notesEl.value = (baseText ? (baseText + '\n') : '') + spoken.trim();
+      saveTaskDraft_();
+    }
+  };
+  rec.onerror = function() {
+    _taskVoiceRec = null;
+    if (btn) btn.classList.remove('recording');
+  };
+  rec.onend = function() {
+    _taskVoiceRec = null;
+    if (btn) btn.classList.remove('recording');
+  };
+  try { rec.start(); toast(_taskVoiceLang === 'ar-EG' ? 'Listening (العربية)...' : 'Listening (English)...'); } catch (e) { _taskVoiceRec = null; }
+}
+
+async function smartFillTaskFromVoice_() {
+  const notesEl = document.getElementById('t_notes');
+  const titleEl = document.getElementById('t_title');
+  const transcript = String((notesEl && notesEl.value) || (titleEl && titleEl.value) || '').trim();
+  if (!transcript) { toast('Record a voice note or type text first'); return; }
+  const btn = document.getElementById('t_smart_fill_btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Parsing...'; }
+  try {
+    const res = await apiPost({ action: 'parseVoiceTask', transcript }, { silentToast: true, timeoutMs: 45000 });
+    if (res && res.ok && res.task) {
+      const tk = res.task;
+      if (titleEl && tk.Title) titleEl.value = tk.Title;
+      const catEl = document.getElementById('t_cat');
+      if (catEl && tk.Category) catEl.value = tk.Category;
+      const dueEl = document.getElementById('t_due');
+      if (dueEl && tk.Due_Date) dueEl.value = tk.Due_Date;
+      const priEl = document.getElementById('t_priority');
+      if (priEl && tk.Priority) priEl.value = tk.Priority;
+      if (notesEl && tk.Notes) notesEl.value = tk.Notes;
+      saveTaskDraft_();
+      toast('Task fields filled via Gemini 3.8 Flash');
+    } else {
+      toast((res && res.error) || 'Smart Fill failed');
+    }
+  } catch (e) {
+    toast('Smart Fill error — please retry');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ Smart Fill'; }
+  }
+}
+
+function onTaskAttachmentPick_(inp) {
+  const file = inp && inp.files && inp.files[0];
+  if (!file) return;
+  if (file.size > 7 * 1024 * 1024) { toast('Attachment must be <= 7MB'); inp.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = function() {
+    _taskPendingAttachment = {
+      name: file.name,
+      mime: file.type || 'application/octet-stream',
+      base64: String(reader.result || '').split(',')[1] || ''
+    };
+    const lbl = document.getElementById('t_att_lbl');
+    if (lbl) lbl.textContent = 'Attached: ' + file.name;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function aiReadTaskAttachmentCard_(row) {
+  const t = STATE.tasks.find(x => x._row === row);
+  if (!t || !t.Attachment_URL) { toast('No attachment found on this task'); return; }
+  toast('Reading attachment with Gemini 3.8 Flash...');
+  try {
+    const res = await apiPost({ action: 'aiReadTaskAttachment', attachmentUrl: t.Attachment_URL }, { silentToast: true, timeoutMs: 60000 });
+    if (res && res.ok && res.summary) {
+      const mergedNotes = [String(t.Notes || '').trim(), '[AI Summary] ' + res.summary].filter(Boolean).join('\n');
+      t.Notes = mergedNotes;
+      const savePayload = {
+        Task_ID: t.Task_ID || '', Title: t.Title || '', Category: t.Category || 'Follow-up',
+        Due_Date: t.Due_Date || '', Priority: t.Priority || 'Normal', Status: t.Status || 'Open',
+        Notes: mergedNotes, Attachment_URL: t.Attachment_URL || ''
+      };
+      await apiPost({ action: 'saveTask', row: t._row, id: t.Task_ID || '', data: savePayload }, { silentToast: true });
+      render();
+      toast('AI summary added to Task Notes');
+    } else {
+      toast((res && res.error) || 'AI Read could not extract details');
+    }
+  } catch (e) {
+    toast('AI Read failed — please retry');
+  }
+}
+
+function saveTaskDraft_() {
+  try {
+    const titleEl = document.getElementById('t_title');
+    if (!titleEl) return;
+    localStorage.setItem(TASK_DRAFT_KEY, JSON.stringify({
+      Title: titleEl.value || '',
+      Category: (document.getElementById('t_cat') || {}).value || 'Follow-up',
+      Due_Date: (document.getElementById('t_due') || {}).value || '',
+      Priority: (document.getElementById('t_priority') || {}).value || 'Normal',
+      Notes: (document.getElementById('t_notes') || {}).value || ''
+    }));
+  } catch (e) {}
+}
+
+function clearTaskDraft_() {
+  try { localStorage.removeItem(TASK_DRAFT_KEY); } catch (e) {}
+  const el = document.getElementById('t_draft_pill');
+  if (el) el.remove();
+  ['t_title', 't_notes'].forEach(id => { const n = document.getElementById(id); if (n) n.value = ''; });
+}
+
+function openTaskModal(row, defaultCat, autoVoice) {
+  _taskPendingAttachment = null;
+  let draftRestored = false;
+  let t = row ? STATE.tasks.find(x => x._row === row) : { Category: defaultCat || 'Follow-up', Due_Date: STATE.today, Priority: 'Normal' };
+  if (!row) {
+    try {
+      const raw = localStorage.getItem(TASK_DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.Title || parsed.Notes)) {
+          t = Object.assign({}, t, parsed);
+          draftRestored = true;
+        }
+      }
+    } catch (e) {}
+  }
   openModal(row ? 'Edit Task' : (defaultCat === 'Home Trial' ? 'New Home Trial' : 'New Task'), `
+    ${draftRestored ? `<div id="t_draft_pill" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:999px;background:var(--gold-soft);border:1px solid var(--kl-gold-border);font-size:11.5px;margin-bottom:10px;"><span>Draft restored</span><button type="button" class="btn-link" style="margin:0;font-size:11.5px;" onclick="clearTaskDraft_()">Clear</button></div>` : ''}
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" id="t_voice_btn" class="btn-sm gold" onclick="toggleTaskVoiceMic_()">🎤 Voice Note</button>
+      <button type="button" id="t_lang_ar" class="f-chip ${_taskVoiceLang === 'ar-EG' ? 'active' : ''}" style="padding:3px 9px;font-size:11px;" onclick="setTaskVoiceLang_('ar-EG')">AR</button>
+      <button type="button" id="t_lang_en" class="f-chip ${_taskVoiceLang === 'en-US' ? 'active' : ''}" style="padding:3px 9px;font-size:11px;" onclick="setTaskVoiceLang_('en-US')">EN</button>
+      <button type="button" id="t_smart_fill_btn" class="btn-sm" style="margin-left:auto;" onclick="smartFillTaskFromVoice_()">✨ Smart Fill</button>
+    </div>
     <div class="form-grid">
-      <div class="field-group full"><label>Title / Client</label><input id="t_title" value="${esc(t.Title||'')}" placeholder="Client name — details" /></div>
-      <div class="field-group"><label>Category</label><select id="t_cat">${['Home Trial','Follow-up','Showroom','Finance','Cleaning & Maintenance'].map(c=>`<option ${(t.Category===c||(c==='Cleaning & Maintenance'&&t.Category==='Washing'))?'selected':''}>${c}</option>`).join('')}</select></div>
-      <div class="field-group"><label>Due Date</label><input id="t_due" type="date" value="${esc(t.Due_Date||'')}" /></div>
-      <div class="field-group full"><label>Notes</label><textarea id="t_notes" rows="3">${esc(t.Notes||'')}</textarea></div>
+      <div class="field-group full"><label>Title / Client</label><input id="t_title" value="${esc(t.Title||'')}" placeholder="Client name — details" oninput="saveTaskDraft_()" /></div>
+      <div class="field-group"><label>Category</label><select id="t_cat" onchange="saveTaskDraft_()">${['Home Trial','Follow-up','Showroom','Finance','Cleaning & Maintenance'].map(c=>`<option ${(t.Category===c||(c==='Cleaning & Maintenance'&&t.Category==='Washing'))?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Due Date</label><input id="t_due" type="date" value="${esc(t.Due_Date||'')}" onchange="saveTaskDraft_()" /></div>
+      <div class="field-group"><label>Priority</label><select id="t_priority" onchange="saveTaskDraft_()">${['High','Normal','Low'].map(p=>`<option ${(t.Priority||'Normal')===p?'selected':''}>${p}</option>`).join('')}</select></div>
+      <div class="field-group"><label>Attachment (Photo / PDF)</label><input id="t_attachment" type="file" accept="image/*,.pdf" onchange="onTaskAttachmentPick_(this)" /><div id="t_att_lbl" style="font-size:11px;color:var(--muted);margin-top:3px;">${t.Attachment_URL ? 'File already attached' : 'Optional (saved to Task Attachments)'}</div></div>
+      <div class="field-group full"><label>Notes / Voice Transcript</label><textarea id="t_notes" rows="3" oninput="saveTaskDraft_()">${esc(t.Notes||'')}</textarea></div>
     </div>
     <button class="btn-primary btn-gold" onclick="submitTask(${row||'null'})">Save</button>
   `);
+  if (autoVoice) setTimeout(() => toggleTaskVoiceMic_(), 120);
 }
 function submitTask(row) {
   const existing = row ? STATE.tasks.find(x => x._row === row) : null;
@@ -5654,16 +5888,20 @@ function submitTask(row) {
     Task_ID: existing ? (existing.Task_ID || '') : genClientId_('TSK'),
     Title: document.getElementById('t_title').value.trim(), Category: document.getElementById('t_cat').value,
     Due_Date: document.getElementById('t_due').value,
-    Priority: existing ? (existing.Priority || 'Normal') : 'High',
+    Priority: (document.getElementById('t_priority') || {}).value || (existing ? (existing.Priority || 'Normal') : 'High'),
     Status: existing ? (existing.Status || 'Open') : 'Open',
-    Notes: document.getElementById('t_notes').value.trim()
+    Notes: document.getElementById('t_notes').value.trim(),
+    Attachment_URL: existing ? (existing.Attachment_URL || '') : ''
   };
   if (!data.Title) return toast('Enter task title');
+  try { localStorage.removeItem(TASK_DRAFT_KEY); } catch (e) {}
+  const att = _taskPendingAttachment;
+  _taskPendingAttachment = null;
   if (prev) {
     pushUndo('Edit Task: ' + (prev.Title || '').slice(0, 22), async () => {
       const cur = STATE.tasks.find(x => (prev.Task_ID && x.Task_ID === prev.Task_ID) || x._row === prev._row);
       const targetRow = cur ? cur._row : prev._row;
-      const restoreData = { Task_ID: prev.Task_ID || '', Title: prev.Title || '', Category: prev.Category || 'Follow-up', Due_Date: prev.Due_Date || '', Priority: prev.Priority || 'Normal', Status: prev.Status || 'Open', Notes: prev.Notes || '' };
+      const restoreData = { Task_ID: prev.Task_ID || '', Title: prev.Title || '', Category: prev.Category || 'Follow-up', Due_Date: prev.Due_Date || '', Priority: prev.Priority || 'Normal', Status: prev.Status || 'Open', Notes: prev.Notes || '', Attachment_URL: prev.Attachment_URL || '' };
       if (cur) Object.assign(cur, restoreData);
       render();
       saveDashCache();
@@ -5677,14 +5915,20 @@ function submitTask(row) {
     });
   }
   closeModal();
-  apiPostFast({ action: 'saveTask', row, id: existing ? existing.Task_ID : '', data }, 'tasks', () => {
+  const payload = { action: 'saveTask', row, id: existing ? existing.Task_ID : '', data };
+  if (att && att.base64) {
+    payload.attachmentBase64 = att.base64;
+    payload.attachmentName = att.name;
+    payload.attachmentMime = att.mime;
+  }
+  apiPostFast(payload, 'tasks', () => {
     if (row) {
       const t = STATE.tasks.find(x => x._row === row);
       if (t) Object.assign(t, data);
     } else {
       STATE.tasks.push(Object.assign({ _row: -Date.now() }, data));
     }
-  }, 'Saved');
+  }, att ? 'Task & attachment saved' : 'Saved');
 }
 
 function fillPaymentQuickAmt_(val) {
@@ -6026,14 +6270,53 @@ function applyOutflowPreset_(presetKey) {
   syncOutflowPresetHighlight_(presetKey);
 }
 
+const OUTFLOW_DRAFT_KEY = 'kl_draft_outflow_v1';
+
+function saveOutflowDraft_() {
+  try {
+    const pEl = document.getElementById('o_payee');
+    const aEl = document.getElementById('o_amt');
+    if (!pEl && !aEl) return;
+    localStorage.setItem(OUTFLOW_DRAFT_KEY, JSON.stringify({
+      Payee: pEl ? pEl.value : '',
+      Amount_EGP: aEl ? aEl.value : '',
+      Category: (document.getElementById('o_cat') || {}).value || 'MISC',
+      Method: (document.getElementById('o_method') || {}).value || 'Cash',
+      Date: (document.getElementById('o_date') || {}).value || '',
+      Is_Income: ((document.getElementById('o_dir') || {}).value === 'income')
+    }));
+  } catch (e) {}
+}
+
+function clearOutflowDraft_() {
+  try { localStorage.removeItem(OUTFLOW_DRAFT_KEY); } catch (e) {}
+  const el = document.getElementById('o_draft_pill');
+  if (el) el.remove();
+  ['o_payee', 'o_amt'].forEach(id => { const n = document.getElementById(id); if (n) n.value = ''; });
+}
+
 function openOutflowModal(row) {
   _pendingOutflowPhoto = '';
   _outflowPhotoLoading = false;
-  const o = row ? STATE.outflows.find(x => x._row === row) : { Date: defaultOutflowDateForDisplayedMonth_(), Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: getDisplayedSafeMonth_() };
+  let outflowDraftRestored = false;
+  let o = row ? STATE.outflows.find(x => x._row === row) : { Date: defaultOutflowDateForDisplayedMonth_(), Method: 'Cash', Category: 'MISC', Is_Income: false, Month_Tab: getDisplayedSafeMonth_() };
+  if (!row) {
+    try {
+      const raw = localStorage.getItem(OUTFLOW_DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.Payee || parsed.Amount_EGP)) {
+          o = Object.assign({}, o, parsed);
+          outflowDraftRestored = true;
+        }
+      }
+    } catch (e) {}
+  }
   const cats = MASTER_EXPENSE_CATS.includes(o.Category) ? MASTER_EXPENSE_CATS : [o.Category, ...MASTER_EXPENSE_CATS].filter(Boolean);
   const methods = ['Cash', 'Bank Transfer', 'Cheque', 'Cheque Cashed (Safe)'];
   const initPreset = detectOutflowPresetKey_(o.Is_Income ? 'income' : 'expense', o.Method, o.Category, o.Payee || '');
   openModal(row ? 'Edit Master Sheet Entry' : 'Log Expense / Cash Movement', `
+    ${outflowDraftRestored ? `<div id="o_draft_pill" style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:999px;background:var(--gold-soft);border:1px solid var(--kl-gold-border);font-size:11.5px;margin-bottom:10px;"><span>Draft restored</span><button type="button" class="btn-link" style="margin:0;font-size:11.5px;" onclick="clearOutflowDraft_()">Clear</button></div>` : ''}
     <div id="o_preset_chips" class="filter-chips" style="margin-bottom:10px;gap:6px;flex-wrap:wrap;">
       <button type="button" data-preset="expense" class="f-chip ${initPreset==='expense'?'active':''}" onclick="applyOutflowPreset_('expense')">Expense</button>
       <button type="button" data-preset="cash_mk" class="f-chip ${initPreset==='cash_mk'?'active':''}" onclick="applyOutflowPreset_('cash_mk')">Cash to MK</button>
@@ -6043,15 +6326,15 @@ function openOutflowModal(row) {
     </div>
     ${!row ? `<button type="button" id="voiceExpBtn" class="voice-btn" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="startVoiceExpense()">${KL_SVG.mic} <span>Log Expense by Voice (e.g. Transport 250 EGP Cash)</span></button>` : ''}
     <div class="form-grid">
-      <div class="field-group"><label>Direction</label><select id="o_dir" onchange="syncOutflowMkHkGuard_()">
+      <div class="field-group"><label>Direction</label><select id="o_dir" onchange="syncOutflowMkHkGuard_();saveOutflowDraft_()">
         <option value="expense" ${!o.Is_Income ? 'selected' : ''}>Expense (Cash Out)</option>
         <option value="income" ${o.Is_Income ? 'selected' : ''}>Income (Cash In)</option>
       </select></div>
-      <div class="field-group"><label>Payment Method</label><select id="o_method" onchange="syncOutflowMkHkGuard_()">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat" onchange="syncOutflowPresetHighlight_(detectOutflowPresetKey_(document.getElementById('o_dir').value, document.getElementById('o_method').value, this.value, document.getElementById('o_payee').value))">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." oninput="syncOutflowMkHkGuard_()" /></div>
-      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" class="money-input" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" /></div>
-      <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" /></div>
+      <div class="field-group"><label>Payment Method</label><select id="o_method" onchange="syncOutflowMkHkGuard_();saveOutflowDraft_()">${methods.map(m=>`<option ${o.Method===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Category (Master Financial System)</label><select id="o_cat" onchange="syncOutflowPresetHighlight_(detectOutflowPresetKey_(document.getElementById('o_dir').value, document.getElementById('o_method').value, this.value, document.getElementById('o_payee').value));saveOutflowDraft_()">${cats.map(c=>`<option ${o.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field-group full"><label>Description</label><input id="o_payee" value="${esc(o.Payee||'')}" placeholder="e.g. Transportation, Office Supplies, Electricity..." oninput="syncOutflowMkHkGuard_();saveOutflowDraft_()" /></div>
+      <div class="field-group"><label>Amount (EGP)</label><input id="o_amt" class="money-input" type="number" step="0.01" value="${esc(o.Amount_EGP||'')}" oninput="saveOutflowDraft_()" /></div>
+      <div class="field-group"><label>Date</label><input id="o_date" type="date" value="${esc(o.Date||STATE.today)}" onchange="saveOutflowDraft_()" /></div>
       <div class="field-group full">
         <label>Cheque / Receipt Photo (Optional)</label>
         <div class="photo-pick-row">
@@ -6069,6 +6352,7 @@ function openOutflowModal(row) {
 }
 
 async function submitOutflow(row) {
+  try { localStorage.removeItem(OUTFLOW_DRAFT_KEY); } catch (e) {}
   const prevOut = row ? (STATE.outflows || []).find(x => Number(x._row) === Number(row) && String(x.Month_Tab || '') === String((document.getElementById('o_mtab') || {}).value || '')) : null;
   const prevOutSnap = prevOut ? JSON.parse(JSON.stringify(prevOut)) : null;
   const dir = document.getElementById('o_dir').value;
@@ -6276,6 +6560,17 @@ function syncTrialModalByCategory_(preferredStatus, preserveLegacyOpen) {
   if (dtLbl) dtLbl.textContent = isHomeTrial ? 'Appointment Date' : 'Date';
 }
 
+function onTrialSkuSmartInput_(rawVal) {
+  const hint = document.getElementById('tr_sku_match_hint');
+  if (!hint) return;
+  const nk = window.normalizeSkuKey(rawVal);
+  if (!nk || nk.length < 4) { hint.style.display = 'none'; hint.innerHTML = ''; return; }
+  const hit = (STATE.knottedStock && STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk || window.normalizeSkuKey(x.code).includes(nk));
+  if (!hit) { hint.style.display = 'none'; hint.innerHTML = ''; return; }
+  hint.style.display = 'block';
+  hint.innerHTML = `Matched Stock: <strong>${esc(hit.code)}</strong> · ${esc(hit.size || '')}${hit.location ? ' · ' + esc(normalizeStockLocation_(hit.location)) : ''} <button type="button" class="btn-link" style="margin:0 0 0 6px;font-size:11px;" onclick="document.getElementById('tr_sku').value='${escJsAttr(hit.code)}';document.getElementById('tr_sku_match_hint').style.display='none';">Use SKU</button>`;
+}
+
 function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
   const initCat = defaultCat || 'Home Trial (With Client)';
   const isInitHome = /trial|client/i.test(String(initCat));
@@ -6290,7 +6585,7 @@ function openTrialModal(row, prefillSku, prefillDet, defaultCat) {
       <div class="field-group"><label>Type</label><select id="tr_cat" onchange="syncTrialModalByCategory_(undefined, ${preserveLegacy})">${cats.map(c=>`<option ${t.Category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="field-group"><label>Status</label><select id="tr_st"></select></div>
       <div class="field-group full"><label>Client Name</label><input id="tr_client" autocomplete="off" value="${esc(t.Client||'')}" onfocus="klShowClientAc_(this,'trialModal')" oninput="klShowClientAc_(this,'trialModal')" /></div>
-      <div class="field-group"><label>SKU / Branch</label><input id="tr_sku" value="${esc(t.SKU_or_Branch||'')}" /></div>
+      <div class="field-group"><label>SKU / Branch</label><input id="tr_sku" value="${esc(t.SKU_or_Branch||'')}" placeholder="e.g. 2206411063 or 2206-411-063" oninput="onTrialSkuSmartInput_(this.value)" /><div id="tr_sku_match_hint" style="display:none;margin-top:4px;font-size:11px;color:var(--gold-dark);"></div></div>
       <div class="field-group"><label id="tr_date_lbl">${/trial|client/i.test(String(t.Category||'')) ? 'Appointment Date' : 'Date'}</label><input id="tr_date" type="date" value="${esc(t.Date||STATE.today)}" /></div>
       <div class="field-group full"><label>Details</label><input id="tr_det" value="${esc(t.Details||'')}" /></div>
     </div>
@@ -6461,15 +6756,428 @@ function getTuftedArtSilkWideRate() {
   return Math.round(Number(TUFTED_RATES['Art Silk (100%)'] || 7268) * TUFTED_ART_SILK_WIDE_MULT);
 }
 
+function setQuoteStage(stage) {
+  STATE.quoteStage = ['stage1', 'stage2', 'stage3'].includes(stage) ? stage : 'stage1';
+  if (STATE.quoteStage === 'stage2' && STATE.quoteStage2 && !STATE.quoteStage2.records.length && !STATE.quoteStage2.loading) {
+    qs2LoadClientOptions(false);
+  }
+  render();
+}
+
+async function sharePdfToWhatsApp_(sourceKey) {
+  const res = sourceKey === 'stock' ? (STATE.quoteStock && STATE.quoteStock.result)
+    : sourceKey === 'tufted' ? (STATE.quoteTufted && STATE.quoteTufted.result)
+    : sourceKey === 'approval' ? (STATE.designApproval && STATE.designApproval.result)
+    : sourceKey === 'stage2' ? (STATE.quoteStage2 && STATE.quoteStage2.result)
+    : sourceKey === 'stage3' ? (STATE.quoteStage3 && STATE.quoteStage3.result)
+    : null;
+  if (!res) { toast('No document available to share yet'); return; }
+
+  const clientName = String(
+    (sourceKey === 'stock' ? STATE.quoteStock.client
+      : sourceKey === 'tufted' ? STATE.quoteTufted.client
+      : sourceKey === 'approval' ? STATE.designApproval.client
+      : sourceKey === 'stage2' ? STATE.quoteStage2.client
+      : sourceKey === 'stage3' ? STATE.quoteStage3.client : '') || res.client || 'Client'
+  ).trim();
+  const pdfName = res.pdfName || String(res.fileName || 'KAHHAL_LOOMS_Quotation.pdf').replace(/\.xlsx$/i, '.pdf');
+  const shareLink = res.pdfUrl || res.sheetUrl || res.folderUrl || '';
+  const caption = `KAHHAL LOOMS — ${clientName}${res.poNum ? (' (' + res.poNum + ')') : ''}${shareLink ? ('\n' + shareLink) : ''}`;
+
+  let pdfBlob = null;
+  try {
+    if (res.pdfBase64) {
+      const bin = atob(res.pdfBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      pdfBlob = new Blob([bytes], { type: 'application/pdf' });
+    } else if (res.pdfDownloadUrl) {
+      const resp = await fetch(res.pdfDownloadUrl);
+      if (resp && resp.ok) pdfBlob = await resp.blob();
+    }
+  } catch (e) {}
+
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  if (pdfBlob && isMobile && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+    try {
+      const pdfFile = new File([pdfBlob], pdfName, { type: 'application/pdf' });
+      if (navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({ files: [pdfFile], title: 'KAHHAL LOOMS', text: caption });
+        return;
+      }
+    } catch (shareErr) {
+      if (shareErr && shareErr.name === 'AbortError') return;
+    }
+  }
+
+  // Fallback (Desktop or when Web Share PDF is unavailable): trigger direct PDF download + open WhatsApp with Drive link
+  if (pdfBlob) {
+    const url = URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
+    a.href = url; a.download = pdfName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } else if (res.pdfDownloadUrl) {
+    window.open(safeHttpUrl(res.pdfDownloadUrl), '_blank', 'noopener,noreferrer');
+  } else if (res.fileBase64) {
+    downloadBase64File(res.fileBase64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', res.fileName || 'Quotation.xlsx');
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(caption), '_blank', 'noopener,noreferrer');
+  toast('PDF ready — WhatsApp opened with link');
+}
+
 function renderQuotes() {
+  const stage = ['stage1', 'stage2', 'stage3'].includes(STATE.quoteStage) ? STATE.quoteStage : 'stage1';
+  const stageBar = `
+    <div class="kl-stage-seg" role="tablist" aria-label="Quotes 3-Stage Lifecycle">
+      <button type="button" class="kl-stage-btn ${stage === 'stage1' ? 'active' : ''}" onclick="setQuoteStage('stage1')">
+        <span class="kl-stage-num">1</span><span>New Quote &amp; Design</span>
+      </button>
+      <button type="button" class="kl-stage-btn ${stage === 'stage2' ? 'active' : ''}" onclick="setQuoteStage('stage2')">
+        <span class="kl-stage-num">2</span><span>Convert to Confirmed Order (PO)</span>
+      </button>
+      <button type="button" class="kl-stage-btn ${stage === 'stage3' ? 'active' : ''}" onclick="setQuoteStage('stage3')">
+        <span class="kl-stage-num">3</span><span>Close Sale (Sold)</span>
+      </button>
+    </div>`;
+
+  if (stage === 'stage2') return stageBar + renderQuoteStage2();
+  if (stage === 'stage3') return stageBar + renderQuoteStage3();
+
   const sub = (STATE.subTab && ['stock', 'tufted', 'approval'].includes(STATE.subTab.quotes)) ? STATE.subTab.quotes : 'stock';
   const tabs = `
-    <div class="pills">
+    <div class="pills" style="margin-bottom:10px;">
       <button class="pill ${sub === 'stock' ? 'active' : ''}" onclick="setSubTab('quotes','stock')">Stock Quotation</button>
       <button class="pill ${sub === 'tufted' ? 'active' : ''}" onclick="setSubTab('quotes','tufted')">Tufted Order</button>
       <button class="pill ${sub === 'approval' ? 'active' : ''}" onclick="setSubTab('quotes','approval')">Design Approval</button>
     </div>`;
-  return tabs + (sub === 'stock' ? renderQuoteStock() : (sub === 'tufted' ? renderQuoteTufted() : renderDesignApproval()));
+  return stageBar + tabs + (sub === 'stock' ? renderQuoteStock() : (sub === 'tufted' ? renderQuoteTufted() : renderDesignApproval()));
+}
+
+async function qs2LoadClientOptions(showToast) {
+  const s2 = STATE.quoteStage2;
+  if (!s2) return;
+  s2.loading = true;
+  render();
+  try {
+    const res = await apiPost({ action: 'getQuoteOptions', client: String(s2.clientQuery || '').trim() }, { silentToast: true });
+    if (res && res.ok) {
+      s2.records = Array.isArray(res.records) ? res.records : [];
+      s2.clients = Array.isArray(res.clients) ? res.clients : [];
+      if (showToast) toast(`Loaded ${s2.records.length} saved quote option record(s)`);
+    } else if (showToast) {
+      toast((res && res.error) || 'Could not load Quote_Options');
+    }
+  } catch (e) {
+    if (showToast) toast('Network error loading Quote_Options');
+  } finally {
+    s2.loading = false;
+    render();
+  }
+}
+
+function qs2SelectRecord(quoteId) {
+  const s2 = STATE.quoteStage2;
+  const rec = (s2.records || []).find(r => r.quoteId === quoteId);
+  if (!rec) return;
+  s2.selectedQuoteId = rec.quoteId;
+  s2.client = rec.client || '';
+  s2.folderId = rec.folderId || '';
+  s2.currency = rec.currency || 'EGP';
+  if (rec.poNum && !s2.poNum) s2.poNum = rec.poNum;
+  s2.items = (rec.options || []).map(o => Object.assign({ selected: true }, o));
+  s2.result = null;
+  s2.statusMsg = `Loaded ${s2.items.length} option(s) for ${rec.client} (${rec.quoteType} · ${rec.date})`;
+  render();
+}
+
+function qs2ToggleItem(idx, checked) {
+  const s2 = STATE.quoteStage2;
+  if (s2 && s2.items && s2.items[idx]) {
+    s2.items[idx].selected = !!checked;
+    render();
+  }
+}
+
+function qs2AddManualItem() {
+  const s2 = STATE.quoteStage2;
+  s2.items.push({ selected: true, sku: '', design: '', dimensions: '', sqm: 0, material: 'Wool (100%)', colors: '', pile: 'Normal Pile', qty: 1, unitPrice: '' });
+  render();
+}
+
+function qs2RemoveItem(idx) {
+  STATE.quoteStage2.items.splice(idx, 1);
+  render();
+}
+
+async function qs2SubmitConfirmedOrder() {
+  const s2 = STATE.quoteStage2;
+  const client = String(s2.client || '').trim();
+  const poNum = String(s2.poNum || '').trim().toUpperCase();
+  const downPayment = Number(s2.downPayment || 0);
+  const selectedItems = (s2.items || []).filter(x => x.selected !== false && (String(x.sku || '').trim() || String(x.design || '').trim()));
+  if (!client) { toast('Enter Client Name'); return; }
+  if (!poNum) { toast('Enter PO# (e.g. POT27001)'); return; }
+  if (!selectedItems.length) { toast('Check at least one confirmed option'); return; }
+
+  s2.submitting = true;
+  s2.statusMsg = 'Generating Confirmed Price Quotation (.xlsx + .pdf), Design Approval & syncing PO...';
+  s2.result = null;
+  render();
+  try {
+    const res = await apiPost({
+      action: 'convertQuoteToConfirmedOrder',
+      client,
+      poNum,
+      downPayment,
+      paymentMethod: s2.paymentMethod || 'Bank Transfer',
+      paymentDate: s2.paymentDate || STATE.today,
+      folderId: s2.folderId || '',
+      currency: s2.currency || 'EGP',
+      discountPct: Number(s2.discountPct || 0),
+      vatPct: Number(s2.vatPct !== '' ? s2.vatPct : 14),
+      vatInclusive: !!s2.vatInclusive,
+      items: selectedItems
+    }, { silentToast: true, timeoutMs: 90000 });
+    if (res && res.ok) {
+      s2.result = res;
+      s2.statusMsg = `✓ Confirmed Order ${res.poNum} saved to Confirmed folder & synced to Orders + Receivables`;
+      toast(`Confirmed Order ${res.poNum} ready!`);
+      if (typeof loadData === 'function') loadData(false).catch(() => {});
+    } else {
+      s2.statusMsg = '⚠️ ' + ((res && res.error) || 'Failed to convert to Confirmed Order');
+      toast(s2.statusMsg);
+    }
+  } catch (e) {
+    s2.statusMsg = '⚠️ ' + ((e && e.message) || 'Network error');
+    toast(s2.statusMsg);
+  } finally {
+    s2.submitting = false;
+    render();
+  }
+}
+
+function renderQuoteStage2() {
+  const s2 = STATE.quoteStage2;
+  const payMethods = ['Cash', 'Bank Transfer', 'Credit / DTM CRD', 'InstaPay', 'Cheque'];
+  const recListHtml = (s2.records || []).slice(0, 12).map(r => `
+    <button type="button" class="f-chip ${s2.selectedQuoteId === r.quoteId ? 'active' : ''}" onclick="qs2SelectRecord('${escJsAttr(r.quoteId)}')">
+      ${esc(r.client)} · ${esc(r.quoteType)} (${(r.options || []).length})
+    </button>`).join('');
+
+  const itemsHtml = (s2.items || []).map((it, i) => `
+    <div class="qt-item-box" style="margin-bottom:8px;border-color:${it.selected !== false ? 'var(--gold)' : 'var(--border)'};opacity:${it.selected !== false ? '1' : '0.6'};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;cursor:pointer;">
+          <input type="checkbox" ${it.selected !== false ? 'checked' : ''} onchange="qs2ToggleItem(${i}, this.checked)" />
+          <span>Confirm Option #${i + 1}</span>
+        </label>
+        <button type="button" class="btn-sm" style="padding:3px 8px;font-size:11px;" onclick="qs2RemoveItem(${i})">Remove</button>
+      </div>
+      <div class="qt-grid-2">
+        <div class="field-group" style="margin-bottom:6px;"><label>SKU / Location</label><input value="${esc(it.sku || '')}" oninput="STATE.quoteStage2.items[${i}].sku=this.value" /></div>
+        <div class="field-group" style="margin-bottom:6px;"><label>Design / Description</label><input value="${esc(it.design || '')}" oninput="STATE.quoteStage2.items[${i}].design=this.value" /></div>
+      </div>
+      <div class="qt-grid-3">
+        <div class="field-group" style="margin-bottom:0;"><label>Dimensions</label><input value="${esc(it.dimensions || '')}" oninput="STATE.quoteStage2.items[${i}].dimensions=this.value" /></div>
+        <div class="field-group" style="margin-bottom:0;"><label>Qty</label><input type="number" min="1" value="${esc(it.qty || 1)}" oninput="STATE.quoteStage2.items[${i}].qty=Number(this.value||1)" /></div>
+        <div class="field-group" style="margin-bottom:0;"><label>Unit Price (${esc(s2.currency || 'EGP')})</label><input type="number" min="0" value="${esc(it.unitPrice || '')}" oninput="STATE.quoteStage2.items[${i}].unitPrice=Number(this.value||0)" /></div>
+      </div>
+    </div>`).join('');
+
+  const resBox = s2.result ? `
+    <div class="card border-green" style="margin-top:12px;">
+      <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:4px;">Confirmed Order ${esc(s2.result.poNum)} Ready</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s2.result.fileName || '')} · ${esc(s2.result.paymentLine || '')} · Remaining: <strong>${fmtMoney(s2.result.remaining || 0)} EGP</strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('stage2')">${WA_SVG} Share PDF to WhatsApp</button>
+        ${s2.result.pdfUrl ? `<a class="act-btn primary" style="flex:1;min-width:130px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s2.result.pdfUrl))}">Open PDF</a>` : ''}
+        ${s2.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s2.result.sheetUrl))}">Open Quotation</a>` : ''}
+        ${s2.result.designApproval && s2.result.designApproval.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:140px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s2.result.designApproval.sheetUrl))}">Design Approval (.xlsx)</a>` : ''}
+        ${s2.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s2.result.folderUrl))}">Confirmed Folder</a>` : ''}
+      </div>
+    </div>` : '';
+
+  return `
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">Stage 2 · Convert Quote &amp; Design to Confirmed Order (PO)</div>
+      <div class="card-sub" style="margin-bottom:10px;">Load saved client options from Quote_Options, check confirmed rug(s), enter PO# &amp; down payment. Saves standard-named Price Quotation (.xlsx + .pdf) &amp; Design Approval inside client's <strong>Confirmed</strong> folder and syncs to Orders &amp; Receivables.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <input type="text" value="${esc(s2.clientQuery || '')}" placeholder="Search saved client in Quote_Options..." style="flex:1;min-width:180px;" oninput="STATE.quoteStage2.clientQuery=this.value" onkeydown="if(event.key==='Enter')qs2LoadClientOptions(true)" />
+        <button type="button" class="btn-sm gold" onclick="qs2LoadClientOptions(true)" ${s2.loading ? 'disabled' : ''}>${s2.loading ? 'Loading...' : 'Load Saved Options'}</button>
+      </div>
+      ${recListHtml ? `<div class="filter-chips" style="margin-bottom:12px;">${recListHtml}</div>` : '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Tap "Load Saved Options" to pick a Stage 1 quote, or add items manually below.</div>'}
+
+      <div class="qt-grid-2">
+        <div class="field-group"><label>Client Name *</label><input value="${esc(s2.client || '')}" placeholder="Client Full Name" oninput="STATE.quoteStage2.client=this.value" /></div>
+        <div class="field-group"><label>PO# (Styled in RED) *</label><input value="${esc(s2.poNum || '')}" placeholder="e.g. POT27001" style="font-weight:700;color:var(--red);" oninput="STATE.quoteStage2.poNum=this.value.toUpperCase()" /></div>
+      </div>
+      <div class="qt-grid-3">
+        <div class="field-group"><label>Down Payment (EGP) *</label><input type="number" min="0" value="${esc(s2.downPayment || '')}" placeholder="e.g. 50000" oninput="STATE.quoteStage2.downPayment=this.value" /></div>
+        <div class="field-group"><label>Payment Method *</label>
+          <select onchange="STATE.quoteStage2.paymentMethod=this.value">
+            ${payMethods.map(m => `<option value="${esc(m)}" ${s2.paymentMethod === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group"><label>Payment Date *</label><input type="date" value="${esc(s2.paymentDate || STATE.today)}" onchange="STATE.quoteStage2.paymentDate=this.value" /></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
+        <strong style="font-size:13px;">Confirmed Option(s) (${(s2.items || []).filter(x => x.selected !== false).length} checked)</strong>
+        <button type="button" class="btn-sm" onclick="qs2AddManualItem()">+ Add Option Manually</button>
+      </div>
+      ${itemsHtml || '<div class="empty" style="margin-bottom:10px;">No options loaded yet. Pick a saved client quote above or tap "+ Add Option Manually".</div>'}
+
+      ${s2.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(s2.statusMsg)}</div>` : ''}
+      <button type="button" class="btn-primary btn-gold" onclick="qs2SubmitConfirmedOrder()" ${s2.submitting ? 'disabled' : ''}>
+        ${s2.submitting ? 'Generating Confirmed PO Package...' : 'Confirm Order (PO) & Generate Files'}
+      </button>
+      ${resBox}
+    </div>`;
+}
+
+function qs3AddManualItem() {
+  STATE.quoteStage3.items.push({ sku: '', design: '', dimensions: '', material: '', qty: 1, unitPrice: '' });
+  render();
+}
+
+function qs3RemoveItem(idx) {
+  if (STATE.quoteStage3.items.length > 1) {
+    STATE.quoteStage3.items.splice(idx, 1);
+    render();
+  }
+}
+
+function qs3LookupSkuLocal(idx, rawVal) {
+  const s3 = STATE.quoteStage3;
+  s3.items[idx].sku = rawVal;
+  const nk = window.normalizeSkuKey(rawVal);
+  if (!nk || nk.length < 5) return;
+  const hit = (STATE.knottedStock && STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk);
+  if (hit) {
+    s3.items[idx].sku = hit.code;
+    s3.items[idx].design = hit.description || '';
+    s3.items[idx].dimensions = hit.size || '';
+    if (Number(hit.vatInclPrice || 0) > 0) {
+      s3.items[idx].unitPrice = Math.round(Number(hit.vatInclPrice));
+      s3.vatInclusive = true;
+    }
+    render();
+  }
+}
+
+async function qs3SubmitCloseSale() {
+  const s3 = STATE.quoteStage3;
+  const client = String(s3.client || '').trim();
+  const validItems = (s3.items || []).filter(x => String(x.sku || '').trim() || String(x.design || '').trim());
+  if (!client) { toast('Enter Client Name'); return; }
+  if (!validItems.length) { toast('Add at least one sold rug/item'); return; }
+
+  s3.submitting = true;
+  s3.statusMsg = 'Generating Sold Quotation (.xlsx + .pdf), syncing Monthly_Closing & 1_Input_Sales, marking SKUs Sold...';
+  s3.result = null;
+  render();
+  try {
+    const res = await apiPost({
+      action: 'closeSaleQuotation',
+      client,
+      dealId: String(s3.dealId || '').trim(),
+      dealType: s3.dealType || 'Stock Sale',
+      paymentMethod: s3.paymentMethod || 'Bank Transfer',
+      closeDate: s3.closeDate || STATE.today,
+      currency: s3.currency || 'EGP',
+      discountPct: Number(s3.discountPct || 0),
+      vatPct: Number(s3.vatPct !== '' ? s3.vatPct : 14),
+      vatInclusive: !!s3.vatInclusive,
+      amountPaid: s3.amountPaid,
+      items: validItems
+    }, { silentToast: true, timeoutMs: 90000 });
+    if (res && res.ok) {
+      s3.result = res;
+      s3.statusMsg = `✓ Sale Closed (${res.dealId}) · Synced to Monthly_Closing & 1_Input_Sales${(res.soldSkus && res.soldSkus.length) ? (' · Marked Sold: ' + res.soldSkus.join(', ')) : ''}`;
+      toast('Sale closed & Sold Quotation ready!');
+      if (typeof loadData === 'function') loadData(false).catch(() => {});
+      if (typeof loadKnottedStock === 'function') loadKnottedStock(true, { background: true }).catch(() => {});
+    } else {
+      s3.statusMsg = '⚠️ ' + ((res && res.error) || 'Could not close sale');
+      toast(s3.statusMsg);
+    }
+  } catch (e) {
+    s3.statusMsg = '⚠️ ' + ((e && e.message) || 'Network error');
+    toast(s3.statusMsg);
+  } finally {
+    s3.submitting = false;
+    render();
+  }
+}
+
+function renderQuoteStage3() {
+  const s3 = STATE.quoteStage3;
+  const payMethods = ['Cash', 'Bank Transfer', 'Credit / DTM CRD', 'InstaPay', 'Cheque'];
+  const itemsHtml = (s3.items || []).map((it, i) => `
+    <div class="qt-item-box" style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:12.5px;">Sold Item #${i + 1}</strong>
+        ${s3.items.length > 1 ? `<button type="button" class="btn-sm" style="padding:3px 8px;font-size:11px;" onclick="qs3RemoveItem(${i})">Remove</button>` : ''}
+      </div>
+      <div class="qt-grid-2">
+        <div class="field-group" style="margin-bottom:6px;"><label>SKU Code (Smart Match)</label><input value="${esc(it.sku || '')}" placeholder="e.g. 2206411063 or 2206-411-063" oninput="qs3LookupSkuLocal(${i}, this.value)" /></div>
+        <div class="field-group" style="margin-bottom:6px;"><label>Description / Design</label><input value="${esc(it.design || '')}" oninput="STATE.quoteStage3.items[${i}].design=this.value" /></div>
+      </div>
+      <div class="qt-grid-3">
+        <div class="field-group" style="margin-bottom:0;"><label>Size</label><input value="${esc(it.dimensions || '')}" oninput="STATE.quoteStage3.items[${i}].dimensions=this.value" /></div>
+        <div class="field-group" style="margin-bottom:0;"><label>Qty</label><input type="number" min="1" value="${esc(it.qty || 1)}" oninput="STATE.quoteStage3.items[${i}].qty=Number(this.value||1)" /></div>
+        <div class="field-group" style="margin-bottom:0;"><label>Unit Price (EGP)</label><input type="number" min="0" value="${esc(it.unitPrice || '')}" oninput="STATE.quoteStage3.items[${i}].unitPrice=Number(this.value||0)" /></div>
+      </div>
+    </div>`).join('');
+
+  const resBox = s3.result ? `
+    <div class="card border-green" style="margin-top:12px;">
+      <div style="font-size:14px;font-weight:700;color:var(--green);margin-bottom:4px;">Sold Quotation Ready · ${esc(s3.result.dealId)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(s3.result.fileName || '')} · Total: <strong>${fmtMoney(s3.result.grandTotal || 0)} EGP</strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('stage3')">${WA_SVG} Share PDF to WhatsApp</button>
+        ${s3.result.pdfUrl ? `<a class="act-btn primary" style="flex:1;min-width:130px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s3.result.pdfUrl))}">Open PDF</a>` : ''}
+        ${s3.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s3.result.sheetUrl))}">Open Quotation</a>` : ''}
+        ${s3.result.folderUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(s3.result.folderUrl))}">Client Folder</a>` : ''}
+      </div>
+    </div>` : '';
+
+  return `
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">Stage 3 · Close Sale (Sold Quotation)</div>
+      <div class="card-sub" style="margin-bottom:10px;">Generates final Sold Quotation (.xlsx + .pdf), syncs to <strong>Monthly_Closing</strong> &amp; <strong>1_Input_Sales</strong>, and marks sold SKUs as <strong>Sold</strong> across Stock_Audit, Trials_Reserved &amp; Reserved Rugs.</div>
+      <div class="qt-grid-2">
+        <div class="field-group"><label>Client Name *</label><input value="${esc(s3.client || '')}" placeholder="Client Full Name" oninput="STATE.quoteStage3.client=this.value" /></div>
+        <div class="field-group"><label>Deal / PO ID</label><input value="${esc(s3.dealId || '')}" placeholder="Auto-generated if blank (or PO#)" oninput="STATE.quoteStage3.dealId=this.value" /></div>
+      </div>
+      <div class="qt-grid-3">
+        <div class="field-group"><label>Deal Type</label>
+          <select onchange="STATE.quoteStage3.dealType=this.value">
+            ${['Stock Sale', 'Confirmed Order'].map(t => `<option value="${esc(t)}" ${s3.dealType === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group"><label>Payment Method</label>
+          <select onchange="STATE.quoteStage3.paymentMethod=this.value">
+            ${payMethods.map(m => `<option value="${esc(m)}" ${s3.paymentMethod === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field-group"><label>Close Date</label><input type="date" value="${esc(s3.closeDate || STATE.today)}" onchange="STATE.quoteStage3.closeDate=this.value" /></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+          <input type="checkbox" ${s3.vatInclusive ? 'checked' : ''} onchange="STATE.quoteStage3.vatInclusive=this.checked;render()" />
+          <span>Prices are VAT-Inclusive</span>
+        </label>
+        <button type="button" class="btn-sm" onclick="qs3AddManualItem()">+ Add Sold Item</button>
+      </div>
+      ${itemsHtml}
+      ${s3.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(s3.statusMsg)}</div>` : ''}
+      <button type="button" class="btn-primary btn-gold" onclick="qs3SubmitCloseSale()" ${s3.submitting ? 'disabled' : ''}>
+        ${s3.submitting ? 'Closing Sale & Updating Sheets...' : 'Close Sale & Generate Sold Quotation'}
+      </button>
+      ${resBox}
+    </div>`;
 }
 
 function extractCountryFromAddress(addr) {
@@ -6811,6 +7519,7 @@ function renderQuoteStock() {
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(q.result.fileName || '')}</div>
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('stock')">${WA_SVG} Share PDF to WhatsApp</button>
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('stock')">Download Excel (.xlsx)</button>` : ''}
         <button class="act-btn gold" style="flex:1;min-width:170px;" onclick="qtExportOfficialPdf('stock')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
@@ -7065,8 +7774,10 @@ async function qtLookupStockSkus() {
     const found = res.items || [];
     let pricedCount = 0;
     STATE.quoteStock.items.forEach(it => {
-      const m = found.find(f => String(f.sku).trim().toUpperCase() === String(it.sku).trim().toUpperCase());
+      const itKey = window.normalizeSkuKey(it.sku);
+      const m = found.find(f => window.normalizeSkuKey(f.sku) === itKey);
       if (m) {
+        if (m.sku) it.sku = m.sku;
         if (m.description) it.description = m.description;
         if (m.photoUrl) it.photoUrl = m.photoUrl;
         if (m.photoThumbUrl) it.photoThumbUrl = m.photoThumbUrl;
@@ -7414,6 +8125,7 @@ function renderQuoteTufted() {
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${esc(q.result.fileName || '')}</div>
       ${q.result.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">${esc(q.result.note)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('tufted')">${WA_SVG} Share PDF to WhatsApp</button>
         ${(q.result.fileBase64 || q.result.xlsxUrl) ? `<button class="act-btn primary" style="flex:1;min-width:140px;" onclick="qtDownloadExcel('tufted')">Download Excel (.xlsx)</button>` : ''}
         <button class="act-btn gold" style="flex:1;min-width:170px;" onclick="qtExportOfficialPdf('tufted')">${KL_SVG.doc} Print / Save Official PDF</button>
         ${q.result.sheetUrl ? `<a class="act-btn" style="flex:1;min-width:120px;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(q.result.sheetUrl))}">Open Sheet</a>` : ''}
@@ -8181,25 +8893,30 @@ function updateDockBadges() {
 }
 
 function jumpToStockChecker() {
-  STATE.subTab.sales = 'stock';
+  STATE.subTab.sales = 'knotted';
   switchTab('sales');
   setTimeout(() => {
-    const inp = document.getElementById('scSkuInput');
+    const inp = document.getElementById('knottedSearchInput');
     if (inp) inp.focus();
   }, 60);
 }
 
 function jumpToQuickQuote() {
+  STATE.quoteStage = 'stage1';
   STATE.subTab.quotes = 'stock';
   switchTab('quotes');
 }
 
 function quickCheckSkuFromSearch(skuText) {
   clearCrmSearch();
-  STATE.stockChecker.query = String(skuText || '').trim();
-  STATE.subTab.sales = 'stock';
+  STATE.knottedStock.search = String(skuText || '').trim();
+  STATE.subTab.sales = 'knotted';
   switchTab('sales');
-  setTimeout(() => { runStockCheck(); }, 50);
+  setTimeout(() => {
+    const inp = document.getElementById('knottedSearchInput');
+    if (inp) { inp.value = STATE.knottedStock.search; inp.focus(); }
+    if (typeof updateKnottedTableOnly === 'function') updateKnottedTableOnly();
+  }, 60);
 }
 
 // One-Tap Mobile & Desktop Share (auto-copies caption on Desktop since Windows Share drops text with files)
@@ -8321,35 +9038,40 @@ async function openShowroomPoster(idx) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Luxury warm ivory background
-  ctx.fillStyle = '#FAF8F4';
+  // Official Kahhal Looms Warm Alabaster body background (#F1F1EF)
+  ctx.fillStyle = '#F1F1EF';
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle double gold border frame
-  ctx.strokeStyle = '#C9A86A';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(32, 32, W - 64, H - 64);
+  // Official Kahhal Looms Charcoal Umber header band (#3D3935)
+  const hdrH = 186;
+  ctx.fillStyle = '#3D3935';
+  ctx.fillRect(0, 0, W, hdrH);
 
-  // KAHHAL LOOMS Logo from topbar
+  // Thin Signature Antique Gold border frame (#B18E66)
+  ctx.strokeStyle = '#B18E66';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
+
+  // KAHHAL LOOMS Logo from topbar (100% untouched asset)
   const topLogo = document.getElementById('klFullLogoAsset') || document.querySelector('.topbar img');
   if (topLogo && topLogo.src) {
     try {
       const logoImg = await _loadImageAsync(topLogo.src);
       const lw = 320, lh = (logoImg.height / logoImg.width) * lw;
-      ctx.drawImage(logoImg, (W - lw) / 2, 66, lw, lh);
+      ctx.drawImage(logoImg, (W - lw) / 2, Math.max(46, Math.round((hdrH - lh) / 2)), lw, lh);
     } catch (e) {}
   }
 
-  // Gold accent line under header
-  ctx.fillStyle = '#C9A86A';
-  ctx.fillRect(W / 2 - 90, 178, 180, 3);
+  // Signature Antique Gold hairline divider under header
+  ctx.fillStyle = '#B18E66';
+  ctx.fillRect(28, hdrH, W - 56, 2);
 
   // Rug photo frame
-  const fx = 90, fy = 212, fw = W - 180, fh = 700;
+  const fx = 90, fy = 216, fw = W - 180, fh = 696;
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(fx, fy, fw, fh);
-  ctx.strokeStyle = '#E7E0D3';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(177, 142, 102, 0.45)';
+  ctx.lineWidth = 1.5;
   ctx.strokeRect(fx, fy, fw, fh);
 
   if (photoSrc) {
@@ -8361,22 +9083,22 @@ async function openShowroomPoster(idx) {
       const dw = rugImg.width * scale, dh = rugImg.height * scale;
       ctx.drawImage(rugImg, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
     } catch (e) {
-      ctx.fillStyle = '#8B8175';
-      ctx.font = '600 28px Georgia, serif';
+      ctx.fillStyle = '#8C7358';
+      ctx.font = '600 28px "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillText('Photo Preview Unavailable', W / 2, fy + fh / 2);
     }
   } else {
-    ctx.fillStyle = '#8B8175';
-    ctx.font = '600 28px Georgia, serif';
+    ctx.fillStyle = '#8C7358';
+    ctx.font = '600 28px "Cormorant Garamond", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText('KAHHAL LOOMS', W / 2, fy + fh / 2);
   }
 
   // SKU badge
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#9A7B3E';
-  ctx.font = '700 26px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#8C7358';
+  ctx.font = '700 25px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.fillText(`SKU · ${item.sku || ''}`, W / 2, 964);
 
   // Rug description / size / material — clean 2-3 line centered wrap with auto-shrinking font inside gold border
@@ -8385,18 +9107,15 @@ async function openShowroomPoster(idx) {
   let descFontSize = 30;
   if (descText.length > 65) descFontSize = 26;
   if (descText.length > 105) descFontSize = 23;
-  ctx.fillStyle = '#1C1917';
-  ctx.font = `600 ${descFontSize}px Georgia, serif`;
+  ctx.fillStyle = '#1A0F05';
+  ctx.font = `600 ${descFontSize}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
   const descLineH = Math.round(descFontSize * 1.32);
   _wrapCanvasText(ctx, descText, W / 2, 1008, maxDescW, descLineH, 3);
 
-  // Soft Champagne-Silk Luxury Price Plaque (Light, Airy & Refined)
+  // Official Kahhal Looms Price Plaque
   const vatPrice = Number(item.catalogVatInclPrice || 0);
-  const px = 210, py = 1106, pw = W - 420, ph = 92, pr = 18;
+  const px = 210, py = 1106, pw = W - 420, ph = 92, pr = 16;
   ctx.save();
-  const pGrad = ctx.createLinearGradient(px, py, px, py + ph);
-  pGrad.addColorStop(0, '#FBF7EE');
-  pGrad.addColorStop(1, '#F1E6D2');
   ctx.beginPath();
   ctx.moveTo(px + pr, py);
   ctx.lineTo(px + pw - pr, py);
@@ -8408,14 +9127,14 @@ async function openShowroomPoster(idx) {
   ctx.lineTo(px, py + pr);
   ctx.quadraticCurveTo(px, py, px + pr, py);
   ctx.closePath();
-  ctx.fillStyle = pGrad;
+  ctx.fillStyle = '#FFFFFF';
   ctx.fill();
-  ctx.strokeStyle = '#C9A86A';
+  ctx.strokeStyle = '#B18E66';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#1C1917';
-  ctx.font = '800 44px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#1A0F05';
+  ctx.font = '800 42px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(vatPrice > 0 ? `${fmtMoney(vatPrice)} EGP` : 'Price Upon Request', W / 2, py + ph / 2 + 1);
@@ -8423,7 +9142,7 @@ async function openShowroomPoster(idx) {
 
   // Chic Luxury Editorial Footer: Website, Phone & Email
   ctx.save();
-  ctx.strokeStyle = 'rgba(201, 168, 106, 0.55)';
+  ctx.strokeStyle = 'rgba(177, 142, 102, 0.55)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(W / 2 - 260, 1226);
@@ -8434,33 +9153,33 @@ async function openShowroomPoster(idx) {
   const sepTxt = '   ◆   ';
   const telTxt = '+20 122 911 1561';
   ctx.textBaseline = 'middle';
-  ctx.font = '600 22px "Segoe UI", Arial, sans-serif';
+  ctx.font = '600 22px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   const wEmail = ctx.measureText(emailTxt).width;
-  ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+  ctx.font = '700 16px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   const wSep = ctx.measureText(sepTxt).width;
-  ctx.font = '700 23px "Segoe UI", Arial, sans-serif';
+  ctx.font = '700 23px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   const wTel = ctx.measureText(telTxt).width;
   const totalW = wEmail + wSep + wTel;
   let cx = (W - totalW) / 2;
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#B39875';
-  ctx.font = '600 22px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#8C7358';
+  ctx.font = '600 22px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.fillText(emailTxt, cx, 1256);
   cx += wEmail;
 
-  ctx.fillStyle = '#B39875';
-  ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#B18E66';
+  ctx.font = '700 16px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.fillText(sepTxt, cx, 1256);
   cx += wSep;
 
-  ctx.fillStyle = '#B39875';
-  ctx.font = '700 23px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#3D3935';
+  ctx.font = '700 23px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.fillText(telTxt, cx, 1256);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#B39875';
-  ctx.font = '600 21px "Segoe UI", Arial, sans-serif';
+  ctx.fillStyle = '#8C7358';
+  ctx.font = '600 21px "Cairo", "Inter", "Segoe UI", Arial, sans-serif';
   ctx.fillText('www.kahhallooms.com', W / 2, 1290);
   ctx.restore();
 
@@ -9681,9 +10400,8 @@ async function nsSubmitBatch() {
         ns.items = [{ code: '', size: '', material: '100% Natural Wool / Art Silk', price: '', catalog: '', location: '', customLocation: '', notes: '', photoDataUrl: '' }];
       }
       if (res.addedCount > 0 && STATE.knottedStock) {
-        STATE.knottedStock.loaded = false;
         if (typeof loadKnottedStock === 'function') {
-          loadKnottedStock(true).catch(() => {});
+          loadKnottedStock(true, { background: true }).catch(() => {});
         }
       }
     } else if (res && res.duplicate) {
@@ -9775,14 +10493,14 @@ function renderNewStockIntake() {
 
   return `
     <div class="card" style="padding:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div>
-          <div style="font-weight:700;font-size:15px;">Batch New Stock Intake → Catalog PDF &amp; App Stock</div>
-          <div style="font-size:12px;color:var(--muted);">Uploads SKU photos to Rugs Picture, queues specs in New Arrivals (Catalog PDF), and adds them directly to App Stock (Not on Odoo).</div>
-        </div>
-        <button class="btn-sm gold" onclick="nsAddRow()">+ Add Rug</button>
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:700;font-size:15px;">Batch New Stock Intake → Catalog PDF &amp; App Stock</div>
+        <div style="font-size:12px;color:var(--muted);">Uploads SKU photos to Rugs Picture, queues specs in New Arrivals (Catalog PDF), and adds them directly to App Stock (Not on Odoo).</div>
       </div>
       ${rowsHtml}
+      <div style="display:flex;justify-content:flex-end;margin:8px 0 6px;">
+        <button type="button" class="btn-sm gold" onclick="nsAddRow()">+ Add Rug</button>
+      </div>
       ${ns.statusMsg ? `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;font-weight:600;">${esc(ns.statusMsg)}</div>` : ''}
       ${ns.lastResult && ns.lastResult.errors && ns.lastResult.errors.length ? `<div style="margin:6px 0;font-size:12px;color:var(--red);">${ns.lastResult.errors.map(e => esc(e)).join('<br>')}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
@@ -9803,8 +10521,8 @@ function scAddToClientPdf(idx) {
   if (!item || !item.sku) return;
   const cur = String(STATE.clientPdf.skusText || '').trim();
   const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
-  const normSku = scNormSku(item.sku);
-  if (normSku && list.some(s => scNormSku(s) === normSku)) {
+  const normSku = window.normalizeSkuKey(item.sku);
+  if (normSku && list.some(s => window.normalizeSkuKey(s) === normSku)) {
     toast(item.sku + ' is already in Client PDF');
     return;
   }
@@ -9812,6 +10530,28 @@ function scAddToClientPdf(idx) {
   STATE.clientPdf.skusText = list.join('\n');
   if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
   toast('Added ' + item.sku + ' to Client PDF (' + list.length + ')');
+}
+
+async function openStockShowroomPoster_(code) {
+  const nk = window.normalizeSkuKey(code);
+  const it = (STATE.knottedStock && STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk);
+  if (!it) { toast('Rug not found in Stock'); return; }
+  const posterItem = {
+    sku: it.code,
+    description: it.description || 'Handcrafted KAHHAL LOOMS Rug',
+    size: it.size || '',
+    catalogVatInclPrice: Number(it.vatInclPrice || 0),
+    photoFileId: it.photoFileId || '',
+    photoThumbUrl: it.photoFileId ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(it.photoFileId) + '&sz=w1600') : ''
+  };
+  if (!STATE.stockChecker) STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
+  const idx = STATE.stockChecker.items.length;
+  STATE.stockChecker.items.push(posterItem);
+  try {
+    await openShowroomPoster(idx);
+  } finally {
+    STATE.stockChecker.items.splice(idx, 1);
+  }
 }
 
 async function cpGeneratePdf() {
@@ -10850,6 +11590,7 @@ function renderDesignApproval() {
         <div style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-soft);">
           <div style="font-weight:700;font-size:13px;margin-bottom:8px;">${esc(r.fileName)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="act-btn wa" style="flex:1;min-width:170px;" onclick="sharePdfToWhatsApp_('approval')">${WA_SVG} Share PDF to WhatsApp</button>
             <button class="act-btn primary" style="flex:1;" onclick="daDownloadExcel()">Download Excel (.xlsx)</button>
             ${r.folderUrl ? `<a class="act-btn" style="flex:1;text-align:center;text-decoration:none;" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(r.folderUrl))}">Open Client Folder</a>` : ''}
           </div>
@@ -12910,23 +13651,79 @@ function _normalizeLoadedStockItem_(it) {
   return merged;
 }
 
-async function loadKnottedStock(forceRefresh) {
-  STATE.knottedStock.loading = true;
-  STATE.knottedStock.error = '';
-  render();
+const STOCK_CACHE_STORAGE_KEY = 'kl_stock_inventory_cache_v1';
+
+async function loadKnottedStock(forceRefresh, opts) {
+  let isBg = !!(opts && opts.background);
+  if (!isBg && !forceRefresh && _restoreCachedKnottedStock_()) {
+    // Instant Local Cache (Stale-While-Revalidate): render cached stock immediately (<200ms) & refresh live in background
+    isBg = true;
+    STATE.knottedStock.loading = false;
+    render();
+  }
+  if (!isBg) {
+    STATE.knottedStock.loading = true;
+    STATE.knottedStock.error = '';
+    render();
+  }
   try {
-    const res = await apiPost({ action: 'getKnottedStockInventory', forceRefresh: !!forceRefresh });
+    const res = await apiPost(
+      { action: 'getKnottedStockInventory', forceRefresh: !!forceRefresh },
+      { silentToast: true, timeoutMs: 90000 }
+    );
     if (!res || !res.ok) {
-      STATE.knottedStock.error = (res && res.error) ? res.error : 'Could not load stock inventory.';
+      const errMsg = (res && res.error) ? res.error : 'Could not load stock inventory.';
+      if (!isBg) {
+        if (!_restoreCachedKnottedStock_()) {
+          STATE.knottedStock.error = errMsg;
+        } else {
+          toast('Showing cached stock — live refresh failed');
+        }
+      }
     } else {
       STATE.knottedStock.items = (res.items || []).map(_normalizeLoadedStockItem_);
       STATE.knottedStock.summary = res.summary || null;
+      STATE.knottedStock.error = '';
+      try {
+        localStorage.setItem(STOCK_CACHE_STORAGE_KEY, JSON.stringify({
+          ts: Date.now(),
+          items: STATE.knottedStock.items,
+          summary: STATE.knottedStock.summary
+        }));
+      } catch (ce) {}
     }
   } catch (e) {
-    STATE.knottedStock.error = e.message || 'Network error loading stock inventory.';
+    if (!isBg) {
+      if (!_restoreCachedKnottedStock_()) {
+        STATE.knottedStock.error = (e && e.message) ? e.message : 'Network error loading stock inventory.';
+      } else {
+        toast('Stock refresh timed out — showing cached inventory');
+      }
+    }
   }
-  STATE.knottedStock.loading = false;
+  if (!isBg) {
+    STATE.knottedStock.loading = false;
+  }
   render();
+}
+
+function _restoreCachedKnottedStock_() {
+  if (Array.isArray(STATE.knottedStock.items) && STATE.knottedStock.items.length > 0) {
+    STATE.knottedStock.error = '';
+    return true;
+  }
+  try {
+    const raw = localStorage.getItem(STOCK_CACHE_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+      STATE.knottedStock.items = parsed.items.map(_normalizeLoadedStockItem_);
+      STATE.knottedStock.summary = parsed.summary || null;
+      STATE.knottedStock.error = '';
+      return true;
+    }
+  } catch (e) {}
+  return false;
 }
 
 async function refreshStockRugPhotos() {
@@ -13348,9 +14145,7 @@ function _hasActiveStockFilters_() {
 function getFilteredKnottedItems_() {
   const ks = STATE.knottedStock;
   const q = normalizeStockSearchText_(ks.search || '');
-  const qSkuKey = q
-    ? ((typeof klNormSkuKey_ === 'function') ? klNormSkuKey_(q) : q.replace(/[\s/_-]+/g, '').toUpperCase())
-    : '';
+  const qSkuKey = q ? window.normalizeSkuKey(q) : '';
   const isSkuLike = qSkuKey.length >= 3 && /\d/.test(qSkuKey) && /^[A-Z0-9]+$/.test(qSkuKey);
   const cf = ks.categoryFilter || 'All';
   const sf = ks.statusFilter || 'all';
@@ -13384,10 +14179,7 @@ function getFilteredKnottedItems_() {
       const hay = normalizeStockSearchText_(`${it.code} ${effCat} ${it.category || ''} ${it.description} ${it.size} ${normLoc} ${it.notes || ''} ${it.soldQuotation || ''} ${it.soldDate || ''} ${it.status || ''} ${odooTag}`);
       if (!hay.includes(q)) {
         if (!isSkuLike) return false;
-        const normCode = normalizeStockSearchText_(it.code || '');
-        const codeKey = (typeof klNormSkuKey_ === 'function')
-          ? klNormSkuKey_(normCode)
-          : normCode.replace(/[\s/_-]+/g, '').toUpperCase();
+        const codeKey = window.normalizeSkuKey(it.code || '');
         if (!codeKey.includes(qSkuKey)) return false;
       }
     }
@@ -13641,8 +14433,7 @@ async function submitStockAudit_(code) {
     }
     _auditPublishPhotoDataUrl = '';
     if (res.catalogPush && res.catalogPush.ok) {
-      if (STATE.knottedStock) STATE.knottedStock.loaded = false;
-      if (typeof loadKnottedStock === 'function') loadKnottedStock(true).catch(() => {});
+      if (typeof loadKnottedStock === 'function') loadKnottedStock(true, { background: true }).catch(() => {});
     }
     closeModal();
     render();
@@ -13989,11 +14780,11 @@ function _stockThumbHtml_(it, sizeW, sizeH) {
   const w = sizeW || 136;
   const h = sizeH || 176;
   if (!fid) {
-    return `<div title="Click to search photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:10px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);cursor:pointer;flex-shrink:0;font-size:11px;">${KL_SVG.image}<span>No Photo</span></div>`;
+    return `<div title="Open Gallery View" onclick="openStockGalleryModal_('${escJsAttr(it.code)}')" style="width:${w}px;height:${h}px;border-radius:10px;background:var(--surface-soft);border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);cursor:pointer;flex-shrink:0;font-size:11px;">${KL_SVG.image}<span>No Photo</span></div>`;
   }
   const thumb1 = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w500';
   const thumb2 = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(fid) + '=w500';
-  return `<div class="kl-stock-thumb-wrap" onclick="openStockRugPhotoLightbox('${escJsAttr(it.code)}', '${escJsAttr(fid)}')" title="Tap to zoom fullscreen">
+  return `<div class="kl-stock-thumb-wrap" onclick="openStockGalleryModal_('${escJsAttr(it.code)}')" title="Tap for Full-Screen Showroom Gallery">
     <img src="${thumb1}" loading="lazy" alt="${esc(it.code)}"
       onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${thumb2}';}else{this.style.display='none';}"
       style="width:${w}px;height:${h}px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block;background:rgba(15,23,42,0.08);" />
@@ -14001,53 +14792,239 @@ function _stockThumbHtml_(it, sizeW, sizeH) {
   </div>`;
 }
 
-function toggleStockLightboxZoom_() {
-  const stage = document.getElementById('stockZoomStage');
-  const hint = document.getElementById('stockZoomHint');
-  if (!stage) return;
-  const zoomed = stage.classList.toggle('zoomed');
-  if (hint) hint.textContent = zoomed ? 'Tap image to fit screen' : 'Tap image to zoom 2×';
+/* ==================== MULTI-SELECT RUG BASKET & FULL-SCREEN GALLERY SWIPE MODE ==================== */
+function _getStockBasket_() {
+  if (!STATE.knottedStock) return [];
+  if (!Array.isArray(STATE.knottedStock.basket)) STATE.knottedStock.basket = [];
+  return STATE.knottedStock.basket;
 }
 
-async function openStockRugPhotoLightbox(code, fileId) {
-  const it = (STATE.knottedStock.items || []).find(x => String(x.code) === String(code));
-  const fid = String(fileId || (it && it.photoFileId) || '').trim();
-  if (!fid) { quickCheckSkuFromSearch(code); return; }
-  const previewUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1600';
-  const normLoc = it ? normalizeStockLocation_(it.location) : '';
-  openModal('Rug Photo — ' + code, `
-    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-      <div id="stockZoomStage" class="kl-zoom-stage" onclick="toggleStockLightboxZoom_()">
-        <img id="stockLightboxImg" src="${previewUrl}" alt="${esc(code)}" />
+function toggleStockBasket_(code) {
+  const c = String(code || '').trim();
+  if (!c) return;
+  const basket = _getStockBasket_();
+  const nk = window.normalizeSkuKey(c);
+  const idx = basket.findIndex(x => window.normalizeSkuKey(x) === nk);
+  if (idx >= 0) basket.splice(idx, 1);
+  else basket.push(c);
+  updateKnottedTableOnly();
+  _syncStockBasketBarDom_();
+  if (window._klGalleryState && window._klGalleryState.open) _renderGalleryOverlay_();
+}
+
+function clearStockBasket_() {
+  if (STATE.knottedStock) STATE.knottedStock.basket = [];
+  updateKnottedTableOnly();
+  _syncStockBasketBarDom_();
+  if (window._klGalleryState && window._klGalleryState.open) _renderGalleryOverlay_();
+}
+
+function _buildStockBasketBarHtml_() {
+  const basket = _getStockBasket_();
+  if (!basket.length) return '';
+  return `
+    <div id="klRugBasketBar" class="kl-basket-bar" role="region" aria-label="Selected Rugs Basket">
+      <div class="kl-basket-count"><strong>${basket.length}</strong> selected</div>
+      <div class="kl-basket-actions">
+        ${STATE.role !== 'showroom' ? `<button type="button" class="btn-sm gold" onclick="basketCreateQuote_()">Create Quote</button>` : ''}
+        ${STATE.role !== 'showroom' ? `<button type="button" class="btn-sm" onclick="basketBuildClientPdf_()">Build Client PDF</button>` : ''}
+        <button type="button" class="btn-sm" onclick="basketReserveSelected_()">Reserve Selected</button>
+        <button type="button" class="btn-sm" onclick="clearStockBasket_()">Clear</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);">
-        <span id="stockZoomHint">Tap image to zoom 2×</span>
-        <span id="stockLightboxStatus">Loading HD photo...</span>
+    </div>`;
+}
+
+function _syncStockBasketBarDom_() {
+  const host = document.getElementById('klRugBasketHost');
+  if (host) host.innerHTML = _buildStockBasketBarHtml_();
+}
+
+function basketCreateQuote_() {
+  const basket = _getStockBasket_();
+  if (!basket.length) return;
+  const items = basket.slice(0, 7).map(code => {
+    const nk = window.normalizeSkuKey(code);
+    const it = (STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk);
+    const vatIncl = Number((it && it.vatInclPrice) || 0);
+    const preVat = Number((it && it.preVatPrice) || 0) || (vatIncl > 0 ? +(vatIncl / 1.14).toFixed(2) : 0);
+    return {
+      sku: (it && it.code) || code,
+      qty: 1,
+      unitPrice: STATE.quoteStock.vatInclusive ? vatIncl : preVat,
+      unitPriceEgp: STATE.quoteStock.vatInclusive ? vatIncl : preVat,
+      description: (it && it.description) || '',
+      photoUrl: '',
+      photoFileId: (it && it.photoFileId) || '',
+      catalogSource: '',
+      soldWarning: (it && it.status === 'Sold')
+    };
+  });
+  STATE.quoteStock.items = items;
+  STATE.quoteStage = 'stage1';
+  STATE.subTab.quotes = 'stock';
+  switchTab('quotes');
+  toast(`Loaded ${items.length} rug(s) into Stock Quotation`);
+}
+
+function basketBuildClientPdf_() {
+  const basket = _getStockBasket_();
+  if (!basket.length) return;
+  STATE.clientPdf.skusText = basket.join('\n');
+  STATE.catalogPdfMode = 'builder';
+  STATE.subTab.sales = 'catalogs';
+  render();
+  toast(`Loaded ${basket.length} rug(s) into Build Client PDF`);
+}
+
+function basketReserveSelected_() {
+  const basket = _getStockBasket_();
+  if (!basket.length) return;
+  openTrialModal(null, basket.join(', '), `Selected from Stock (${basket.length} rug${basket.length > 1 ? 's' : ''})`, 'Reserved Rug');
+}
+
+async function stockShareWhatsAppWithPhoto_(code) {
+  const nk = window.normalizeSkuKey(code);
+  const it = (STATE.knottedStock && STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk);
+  if (!it) { toast('Rug not found'); return; }
+  const caption = scWhatsAppMsg({
+    sku: it.code,
+    description: it.description || '',
+    size: it.size || '',
+    catalogVatInclPrice: Number(it.vatInclPrice || 0)
+  });
+  toast('Preparing rug photo for WhatsApp...');
+  let dataUrl = '';
+  if (it.photoFileId) {
+    try {
+      const r = await apiPost({ action: 'getFullRugPhoto', fileId: it.photoFileId }, { silentToast: true });
+      if (r && r.ok && r.dataUrl) dataUrl = r.dataUrl;
+    } catch (e) {}
+  }
+  if (dataUrl) {
+    try {
+      const resp = await fetch(dataUrl);
+      const blob = await resp.blob();
+      await shareOrDownloadBlob(blob, `KAHHAL_LOOMS_${it.code}.jpg`, 'KAHHAL LOOMS', caption);
+      return;
+    } catch (e) {}
+  }
+  // If no photo is uploaded for this rug yet, open Showroom Poster as visual fallback
+  await openStockShowroomPoster_(it.code);
+}
+
+window._klGalleryState = { open: false, list: [], idx: 0, touchStartX: 0 };
+
+function openStockGalleryModal_(code) {
+  const list = getFilteredKnottedItems_();
+  if (!list.length) return;
+  const nk = window.normalizeSkuKey(code);
+  let startIdx = list.findIndex(x => window.normalizeSkuKey(x.code) === nk);
+  if (startIdx < 0) startIdx = 0;
+  window._klGalleryState = { open: true, list: list, idx: startIdx, touchStartX: 0 };
+  _renderGalleryOverlay_();
+  if (!window._klGalleryKeyBound) {
+    window._klGalleryKeyBound = true;
+    document.addEventListener('keydown', function(ev) {
+      if (!window._klGalleryState || !window._klGalleryState.open) return;
+      if (ev.key === 'Escape') closeStockGalleryModal_();
+      else if (ev.key === 'ArrowRight') galleryNav_(1);
+      else if (ev.key === 'ArrowLeft') galleryNav_(-1);
+    });
+  }
+}
+
+function closeStockGalleryModal_() {
+  if (window._klGalleryState) window._klGalleryState.open = false;
+  const el = document.getElementById('klGalleryOverlay');
+  if (el) el.remove();
+}
+
+function galleryNav_(delta) {
+  const gs = window._klGalleryState;
+  if (!gs || !gs.open || !gs.list.length) return;
+  gs.idx = (gs.idx + delta + gs.list.length) % gs.list.length;
+  _renderGalleryOverlay_();
+}
+
+function galleryToggleHidePrice_() {
+  STATE.knottedStock.galleryHidePrice = !STATE.knottedStock.galleryHidePrice;
+  _renderGalleryOverlay_();
+}
+
+function galleryToggleBasket_() {
+  const gs = window._klGalleryState;
+  if (!gs || !gs.open || !gs.list.length) return;
+  const it = gs.list[gs.idx];
+  if (it) toggleStockBasket_(it.code);
+}
+
+function _renderGalleryOverlay_() {
+  const gs = window._klGalleryState;
+  if (!gs || !gs.open || !gs.list.length) return;
+  const it = gs.list[gs.idx];
+  const hidePrice = !!STATE.knottedStock.galleryHidePrice;
+  const basket = _getStockBasket_();
+  const inBasket = basket.some(x => window.normalizeSkuKey(x) === window.normalizeSkuKey(it.code));
+  const fid = String(it.photoFileId || '').trim();
+  const previewUrl = fid ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1600') : '';
+
+  let overlay = document.getElementById('klGalleryOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'klGalleryOverlay';
+    overlay.className = 'kl-gallery-overlay';
+    overlay.addEventListener('touchstart', function(ev) {
+      if (ev.touches && ev.touches[0]) window._klGalleryState.touchStartX = ev.touches[0].clientX;
+    }, { passive: true });
+    overlay.addEventListener('touchend', function(ev) {
+      if (!ev.changedTouches || !ev.changedTouches[0]) return;
+      const dx = ev.changedTouches[0].clientX - (window._klGalleryState.touchStartX || 0);
+      if (Math.abs(dx) >= 42) galleryNav_(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    document.body.appendChild(overlay);
+  }
+
+  overlay.innerHTML = `
+    <div class="kl-gallery-top">
+      <div class="kl-gallery-counter">${gs.idx + 1} / ${gs.list.length}</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="kl-gallery-icon-btn ${hidePrice ? 'active' : ''}" onclick="galleryToggleHidePrice_()" title="${hidePrice ? 'Show Price' : 'Hide Price for Client Viewing'}">
+          ${hidePrice ? 'Price Hidden' : 'Hide Price'}
+        </button>
+        <button type="button" class="kl-gallery-close" onclick="closeStockGalleryModal_()" aria-label="Close Gallery">✕</button>
       </div>
-      ${it ? `<div style="width:100%;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:12px;line-height:1.4;">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-          ${_stockCategoryBadgeHtml_(it)}
-          ${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}">${esc(normLoc)}</span>` : ''}
-          <strong>${esc(it.size || '')}</strong>
-          ${it.vatInclPrice ? `<span class="money-val" style="margin-left:auto;font-weight:800;color:var(--gold-dark);">${fmtMoney(it.vatInclPrice)} EGP</span>` : ''}
-        </div>
-        <div style="color:var(--muted);">${esc(it.description || '')}</div>
-      </div>` : ''}
     </div>
-  `, { lightbox: true });
-  try {
-    const r = await apiPost({ action: 'getFullRugPhoto', fileId: fid });
-    const imgEl = document.getElementById('stockLightboxImg');
-    const stEl = document.getElementById('stockLightboxStatus');
-    if (r && r.ok && r.dataUrl && imgEl) {
-      imgEl.src = r.dataUrl;
-      if (stEl) stEl.textContent = 'HD Photo Ready';
-    } else if (stEl) {
-      stEl.textContent = '';
-    }
-  } catch (e) {
-    const stEl = document.getElementById('stockLightboxStatus');
-    if (stEl) stEl.textContent = '';
+    <div class="kl-gallery-stage">
+      <button type="button" class="kl-gallery-nav prev" onclick="galleryNav_(-1)" aria-label="Previous Rug">‹</button>
+      <div class="kl-gallery-img-wrap">
+        ${previewUrl
+          ? `<img id="klGalleryMainImg" src="${previewUrl}" alt="${esc(it.code)}" />`
+          : `<div class="kl-gallery-no-photo">No Photo Available<div style="font-size:12px;margin-top:4px;opacity:0.7;">${esc(it.code)}</div></div>`}
+      </div>
+      <button type="button" class="kl-gallery-nav next" onclick="galleryNav_(1)" aria-label="Next Rug">›</button>
+    </div>
+    <div class="kl-gallery-bar">
+      <div class="kl-gallery-meta">
+        <div class="kl-gallery-sku">${esc(it.code)}</div>
+        <div class="kl-gallery-sub">${esc(it.size || '—')}${it.location ? ' · ' + esc(normalizeStockLocation_(it.location)) : ''}</div>
+      </div>
+      <div class="kl-gallery-right">
+        ${hidePrice ? '' : `<div class="kl-gallery-price">${it.vatInclPrice ? fmtMoney(it.vatInclPrice) + ' EGP' : 'Price Upon Request'}</div>`}
+        <button type="button" class="btn-sm ${inBasket ? 'gold' : ''}" onclick="galleryToggleBasket_()">
+          ${inBasket ? '✓ In Basket' : '+ Select'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (fid) {
+    const curIdx = gs.idx;
+    apiPost({ action: 'getFullRugPhoto', fileId: fid }, { silentToast: true }).then(r => {
+      if (window._klGalleryState && window._klGalleryState.open && window._klGalleryState.idx === curIdx && r && r.ok && r.dataUrl) {
+        const img = document.getElementById('klGalleryMainImg');
+        if (img) img.src = r.dataUrl;
+      }
+    }).catch(() => {});
   }
 }
 
@@ -14089,6 +15066,7 @@ function buildKnottedTableHtml_() {
   const isAdmin = STATE.role === 'admin';
   const bulkMode = isAdmin && !!ks.bulkMoveMode;
   const bulkSet = new Set(Array.isArray(ks.bulkSelected) ? ks.bulkSelected : []);
+  const basketSet = new Set(_getStockBasket_().map(x => window.normalizeSkuKey(x)));
   const pageLimit = Math.max(60, Number(ks.pageLimit || 60));
   const visibleList = list.slice(0, pageLimit);
   const remainingCount = Math.max(0, list.length - visibleList.length);
@@ -14138,11 +15116,12 @@ function buildKnottedTableHtml_() {
               <td style="white-space:nowrap;">${normLoc ? `<span class="badge ${_isPartnerLocation_(normLoc) ? 'partner-badge gold' : 'blue'}">${esc(normLoc)}</span>` : '<span style="color:var(--muted);font-size:11px;">—</span>'}</td>
               <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(it.status, it.code)}</td>
               <td style="white-space:nowrap;">
-                <div style="display:inline-flex;gap:4px;">
-                  ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Location &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>
-                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Stock Quotation" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
-                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>` : `<button type="button" class="btn-sm gold" style="padding:3px 8px;font-size:11px;" title="Reserve or Arrange Home Trial" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>`}
-                  <button type="button" class="btn-sm" style="padding:3px 6px;font-size:11px;" title="Check Price &amp; HD Photo" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
+                <div style="display:inline-flex;gap:4px;flex-wrap:wrap;max-width:290px;">
+                  <button type="button" class="kl-basket-chip ${basketSet.has(window.normalizeSkuKey(it.code)) ? 'selected' : ''}" onclick="toggleStockBasket_('${escJsAttr(it.code)}')" title="Add/Remove from Multi-Select Rug Basket">${basketSet.has(window.normalizeSkuKey(it.code)) ? '✓ Selected' : '☐ Select'}</button>
+                  <button type="button" class="btn-sm wa-mini" style="padding:3px 7px;font-size:11px;" title="Share WhatsApp + Photo" onclick="stockShareWhatsAppWithPhoto_('${escJsAttr(it.code)}')">WA + Photo</button>
+                  <button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Showroom Poster" onclick="openStockShowroomPoster_('${escJsAttr(it.code)}')">Poster</button>
+                  ${isAdmin ? `<button type="button" class="btn-sm" style="padding:3px 7px;font-size:11px;" title="Add to Client Selection PDF" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ Client PDF</button>
+                  <button type="button" class="btn-sm gold" style="padding:3px 7px;font-size:11px;" title="Audit Status, Location &amp; Notes" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : `<button type="button" class="btn-sm gold" style="padding:3px 8px;font-size:11px;" title="Reserve or Arrange Home Trial" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>`}
                 </div>
               </td>
             </tr>`;
@@ -14191,12 +15170,14 @@ function buildKnottedTableHtml_() {
             </div>
           </div>
           ${dispNote ? `<div style="font-size:11.5px;color:${it.status === 'Sold' ? '#f87171' : 'var(--gold-dark)'};display:flex;align-items:center;gap:4px;">${KL_SVG.doc} <span>${esc(dispNote)}</span></div>` : ''}
-          <div style="display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
-            ${isAdmin ? `<button type="button" class="btn-sm gold" style="padding:4px 9px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>
-            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickQuote('${escJsAttr(it.code)}', '${escJsAttr(it.description || '')}', '${escJsAttr(effCat)}')">+ Quote</button>
-            <button type="button" class="btn-sm" style="padding:4px 9px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ PDF</button>` : ''}
-            <button type="button" class="btn-sm ${isAdmin ? '' : 'gold'}" style="padding:4px 9px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>
-            <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="quickCheckSkuFromSearch('${escJsAttr(it.code)}')">${KL_SVG.search}</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
+            <button type="button" class="kl-basket-chip ${basketSet.has(window.normalizeSkuKey(it.code)) ? 'selected' : ''}" onclick="toggleStockBasket_('${escJsAttr(it.code)}')">${basketSet.has(window.normalizeSkuKey(it.code)) ? '✓ Selected' : '☐ Select'}</button>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm wa-mini" style="padding:4px 8px !important;font-size:11px;" onclick="stockShareWhatsAppWithPhoto_('${escJsAttr(it.code)}')">Share WA + Photo</button>
+              <button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="openStockShowroomPoster_('${escJsAttr(it.code)}')">Showroom Poster</button>
+              ${isAdmin ? `<button type="button" class="btn-sm" style="padding:4px 8px !important;font-size:11px;" onclick="knottedQuickPdf('${escJsAttr(it.code)}')">+ Client PDF</button>
+              <button type="button" class="btn-sm gold" style="padding:4px 8px !important;font-size:11px;" onclick="openStockAuditModal('${escJsAttr(it.code)}')">${KL_SVG.edit} Audit</button>` : `<button type="button" class="btn-sm gold" style="padding:4px 8px !important;font-size:11px;" onclick="openStockReserveOrTrial_('${escJsAttr(it.code)}')">Reserve / Trial</button>`}
+            </div>
           </div>
         </div>`;
       }).join('')}
@@ -14369,26 +15350,21 @@ function renderKnottedStock() {
         ${KL_SVG.filter} <span>Filters</span>${activeFilterCount ? `<span class="kl-filter-count">${activeFilterCount}</span>` : ''}
       </button>
       ${isAdmin ? `
-      <button type="button" class="btn-sm" style="padding:7px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="openAddStockAuditModal()">
-        <span>+ Add New Stock</span>
-      </button>
-      <button type="button" class="btn-sm gold" style="padding:7px 12px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;" onclick="openOdooSyncExportModal_()" title="Export ready-to-import Odoo Excel sheets &amp; mark items Synced to Odoo">
-        ${KL_SVG.download} <span>Export for Odoo</span>${odooExportBadgeCount > 0 ? `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:#1c1917;color:#fbbf24;font-size:11px;font-weight:800;">${odooExportBadgeCount}</span>` : ''}
-      </button>
-      <button type="button" id="stockRefreshPhotosBtn" class="kl-filter-toggle-btn kl-photo-refresh-btn ${ks.refreshingPhotos ? 'is-loading' : ''}" onclick="refreshStockRugPhotos()" ${ks.refreshingPhotos ? 'disabled' : ''} title="Rescan Rugs Picture &amp; under preparations in Drive to load newly uploaded photos immediately">
-        ${ks.refreshingPhotos ? '<span class="kl-btn-spinner" aria-hidden="true"></span><span>Refreshing photos...</span>' : `${KL_SVG.camera}<span>Refresh Photos</span>`}
+      <button type="button" class="btn-sm gold" style="padding:7px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="setSubTab('sales','newStock')">
+        <span>+ New Stock</span>
       </button>
       <div class="kl-actions-wrap">
-        <button type="button" class="btn-sm gold" style="padding:7px 12px;font-size:12.5px;" onclick="toggleStockActionsMenu_(event)">
-          Actions ▾
+        <button type="button" class="btn-sm" style="padding:7px 11px;font-size:14px;font-weight:800;letter-spacing:1px;" title="More Stock Actions" aria-label="More Stock Actions" onclick="toggleStockActionsMenu_(event)">
+          ⋯
         </button>
         ${ks.actionsMenuOpen ? `
           <div class="kl-actions-menu" onclick="event.stopPropagation()">
             <button type="button" class="kl-actions-item gold-item" onclick="toggleStockBulkMoveMode_()">${KL_SVG.edit} ${ks.bulkMoveMode ? 'Exit Bulk Move Mode' : 'Bulk Move Rugs'}</button>
-            <button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Add New Stock</button>
+            <button type="button" class="kl-actions-item" onclick="openAddStockAuditModal()">+ Quick Audit SKU</button>
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item gold-item" onclick="openOdooSyncExportModal_()">${KL_SVG.download} Export for Odoo${odooExportBadgeCount > 0 ? ` (${odooExportBadgeCount})` : ''}</button>
             <button type="button" id="stockActionsExportBtn" class="kl-actions-item" onclick="closeStockActionsMenu_();exportKnottedStockExcel()">${KL_SVG.download} ${hasAnyFilter ? `Export Filtered Stock (${filteredList.length}) (.xlsx)` : `Export Full Stock (${filteredList.length}) (.xlsx)`}</button>
+            <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();refreshStockRugPhotos()" ${ks.refreshingPhotos ? 'disabled' : ''}>${KL_SVG.camera} ${ks.refreshingPhotos ? 'Refreshing Photos...' : 'Refresh Rug Photos'}</button>
             <button type="button" class="kl-actions-item" onclick="openStockReconcileModal('${escJsAttr(_toBackendStockCategory_(activeCat))}', false)">${KL_SVG.scale} Reconcile: Stock vs Slides</button>
             <div class="kl-actions-sep"></div>
             <button type="button" class="kl-actions-item" onclick="closeStockActionsMenu_();loadKnottedStock(true)">${KL_SVG.refresh} Refresh Stock</button>
@@ -14507,6 +15483,7 @@ function renderKnottedStock() {
     ` : ''}
 
     <div id="knottedTableHost">${buildKnottedTableHtml_()}</div>
+    <div id="klRugBasketHost">${_buildStockBasketBarHtml_()}</div>
   `;
 }
 
@@ -15155,7 +16132,7 @@ async function handleVatFileUpload(inputEl) {
         });
       }
       if (!b64) throw new Error('Empty file content (' + file.name + ')');
-      const res = await apiPost({ action: 'extractVatInvoice', base64Data: b64, mimeType: mime, fileName: file.name }, { silentToast: true });
+      const res = await apiPost({ action: 'extractVatInvoice', base64Data: b64, mimeType: mime, fileName: file.name }, { silentToast: true, timeoutMs: 90000 });
       if (res && res.ok && res.extracted) {
         STATE.vat.uploadQueue.push(res.extracted);
         if (!res.extracted.is14Pct) {
@@ -16164,6 +17141,22 @@ function saveFormDraftsNow_() {
         skusText: cp.skusText || '',
         preserveOrder: !!cp.preserveOrder
       },
+      quoteStage2: STATE.quoteStage2 ? {
+        client: STATE.quoteStage2.client || '', poNum: STATE.quoteStage2.poNum || '',
+        downPayment: STATE.quoteStage2.downPayment || '', paymentMethod: STATE.quoteStage2.paymentMethod || 'Bank Transfer',
+        paymentDate: STATE.quoteStage2.paymentDate || '', items: (STATE.quoteStage2.items || []).slice(0, 8)
+      } : null,
+      quoteStage3: STATE.quoteStage3 ? {
+        client: STATE.quoteStage3.client || '', dealId: STATE.quoteStage3.dealId || '',
+        dealType: STATE.quoteStage3.dealType || 'Stock Sale', paymentMethod: STATE.quoteStage3.paymentMethod || 'Bank Transfer',
+        closeDate: STATE.quoteStage3.closeDate || '', items: (STATE.quoteStage3.items || []).slice(0, 8)
+      } : null,
+      newStock: STATE.newStock ? {
+        items: (STATE.newStock.items || []).slice(0, 10).map(it => ({
+          code: it.code || '', size: it.size || '', material: it.material || '', price: it.price || '',
+          catalog: it.catalog || '', location: it.location || '', customLocation: it.customLocation || '', notes: it.notes || '', photoDataUrl: ''
+        }))
+      } : null,
       role: STATE.role || 'showroom'
     };
     localStorage.setItem(FORM_DRAFTS_KEY, JSON.stringify(payload));
@@ -16217,6 +17210,15 @@ function restoreFormDraftsOnLoad(expectedRole) {
       STATE.clientPdf.client = d.clientPdf.client || '';
       STATE.clientPdf.skusText = d.clientPdf.skusText || '';
       STATE.clientPdf.preserveOrder = !!d.clientPdf.preserveOrder;
+    }
+    if (d.quoteStage2 && STATE.quoteStage2 && (d.quoteStage2.client || d.quoteStage2.poNum)) {
+      safeCopyKeys_(STATE.quoteStage2, d.quoteStage2, ['client','poNum','downPayment','paymentMethod','paymentDate','items']);
+    }
+    if (d.quoteStage3 && STATE.quoteStage3 && (d.quoteStage3.client || d.quoteStage3.dealId)) {
+      safeCopyKeys_(STATE.quoteStage3, d.quoteStage3, ['client','dealId','dealType','paymentMethod','closeDate','items']);
+    }
+    if (d.newStock && STATE.newStock && Array.isArray(d.newStock.items) && d.newStock.items.some(x => x && x.code)) {
+      STATE.newStock.items = d.newStock.items;
     }
   } catch (e) {}
 }
@@ -17723,39 +18725,12 @@ async function saveMorningBriefingSchedule(enableVal, sendTestNow) {
 
 
 
-/* ==================== MERGED HYBRID TACTILE LIQUID GLASS ENGINE (ZERO LOGIC IMPACT) ==================== */
+/* ==================== DOCK ACTIVE INDICATOR (ZERO TAP-RIPPLE JITTER) ==================== */
 (function initKahhalLiquidGlassTactile_() {
   if (window.__klLiquidGlassInit) return;
   window.__klLiquidGlassInit = true;
 
-  const GLASS_SEL = '.kl-open-balance-card, .kpi-card.clickable, .card';
-
-  document.addEventListener('pointerdown', function (e) {
-    const card = e.target && e.target.closest ? e.target.closest(GLASS_SEL) : null;
-    if (!card) return;
-    if (e.target.closest('button, a, input, select, textarea')) return;
-    card.classList.add('kl-lg-pressed');
-    const rect = card.getBoundingClientRect();
-    const rip = document.createElement('span');
-    rip.className = 'kl-lg-ripple';
-    const sz = Math.max(rect.width, rect.height) * 0.55;
-    rip.style.width = sz + 'px';
-    rip.style.height = sz + 'px';
-    rip.style.left = (e.clientX - rect.left) + 'px';
-    rip.style.top = (e.clientY - rect.top) + 'px';
-    card.appendChild(rip);
-    setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 580);
-  }, { passive: true });
-
-  function clearPressed() {
-    document.querySelectorAll('.kl-lg-pressed').forEach(function (el) {
-      el.classList.remove('kl-lg-pressed');
-    });
-  }
-  document.addEventListener('pointerup', clearPressed, { passive: true });
-  document.addEventListener('pointercancel', clearPressed, { passive: true });
-
-  /* Gliding iOS 26 Liquid Glass Pill inside #floatingDock */
+  /* Gliding Pill inside #floatingDock */
   function syncDockLiquidPill() {
     const dock = document.getElementById('floatingDock');
     if (!dock) return;
