@@ -26,7 +26,7 @@
     html, body {
       margin: 0; padding: 0;
       background: var(--bg); color: var(--ink);
-      font-family: 'Inter', 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px; line-height: 1.45;
       min-height: 100vh;
       min-height: 100dvh;
@@ -599,7 +599,7 @@
 
     /* Typography accent inspired by kahhallooms.com (Montserrat) */
     .brand-name, .section-title, .kpi-val, .modal-title, .pill, .nav-tab {
-      font-family: 'Montserrat', 'Inter', 'Cairo', sans-serif;
+      font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     /* Bind theme tokens to header & floating dock */
@@ -1382,7 +1382,7 @@ body {
   flex-shrink: 0;
 }
 .kl-wordmark {
-  font-family: Georgia, 'Times New Roman', serif !important;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-size: 16.5px !important;
   font-weight: 500 !important;
   letter-spacing: 2.2px !important;
@@ -1400,7 +1400,7 @@ body {
   flex-shrink: 0;
 }
 .kl-status-line .brand-ver {
-  font-family: 'Inter', sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-size: 11px !important;
   font-weight: 500 !important;
   color: rgba(235, 232, 226, 0.78) !important;
@@ -1572,7 +1572,7 @@ body {
   color: #7D7A74; margin-bottom: 4px;
 }
 .kl-ob-val {
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 25px; font-weight: 800; color: #242321;
   letter-spacing: -0.4px; margin: 0 !important;
 }
@@ -1631,7 +1631,7 @@ body {
   cursor: pointer;
 }
 .kl-fin-hero-val {
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 29px; font-weight: 800; color: #FFFFFF !important;
   letter-spacing: -0.6px; margin: 0 0 16px !important;
   cursor: pointer;
@@ -1646,7 +1646,7 @@ body {
 .kl-fin-hero-sub.clickable { cursor: pointer; }
 .kl-fin-sub-lbl { font-size: 11px; color: rgba(235, 232, 226, 0.70); margin-bottom: 3px; }
 .kl-fin-sub-val {
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 17px; font-weight: 800; color: #FFFFFF !important; margin: 0 !important;
 }
 .kl-fin-sub-val.kl-coral { color: #EE817B !important; }
@@ -4609,8 +4609,8 @@ body.role-showroom.theme-light #floatingDock {
   --kl-antique-gold: #B18E66;
   --kl-alabaster: #F1F1EF;
   --kl-white: #FFFFFF;
-  --kl-font-editorial: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-  --kl-font-ops: 'Cairo', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --kl-font-editorial: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+  --kl-font-ops: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* Light Mode Default (Warm Alabaster page, Pure White cards, Charcoal Umber & Deep Espresso text) */
@@ -5678,4 +5678,23 @@ body:not(.theme-light) #lockScreen .btn-primary.btn-gold {
 body:not(.theme-light) #lockScreen .btn-primary.btn-gold:hover {
   background: #C19E76 !important;
 }
+
+/* ============================================================================
+   v5.3.10 UI Upgrades: Stacked Gold Login Logo & Clean Modern Sans-Serif
+   ============================================================================ */
+.login-brand-logo {
+  width: min(215px, 60%);
+  height: auto;
+  display: block;
+  margin: 12px auto 26px;
+  object-fit: contain;
+}
+
+html, body,
+h1, h2, h3, h4, h5, h6,
+button, input, select, textarea,
+.card, .lock-card, .kpi-card, .sec-title, .modal-title, .kl-dialog-title {
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 
