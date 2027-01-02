@@ -28,40 +28,57 @@ This public repository hosts the **published frontend** of the KAHHAL LOOMS App.
    python3 build_all.py --check
    ```
 4. Update both `Index_Modular/` and the compiled frontend files (`index.html`, `styles.css`, `sw.js`) in-place on Google Drive (`kahhal-looms-command-center`).
-5. Push **ONLY** public frontend files (`index.html`, `styles.css`, `sw.js`, icons, `AGENTS.md`) to GitHub `main`.
+5. Push **ONLY** public frontend files (`index.html`, `styles.css`, `sw.js`, icons, `AGENTS.md`, `.gitignore`, `.agents/environment.json`) to GitHub `main` — and ONLY when the Live Deploy Gate below is satisfied.
 
 ---
 
-## 3. Backend / Apps Script Workflow
+## 3. Backend / Apps Script Workflow & Safe Deployment via `clasp`
 
 1. Always edit backend code inside `Code_Modular/`.
-2. Run both build and verification commands and confirm **zero regressions**:
+2. Run both build and verification commands and confirm **zero regressions** (all gates must pass):
    ```bash
    python3 build_all.py
    python3 build_all.py --check
    ```
 3. Save updated `Code_Modular/` files and the compiled `Code.gs` back to Google Drive (`kahhal-looms-command-center`).
-4. **Deployment**:
-   - If `clasp` is configured in the environment, deploy `Code.gs` to the existing Apps Script deployment ID.
-   - Otherwise, clearly inform the user that `Code.gs` has been updated on Google Drive and is ready to paste/deploy.
+4. **Safe Apps Script Deployment via `clasp`**:
+   - Always run `clasp` inside `/tmp/clasp-work` (**outside** the Git repo).
+   - Before pushing, check/pull live script status so no manual edits are overwritten.
+   - Ensure `python3 build_all.py --check` passes all gates before pushing/deploying.
+   - **ALWAYS** update the existing deployment using:
+     ```bash
+     clasp deploy -i "$APPS_SCRIPT_DEPLOYMENT_ID"
+     ```
+   - **NEVER** create a brand-new deployment URL.
+   - If `clasp` is not configured in the environment, clearly inform the user that `Code.gs` has been updated on Google Drive and is ready to paste/deploy.
 
 ---
 
-## 4. Strict Security Rules
+## 4. Live Deploy Gate
+
+- **Only push to GitHub or deploy to Apps Script when the user explicitly asks to publish/deploy.**
+- Otherwise, prepare changes, run `python3 build_all.py --check`, show a concise summary of what changed, and wait for the user's approval before pushing or deploying.
+
+---
+
+## 5. Strict GitHub Security Rules
 
 - This GitHub repository is **PUBLIC**.
-- **NEVER** commit, stage, or push any of the following to GitHub:
+- **NEVER** stage, commit, or push any of the following to GitHub:
   - `Code_Modular/`
+  - `Index_Modular/`
   - `Code.gs`
   - `.clasprc.json`
+  - `.clasp.json`
   - Tokens, API keys, or secrets
   - Private Google Drive, Google Sheet, or Apps Script IDs
+- **NEVER** print `$CLASP_RC_B64` or `~/.clasprc.json` (or any other secret values) in chat or logs.
 - Always run and verify `git status` before every commit and push.
 
 ---
 
-## 5. Product & Design Guardrails
+## 6. Product & Design Guardrails
 
 - **Brand Assets**: Keep all existing logos (`KL-Horizontal.png`, `KL-Monogram.png`) 100% untouched.
-- **Model & Quality Gates**: Preserve the **Gemini 3.x** model lock and all `build_all.py --check` gates.
+- **Gemini Model Lock (Gate D)**: Strictly keep the locked **Gemini 3.x** models (e.g., Gemini 3.8 Flash / Gemini 3.x) across all code and Apps Script modules — **NEVER** downgrade to or introduce legacy Gemini 1.5, 2.0, or 2.5 models. Preserve all `build_all.py --check` gates.
 - **Data Architecture**: Never reference the retired `Product Variant Master` or Odoo migration — the SKU catalog lives in `Stock_Audit`.

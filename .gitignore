@@ -5,6 +5,7 @@
 config.js
 config.local.js
 .clasp.json
+.clasprc.json
 *.bak
 Code.gs
 Code_Modular/
