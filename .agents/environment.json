@@ -1,0 +1,3 @@
+{
+  "install": "npm install -g @google/clasp && if [ -n \"$CLASP_RC_B64\" ]; then echo \"$CLASP_RC_B64\" | base64 -d > ~/.clasprc.json; fi"
+}
