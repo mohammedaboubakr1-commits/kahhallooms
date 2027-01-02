@@ -563,14 +563,7 @@
       color: var(--muted); opacity: 0.55; font-size: 13px; font-weight: 700;
     }
 
-    /* === PRIVACY / HIDE NUMBERS (EYE TOGGLE) === */
-    body.hide-money .kpi-val,
-    body.hide-money .money-val,
-    body.hide-money .money-blur {
-      filter: blur(7px) !important;
-      user-select: none !important;
-      transition: filter .18s ease;
-    }
+    /* === PRIVACY / HIDE NUMBERS (v5.3.12 circular dots in trailing v5.3.12 section) === */
     .icon-btn.active-toggle {
       background: rgba(176, 144, 96, 0.28) !important;
       border-color: var(--gold) !important;
@@ -621,8 +614,9 @@
     .swatch-dots { display: flex; gap: 4px; flex-shrink: 0; }
     .swatch-dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); }
     /* === GLOBAL MOBILE VIEWPORT & CONTRAST HARDENING (v19) === */
-    html, body { max-width: 100% !important; overflow-x: hidden !important; }
-    #appShell, .main, .modal-box { max-width: 100% !important; overflow-x: hidden !important; box-sizing: border-box !important; }
+    html, body { max-width: 100% !important; overflow-x: clip !important; }
+    #appShell, .main { max-width: 100% !important; overflow-x: clip !important; box-sizing: border-box !important; }
+    .modal-box { max-width: 100% !important; overflow-x: hidden !important; box-sizing: border-box !important; }
     .card, .kpi-card { min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
     .card-top { min-width: 0 !important; gap: 8px !important; }
     .card-top > div { min-width: 0 !important; }
@@ -1900,20 +1894,7 @@ body {
   .kl-ob-val { font-size: 22px; }
 }
 
-/* ==================== v4.8.0 PRIVACY INPUT BLUR, SHOWROOM ROLE, OFFLINE QUEUE & ANALYTICS ==================== */
-body.hide-money input.money-input:not(:focus),
-body.hide-money .money-input-wrap input:not(:focus) {
-  filter: blur(6px) !important;
-  transition: filter 0.16s ease;
-}
-body.hide-money .num-col,
-body.hide-money .cf-row-amt,
-body.hide-money .kl-fin-hero-val,
-body.hide-money .kl-fin-sub-val,
-body.hide-money .kl-ob-val {
-  filter: blur(7px) !important;
-  user-select: none !important;
-}
+/* ==================== v5.3.12 SHOWROOM ROLE, OFFLINE QUEUE & ANALYTICS (Privacy dots defined in v5.3.12 section) ==================== */
 
 body.role-showroom .admin-only {
   display: none !important;
@@ -4518,53 +4499,8 @@ body.theme-light .kl-skel-line {
   100% { background-position: -200% 0; }
 }
 
-/* ==================== v4.9.12 FLOATING BACK-TO-TOP BUTTON ==================== */
-#klBackToTop {
-  position: fixed;
-  right: 18px;
-  bottom: 24px;
-  z-index: 420;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  border: 1px solid rgba(197, 160, 89, 0.72);
-  background: rgba(20, 21, 26, 0.92);
-  color: #F5D08A;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(12px) scale(0.92);
-  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease, border-color 0.2s ease;
-}
-#klBackToTop.visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0) scale(1);
-}
-#klBackToTop:hover {
-  border-color: #E2B86B;
-  color: #FFE5AE;
-  transform: translateY(-2px) scale(1.04);
-}
-body.theme-light #klBackToTop {
-  background: rgba(27, 28, 31, 0.94);
-  color: #F5D08A;
-  box-shadow: 0 8px 22px rgba(28, 25, 23, 0.24);
-}
-@media (max-width: 1023px) {
-  #klBackToTop {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-    right: 14px;
-    width: 40px;
-    height: 40px;
-  }
-}
+/* v5.3.12: floating #klBackToTop removed; tapping active bottom nav tab scrolls smoothly to top */
+
 
 /* ==================== v4.9.12 KEYBOARD FOCUS-VISIBLE RINGS ==================== */
 button:focus-visible,
@@ -4942,34 +4878,8 @@ body:not(.theme-light) .badge.red {
   border: 1px solid rgba(228, 157, 150, 0.36) !important;
 }
 
-/* Eliminate Tap-Target Jitter: Disable scale()/rotate() on Cards, List Rows, Buttons & FABs */
-.card:hover,
-.card:active,
-.kpi-card:hover,
-.kpi-card:active,
-.kpi-card.clickable:hover,
-.kpi-card.clickable:active,
-.kl-open-balance-card:hover,
-.kl-open-balance-card:active,
-.pdf-row:hover,
-.pdf-row:active,
-.act-btn:active,
-.btn-primary:active,
-.icon-btn:active,
-.floating-dock .nav-tab:active,
-.kl-qs-tile:active,
-.kl-briefing-pill:active,
-.kl-quick-pills-3 .quick-btn:active,
-#klBackToTop:hover {
-  transform: none !important;
-}
-#klBackToTop {
-  transform: translateY(12px) !important;
-}
-#klBackToTop.visible,
-#klBackToTop.visible:hover {
-  transform: translateY(0) !important;
-}
+/* v5.3.12: tactile active scale(0.98) & removed #klBackToTop moved to v5.3.12 section below */
+
 
 /* ============================================================================
  * v5.3.0 — 3-STAGE QUOTES BAR, COMPACT STATS STRIP, RUG BASKET & GALLERY SWIPE
@@ -5707,3 +5617,852 @@ button, input, select, textarea,
 }
 
 
+
+/* ============================================================================
+ * v5.3.12 QUIET LUXURY UI/UX UPGRADE
+ * Smart Header, Expandable Search, Bottom Sheet, Horizontal Stepper,
+ * Floating Nav Fade Gradient, Privacy Dots, Tabular Numerals & Edge Fade Masks
+ * ============================================================================ */
+
+/* 1. Theme-Aware Nav Fade Variables & Scroll Clearance */
+html.theme-light,
+body.theme-light {
+  --kl-nav-fade: #F1F1EF;
+  --kl-nav-fade-0: rgba(241, 241, 239, 0);
+  --kl-sheet-bg: #FFFFFF;
+  --kl-seg-track: #E9E6E1;
+  --kl-seg-active: #FFFFFF;
+  --kl-rug-mat: #FAF9F7;
+}
+html:not(.theme-light),
+body:not(.theme-light) {
+  --kl-nav-fade: #000000;
+  --kl-nav-fade-0: rgba(0, 0, 0, 0);
+  --kl-sheet-bg: #161617;
+  --kl-seg-track: #201F1E;
+  --kl-seg-active: #161617;
+  --kl-rug-mat: #201F1E;
+}
+
+.floating-dock-wrap {
+  isolation: isolate;
+}
+.floating-dock-wrap::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(96px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--kl-nav-fade) 24%, var(--kl-nav-fade-0) 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (max-width: 1023px) {
+  #appShell,
+  .main,
+  #mainContent {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* 2. Smart Sticky Header, Expandable Search Drawer & Dismissible Active Query Chip */
+.topbar {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease !important;
+  will-change: transform;
+}
+.topbar.topbar-hidden {
+  transform: translateY(-110%) !important;
+}
+#hdrSearchToggleBtn {
+  position: relative;
+}
+#hdrSearchToggleBtn.active-toggle {
+  background: rgba(177, 142, 102, 0.26) !important;
+  border-color: #B18E66 !important;
+  color: #E2CCA9 !important;
+}
+#hdrSearchActiveDot {
+  background: #B18E66 !important;
+}
+
+.kl-hdr-search-drawer {
+  width: 100%;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  margin-top: 0;
+  transition: max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, margin-top 0.2s ease;
+}
+.kl-hdr-search-drawer.open {
+  max-height: 92px;
+  opacity: 1;
+  overflow: visible !important;
+  pointer-events: auto;
+  margin-top: 8px;
+}
+.kl-hdr-search-drawer .crm-search-wrap {
+  margin-top: 0 !important;
+  width: 100%;
+}
+.kl-hdr-search-drawer.open #crmDropdown {
+  z-index: 460;
+}
+
+@media (min-width: 1024px) {
+  #hdrSearchToggleBtn {
+    display: none !important;
+  }
+  .topbar .kl-hdr-search-drawer {
+    order: 2;
+    flex: 1 1 380px;
+    max-width: 520px;
+    max-height: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+    margin: 0 auto !important;
+  }
+  .topbar .kl-hdr-search-drawer .crm-search-wrap {
+    margin: 0 !important;
+  }
+  .kl-hdr-query-chip-row {
+    display: none !important;
+  }
+}
+
+.kl-hdr-query-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  max-width: 1060px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+.kl-hdr-query-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(177, 142, 102, 0.55);
+  background: rgba(177, 142, 102, 0.18);
+  color: #F1F1EF;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kl-hdr-query-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* 3. Single-Row Segmented Control, Compact Filter Button & Stock Search Drawer */
+.kl-seg-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.kl-seg-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--kl-seg-track);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kl-seg-control::-webkit-scrollbar {
+  display: none;
+}
+.kl-seg-btn {
+  flex: 1 0 auto;
+  min-width: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.kl-seg-btn.active {
+  background: var(--kl-seg-active);
+  color: var(--ink);
+  border-color: rgba(177, 142, 102, 0.42);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+body:not(.theme-light) .kl-seg-btn.active {
+  color: #E2CCA9;
+  border-color: rgba(177, 142, 102, 0.48);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.kl-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 11px;
+  min-height: 36px;
+  border-radius: 14px !important;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.kl-filter-btn.has-active {
+  border-color: rgba(177, 142, 102, 0.65);
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+}
+.kl-icon-only-btn {
+  width: 36px;
+  min-width: 36px;
+  padding: 0 !important;
+}
+.kl-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #B18E66;
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+body:not(.theme-light) .kl-filter-count {
+  color: #161617;
+}
+@media (max-width: 410px) {
+  .kl-hide-xs {
+    display: none;
+  }
+  .kl-seg-btn {
+    padding: 7px 7px;
+    font-size: 11.5px;
+  }
+}
+
+.kl-stock-search-drawer {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  margin-bottom: 0;
+  transition: max-height 0.22s ease, opacity 0.16s ease, margin-bottom 0.2s ease;
+}
+.kl-stock-search-drawer.open {
+  max-height: 64px;
+  opacity: 1;
+  pointer-events: auto;
+  margin-bottom: 8px;
+}
+.kl-stock-search-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kl-stock-kpi-num {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* 4. Reusable Bottom Sheet */
+.kl-bs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 540;
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.kl-bs-backdrop.open {
+  display: flex !important;
+  opacity: 1;
+}
+.kl-bs-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  background: var(--kl-sheet-bg);
+  color: var(--ink);
+  border-radius: 22px 22px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.28);
+  padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  transform: translateY(28px);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kl-bs-backdrop.open .kl-bs-sheet {
+  transform: translateY(0);
+}
+.kl-bs-handle-wrap {
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+  padding: 2px 0 8px;
+  flex-shrink: 0;
+}
+.kl-bs-handle {
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.38;
+  margin: 0;
+  flex-shrink: 0;
+}
+.kl-bs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.kl-bs-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.kl-bs-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.kl-bs-body {
+  overflow-y: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kl-bs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kl-bs-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kl-bs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kl-bs-price-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+.kl-bs-price-lbl {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 2px;
+}
+.kl-bs-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kl-bs-menu-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px !important;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.kl-bs-menu-btn.gold-item {
+  background: var(--gold-soft);
+  border-color: rgba(177, 142, 102, 0.48);
+  color: var(--gold-dark);
+}
+.kl-bs-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* 5. Progressive Disclosure Stock Cards, Category Badges & Minimalist Bronze Rug SVG */
+.kl-stock-two-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.kl-stock-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.kl-stock-wa-btn {
+  min-height: 36px;
+  border-radius: 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.kl-pdf-toggle-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 14px !important;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kl-pdf-toggle-btn.selected {
+  background: var(--gold-soft);
+  border-color: #B18E66;
+  color: var(--gold-dark);
+}
+.kl-more-btn {
+  width: 40px;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 14px !important;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+/* High-contrast Pure Silk & Weaving Eternity category badges */
+body.theme-light .badge.kl-cat-silk {
+  background: #FBF3DC !important;
+  color: #7A5410 !important;
+  border: 1px solid rgba(180, 130, 30, 0.42) !important;
+}
+body:not(.theme-light) .badge.kl-cat-silk {
+  background: rgba(217, 169, 56, 0.20) !important;
+  color: #F4DC8D !important;
+  border: 1px solid rgba(217, 169, 56, 0.45) !important;
+}
+body.theme-light .badge.kl-cat-eternity {
+  background: #F2ECF8 !important;
+  color: #5E3580 !important;
+  border: 1px solid rgba(110, 65, 148, 0.34) !important;
+}
+body:not(.theme-light) .badge.kl-cat-eternity {
+  background: rgba(168, 85, 247, 0.18) !important;
+  color: #D8B4FE !important;
+  border: 1px solid rgba(168, 85, 247, 0.42) !important;
+}
+
+/* Minimalist Bronze Rug Empty Photo Placeholder */
+.kl-rug-empty-thumb {
+  background: var(--kl-rug-mat);
+  border: 1px solid rgba(177, 142, 102, 0.28);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.kl-rug-svg {
+  width: 46%;
+  max-width: 56px;
+  height: auto;
+  display: block;
+}
+.kl-gallery-no-photo.kl-rug-empty-thumb {
+  width: min(300px, 72vw);
+  height: min(360px, 50vh);
+  margin: 0 auto;
+  cursor: default;
+}
+.kl-gallery-no-photo.kl-rug-empty-thumb .kl-rug-svg {
+  width: 82px;
+  max-width: 82px;
+}
+
+/* 6. Order / Pipeline Horizontal Progress Stepper & Smooth Expandable Grid */
+.kl-order-summary-trigger {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kl-h-stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kl-h-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.kl-h-seg {
+  height: 5px;
+  flex: 1 1 0;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.2s ease;
+}
+.kl-h-seg.done {
+  background: #3F6A4F;
+}
+body:not(.theme-light) .kl-h-seg.done {
+  background: #6FA882;
+}
+.kl-h-seg.current {
+  background: #B18E66;
+}
+.kl-h-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.kl-h-meta strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+.kl-h-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kl-h-right .is-overdue {
+  color: var(--red);
+  font-weight: 700;
+}
+.kl-h-right .is-done {
+  color: var(--green);
+  font-weight: 600;
+}
+.kl-order-chevron {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.22s ease;
+}
+.kl-order-card.is-expanded .kl-order-chevron {
+  transform: rotate(180deg);
+}
+.kl-order-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.kl-order-expand.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.kl-order-expand-inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kl-order-expand.open .kl-order-expand-inner {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* 7. Privacy Mode — Crisp 5 Inline Circular Dots (Zero Blur, Zero Asterisks) */
+.kl-privacy-dots {
+  display: inline-block;
+  width: 50px;
+  height: 10px;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+  mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+}
+
+body.hide-money .money-val,
+body.hide-money .money-blur,
+body.hide-money .kl-fin-hero-val,
+body.hide-money .kl-fin-sub-val,
+body.hide-money .kl-ob-val,
+body.hide-money .cf-row-amt,
+body.hide-money td.num-col,
+body.hide-money .kl-mini-kpi-3 .kpi-val,
+body.hide-money .kl-gallery-price:not(:has(.kl-privacy-dots)) {
+  filter: none !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  user-select: none !important;
+}
+body.hide-money .money-val > *,
+body.hide-money .money-blur > *,
+body.hide-money .kl-fin-hero-val > *,
+body.hide-money .kl-fin-sub-val > *,
+body.hide-money .kl-ob-val > *,
+body.hide-money .cf-row-amt > *,
+body.hide-money td.num-col > *,
+body.hide-money .kl-mini-kpi-3 .kpi-val > *,
+body.hide-money .kl-gallery-price:not(:has(.kl-privacy-dots)) > * {
+  display: none !important;
+}
+body.hide-money .money-val::after,
+body.hide-money .money-blur::after,
+body.hide-money .kl-fin-sub-val::after,
+body.hide-money .cf-row-amt::after,
+body.hide-money td.num-col::after,
+body.hide-money .kl-mini-kpi-3 .kpi-val::after,
+body.hide-money .kl-gallery-price:not(:has(.kl-privacy-dots))::after {
+  content: "";
+  display: inline-block;
+  width: 50px;
+  height: 10px;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+  mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+}
+body.hide-money .kl-fin-hero-val::after,
+body.hide-money .kl-ob-val::after {
+  content: "";
+  display: inline-block;
+  width: 75px;
+  height: 15px;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+  mask: radial-gradient(circle, #000 60%, transparent 67%) 0 50% / 20% 100% repeat-x;
+}
+body.hide-money input.money-input:not(:focus),
+body.hide-money .money-input-wrap input:not(:focus) {
+  filter: none !important;
+  -webkit-text-security: disc !important;
+}
+
+/* 8. Financial Typography (tabular-nums) & Slim Gold/Green Payment Progress Bar */
+.money-val,
+.money-blur,
+.kpi-val,
+.kl-ob-val,
+.kl-fin-hero-val,
+.kl-fin-sub-val,
+.cf-row-amt,
+.num-col,
+.kl-pay-pct,
+.kl-gallery-price,
+.qt-summary-row strong,
+.v44-table td,
+.v44-table th,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.prog-track.kl-pay-prog {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  margin: 6px 0;
+}
+.prog-track.kl-pay-prog .prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.prog-track.kl-pay-prog .prog-fill.is-gold {
+  background: linear-gradient(90deg, #8C7358 0%, #B18E66 100%) !important;
+}
+.prog-track.kl-pay-prog .prog-fill.is-complete {
+  background: var(--green) !important;
+}
+.kl-pay-pct {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* 9. Horizontal Scroll Edge Fade Mask on Sub-Tab Containers */
+.pills {
+  padding-inline: 16px !important;
+  scroll-padding-inline: 16px !important;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+/* 10. 14px Button Radius & Accessible Micro-Interactions */
+.act-btn,
+.btn-primary,
+.kl-filter-btn,
+.kl-pdf-toggle-btn,
+.kl-more-btn,
+.kl-bs-menu-btn {
+  border-radius: 14px !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes klTabFadeSlide {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  #mainContent.kl-tab-transition {
+    animation: klTabFadeSlide 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card:active,
+  .kpi-card.clickable:active,
+  .act-btn:active,
+  .btn-primary:active,
+  .btn-sm:active,
+  .kl-filter-btn:active,
+  .kl-pdf-toggle-btn:active,
+  .kl-more-btn:active,
+  .kl-seg-btn:active,
+  .kl-bs-menu-btn:active,
+  .floating-dock .nav-tab:active {
+    transform: scale(0.98) !important;
+  }
+}
+
+/* 11. Crisp Snackbar Toast & Single-Row Rug Basket Bar (v5.3.12) */
+#toast {
+  border-radius: 14px !important;
+  width: max-content !important;
+  max-width: min(calc(100vw - 28px), 420px) !important;
+  padding: 10px 14px !important;
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+  z-index: 620 !important;
+  bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+}
+body:has(#klRugBasketBar) #toast {
+  bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (min-width: 1024px) {
+  #toast { bottom: 28px !important; }
+  body:has(#klRugBasketBar) #toast { bottom: 82px !important; }
+}
+.toast-undo-btn {
+  border-radius: 10px !important;
+  padding: 5px 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  background: #B18E66 !important;
+  color: #161617 !important;
+}
+.kl-basket-bar {
+  border-radius: 16px !important;
+  padding: 8px 12px !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kl-basket-bar::-webkit-scrollbar { display: none; }
+.kl-basket-actions {
+  flex-wrap: nowrap !important;
+  gap: 5px !important;
+}
+.kl-basket-actions .btn-sm {
+  border-radius: 12px !important;
+  padding: 7px 10px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
