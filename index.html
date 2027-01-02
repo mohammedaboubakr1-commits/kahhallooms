@@ -30,7 +30,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=v5.3.14" />
+  <link rel="stylesheet" href="./styles.css?v=v5.3.15" />
 </head>
 <body>
 
@@ -133,7 +133,7 @@
                oninput="onCrmSearchInput(this.value)" onfocus="onCrmSearch(this.value)"
                onkeydown="if(event.key==='Escape'){collapseHeaderSearchDrawer();}" />
         <kbd class="kbd-hint">/</kbd>
-        <span id="appVerBadge" class="kl-search-ver">v5.3.14</span>
+        <span id="appVerBadge" class="kl-search-ver">v5.3.15</span>
         <button id="crmClear" class="crm-clear-btn" onclick="clearCrmSearch()"><svg class="ico-svg sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         <div id="crmDropdown" class="crm-dropdown"></div>
       </div>
@@ -249,7 +249,7 @@
 <script>
 // Anti-Clickjacking guard (GitHub Pages defense-in-depth)
 if (window.top !== window.self) { try { document.documentElement.innerHTML = ""; } catch (e) {} throw new Error("Framing blocked"); }
-const APP_VERSION = 'v5.3.14';
+const APP_VERSION = 'v5.3.15';
 const KL_CANVAS_FONT = '"Plus Jakarta Sans", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const MIN_BACKEND_VERSION = 'v5.1.0';
 const SHOWROOM_ALLOWED_SALES_SUBS = ['knotted', 'trialsReserved', 'washing'];
@@ -305,7 +305,6 @@ let STATE = {
   monthEnd: null,
   catalogPdfs: null,
   salesHistory2026: [],
-  stockChecker: { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 },
   activeTab: 'today',
   hdrSearchOpen: false,
   expandedOrders: {},
@@ -373,7 +372,7 @@ let STATE = {
   },
   desktopViewMode: (function(){ try { return localStorage.getItem('kl_desktop_view_mode') || 'grid'; } catch(e){ return 'grid'; } })(),
   cashFlow: { loading: false, error: '', data: null, activeSection: 'mk', monthFilter: 'ALL', hkViewMode: 'ledger', mkViewMode: 'ledger' },
-  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], notOnOdooFilter: false, search: '', searchOpen: false, bulkMoveMode: false, bulkSelected: [], basket: [], galleryHidePrice: false, actionsMenuOpen: false, odooExport: { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false }, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
+  knottedStock: { loading: false, refreshingPhotos: false, error: '', items: [], summary: null, categoryFilter: 'All', statusFilter: 'all', locationFilter: 'All', locationFilters: [], sizeFilters: [], search: '', searchOpen: false, bulkMoveMode: false, bulkSelected: [], basket: [], galleryHidePrice: false, actionsMenuOpen: false, reconcile: { loading: false, data: null, category: 'Hand Knotted', tab: 'slidesOnly' } },
   vat: {
     loading: false, error: '', data: null,
     quarter: 'Q' + Math.ceil((new Date().getMonth() + 1) / 3),
@@ -999,7 +998,7 @@ const HEAVY_API_ACTIONS = new Set([
   'createDesignApprovalForm', 'batchAddNewStock', 'lookupStockSkus', 'getFullRugPhoto',
   'extractVatInvoice', 'saveVatEntry', 'initNewYearSheets', 'getKnottedStockInventory',
   'refreshRugPhotos', 'getCashFlowBreakdown', 'configureMorningBriefing',
-  'saveStockAuditBatch', 'saveTrialBatch', 'markOdooSynced', 'reconcileStockWithSlides'
+  'saveStockAuditBatch', 'saveTrialBatch', 'reconcileStockWithSlides'
 ]);
 async function fetchWithTimeout_(url, options, timeoutMs) {
   const ms = Number(timeoutMs) || 25000;
@@ -1468,13 +1467,6 @@ async function switchSafeMonth(monthShort, forceReload) {
   }
 }
 
-function stepSafeMonth_(delta) {
-  const cur = getDisplayedSafeMonth_();
-  const idx = SAFE_MONTHS_LIST.indexOf(cur);
-  const nextIdx = idx >= 0 ? (idx + delta + 12) % 12 : 0;
-  switchSafeMonth(SAFE_MONTHS_LIST[nextIdx]);
-}
-
 function switchYear(yr) {
   const y = Number(yr);
   if (!y || y === STATE.activeYear) return;
@@ -1688,7 +1680,6 @@ function lockApp(skipServerRevoke, preserveOfflineData) {
     STATE.clientVisits = []; STATE.closing = []; STATE.accountability = [];
     STATE.monthEnd = null; STATE.catalogPdfs = null;
     STATE.safeMonth = ''; STATE.safeMonthLoading = false; _safeMonthCache = {};
-    STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
     if (STATE.newStock) { STATE.newStock.items = []; STATE.newStock.recentArrivals = []; STATE.newStock.lastResult = null; STATE.newStock.result = null; STATE.newStock.statusMsg = ''; }
     if (STATE.clientPdf) { STATE.clientPdf.client = ''; STATE.clientPdf.skusText = ''; STATE.clientPdf.result = null; STATE.clientPdf.statusMsg = ''; }
     if (STATE.designApproval) { STATE.designApproval.client = ''; STATE.designApproval.tel = ''; STATE.designApproval.address = ''; STATE.designApproval.email = ''; STATE.designApproval.poNum = ''; STATE.designApproval.items = [{ optionLabel: '', location: '', size: '3.00 x 2.00 m', design: '', construction: 'Hand Tufted', bgColor: '', bgMaterial: 'Wool', bgPile: 'Normal Pile', patternColor: '', patternMaterial: 'Wool', patternMaterialTouched: false, patternPile: 'Normal Pile', material: 'Wool', pile: 'Normal Pile', photoDataUrl: '' }]; STATE.designApproval.result = null; STATE.designApproval.statusMsg = ''; }
@@ -2630,14 +2621,6 @@ function klNormSku_(raw) {
   return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-function scNormSku(s) {
-  return klNormSku_(s);
-}
-
-function klNormSkuKey_(raw) {
-  return klNormSku_(raw);
-}
-
 function extractValidSkuTokensClient_(rawStr) {
   let pre = String(rawStr || '');
   pre = pre.replace(/([A-Za-z0-9]+-[A-Za-z0-9-]+)\s*\/\s*([A-Za-z0-9]+-[A-Za-z0-9-]+)/g, '$1 $2');
@@ -2660,12 +2643,12 @@ function extractValidSkuTokensClient_(rawStr) {
 }
 
 function findExistingStockSku_(rawSku) {
-  const key = klNormSkuKey_(rawSku);
+  const key = klNormSku_(rawSku);
   if (!key) return null;
   const items = (STATE && STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
     ? STATE.knottedStock.items
     : [];
-  return items.find(x => x && klNormSkuKey_(x.code) === key) || null;
+  return items.find(x => x && klNormSku_(x.code) === key) || null;
 }
 
 function formatStockSkuDetail_(stockItem) {
@@ -4375,19 +4358,12 @@ function setClosingScope(sc) {
   render();
 }
 
-function toggleKlFilterDrawer(key) {
-  if (!STATE.filterDrawers) STATE.filterDrawers = {};
-  STATE.filterDrawers[key] = !STATE.filterDrawers[key];
-  render();
-}
-
 function resetStockFilters_() {
   STATE.knottedStock.categoryFilter = 'All';
   STATE.knottedStock.statusFilter = 'all';
   STATE.knottedStock.locationFilter = 'All';
   STATE.knottedStock.locationFilters = [];
   STATE.knottedStock.sizeFilters = [];
-  STATE.knottedStock.notOnOdooFilter = false;
   STATE.knottedStock.search = '';
   STATE.knottedStock.pageLimit = 60;
   render();
@@ -4740,10 +4716,10 @@ function renderFinance() {
 }
 
 /* ==================== LIVE STOCK & PRICE CHECKER ==================== */
-// SKU normalization & token extraction utilities (scNormSku, klNormSku_, extractValidSkuTokensClient_) live in 03_Core_Auth_CRM_Nav.js
+// SKU normalization & token extraction utilities (klNormSku_, extractValidSkuTokensClient_) live in 03_Core_Auth_CRM_Nav.js
 
 function getActiveHomeTrialForSku_(rawOrNormSku, excludeRow) {
-  const norm = scNormSku(rawOrNormSku);
+  const norm = klNormSku_(rawOrNormSku);
   if (!norm || norm.length < 4) return null;
   return (STATE.trials || []).find(t => {
     if (excludeRow && Number(t._row) === Number(excludeRow)) return false;
@@ -4753,12 +4729,12 @@ function getActiveHomeTrialForSku_(rawOrNormSku, excludeRow) {
     if (!isHomeTrial) return false;
     const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
     if (tokens.length) return tokens.some(tok => tok.norm === norm);
-    return scNormSku(t.SKU_or_Branch || '') === norm;
+    return klNormSku_(t.SKU_or_Branch || '') === norm;
   }) || null;
 }
 
 function getSkuConflictStatus_(rawSku, excludeRow) {
-  const norm = scNormSku(rawSku);
+  const norm = klNormSku_(rawSku);
   if (!norm || norm.length < 4) return null;
 
   // 1. Check active Reserved / Sold rows in STATE.trials
@@ -4770,7 +4746,7 @@ function getSkuConflictStatus_(rawSku, excludeRow) {
     if (st !== 'sold' && (isHomeTrial || st !== 'reserved')) return false;
     const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
     if (tokens.length) return tokens.some(tok => tok.norm === norm);
-    return scNormSku(t.SKU_or_Branch || '') === norm;
+    return klNormSku_(t.SKU_or_Branch || '') === norm;
   });
   if (activeResOrSold) {
     const st = String(activeResOrSold.Status || '').trim().toLowerCase();
@@ -4783,7 +4759,7 @@ function getSkuConflictStatus_(rawSku, excludeRow) {
   }
 
   // 2. Check active-year Sales History
-  const soldRec = (STATE.salesHistory2026 || []).find(s => scNormSku(s.Code) === norm);
+  const soldRec = (STATE.salesHistory2026 || []).find(s => klNormSku_(s.Code) === norm);
   if (soldRec) {
     const client = String(soldRec.Client || '').trim();
     return { type: 'sold', client, date: soldRec.Sale_Date || '', label: `SOLD${client ? ' to ' + client : ''}` };
@@ -4791,7 +4767,7 @@ function getSkuConflictStatus_(rawSku, excludeRow) {
 
   // 3. Check Stock Inventory item status if loaded
   const ksItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
-    ? STATE.knottedStock.items.find(k => scNormSku(k.code) === norm)
+    ? STATE.knottedStock.items.find(k => klNormSku_(k.code) === norm)
     : null;
   if (ksItem) {
     const kst = String(ksItem.status || '').trim().toLowerCase();
@@ -4800,365 +4776,6 @@ function getSkuConflictStatus_(rawSku, excludeRow) {
   }
 
   return null;
-}
-
-function scCheckLiveStatus(item) {
-  const norm = scNormSku(item.sku);
-  if (!norm || norm.length < 4) return { status: 'unknown', label: 'Unknown', badge: '', detail: '' };
-
-  // 1. Check active Reserved Rugs in Command Center (Home Trials are appointments and do NOT reserve rugs)
-  const activeReserved = (STATE.trials || []).find(t => {
-    const st = String(t.Status || '').trim().toLowerCase();
-    if (st === 'released' || st === 'returned' || st === 'done' || st === 'cancelled' || st === 'canceled') return false;
-    const isHomeTrial = /trial|client/i.test(String(t.Category || ''));
-    if (st !== 'sold' && (isHomeTrial || st !== 'reserved')) return false;
-    const tokens = extractValidSkuTokensClient_(t.SKU_or_Branch || '');
-    return tokens.some(tok => tok.norm === norm);
-  });
-  if (activeReserved) {
-    const st = String(activeReserved.Status || '').toLowerCase();
-    if (st === 'sold') {
-      return {
-        status: 'sold',
-        label: 'SOLD',
-        badge: 'red',
-        detail: `Sold to ${activeReserved.Client || 'Client'}${activeReserved.Date ? ' · ' + shortDate(activeReserved.Date) : ''}`
-      };
-    }
-    return {
-      status: 'reserved',
-      label: 'Reserved',
-      badge: 'amber',
-      detail: `${activeReserved.Client || 'Client'}${activeReserved.Date ? ' · Since ' + shortDate(activeReserved.Date) : ''}`
-    };
-  }
-
-  // 2. Check active-year Sales History
-  const soldRec = (STATE.salesHistory2026 || []).find(s => scNormSku(s.Code) === norm);
-  if (soldRec) {
-    return {
-      status: 'sold',
-      label: 'SOLD',
-      badge: 'red',
-      detail: `Sold to ${soldRec.Client || 'Client'}${soldRec.Sale_Date ? ' · ' + shortDate(soldRec.Sale_Date) : ''}`
-    };
-  }
-
-  // 3. Check SOLD RUGS slide warning or Stock_Audit Sold status
-  const itemAuditStatus = String(item.status || '').trim();
-  const itemAuditLoc = String(item.location || '').trim();
-  const itemAuditCat = String(item.category || '').trim();
-  if (item.soldWarning) {
-    if (itemAuditStatus.toLowerCase() === 'sold' && item.fromStockAudit) {
-      return {
-        status: 'sold',
-        label: 'SOLD (Stock Audit)',
-        badge: 'red',
-        detail: [itemAuditLoc ? `Location: ${itemAuditLoc}` : '', 'Marked Sold in Stock Audit'].filter(Boolean).join(' · ')
-      };
-    }
-    return { status: 'sold', label: 'SOLD (Catalog)', badge: 'red', detail: 'Listed in SOLD RUGS archive' };
-  }
-
-  // 3b. Check active Home Trial (informative badge — rug remains quotable)
-  const activeTrial = getActiveHomeTrialForSku_(norm);
-  if (activeTrial) {
-    const trClient = String(activeTrial.Client || 'Client').trim() || 'Client';
-    return {
-      status: 'trial',
-      label: `Out on Trial · ${trClient}`,
-      badge: 'blue',
-      detail: `${activeTrial.Category || 'Home Trial'}${activeTrial.Date ? ' · ' + shortDate(activeTrial.Date) : ''} (Still quotable)`
-    };
-  }
-
-  // 3c. Check Stock_Audit Reserved / Missing status
-  if (itemAuditStatus.toLowerCase() === 'reserved') {
-    return {
-      status: 'reserved',
-      label: 'Reserved (Stock_Audit)',
-      badge: 'amber',
-      detail: [itemAuditLoc, itemAuditCat, 'Stock_Audit'].filter(Boolean).join(' · ')
-    };
-  }
-  if (itemAuditStatus.toLowerCase() === 'missing') {
-    return {
-      status: 'missing',
-      label: 'Missing (Stock_Audit)',
-      badge: 'amber',
-      detail: [itemAuditLoc, itemAuditCat, 'Marked Missing in Stock_Audit'].filter(Boolean).join(' · ')
-    };
-  }
-
-  // 3d. Fallback for Stock_Audit items without Slides catalog entry (e.g. Factory - Under Preparation)
-  if (item.fromStockAudit && !item.catalogVatInclPrice) {
-    const isUnderPrep = /under\s*prep/i.test(itemAuditLoc);
-    const label = isUnderPrep
-      ? itemAuditLoc
-      : (itemAuditStatus && itemAuditStatus.toLowerCase() !== 'available'
-          ? itemAuditStatus
-          : (itemAuditLoc ? `Available · ${itemAuditLoc}` : 'Available (Stock_Audit)'));
-    const badge = isUnderPrep ? 'amber' : 'green';
-    const detailParts = [
-      'Source: Stock_Audit',
-      !isUnderPrep && itemAuditLoc ? `Location: ${itemAuditLoc}` : '',
-      itemAuditCat ? `Category: ${itemAuditCat}` : ''
-    ].filter(Boolean);
-    return {
-      status: isUnderPrep ? 'reserved' : 'available',
-      label,
-      badge,
-      detail: detailParts.join(' · ')
-    };
-  }
-
-  // 4. Available if found in catalog or Stock_Audit
-  if (item.catalogSource || item.description || item.catalogVatInclPrice > 0 || itemAuditLoc || itemAuditStatus) {
-    const detailParts = [
-      item.catalogSource ? `Catalog: ${item.catalogSource}` : 'Found in Stock_Audit',
-      itemAuditLoc ? `Location: ${itemAuditLoc}` : ''
-    ].filter(Boolean);
-    return {
-      status: 'available',
-      label: 'Available in Stock',
-      badge: 'green',
-      detail: detailParts.join(' · ')
-    };
-  }
-
-  return { status: 'notfound', label: 'Not Found', badge: '', detail: 'Double-check the SKU code' };
-}
-
-async function runStockCheck() {
-  const inp = document.getElementById('scSkuInput');
-  const raw = inp ? inp.value.trim() : (STATE.stockChecker.query || '').trim();
-  if (!raw) return toast('Enter one or more SKU codes first');
-  const skus = raw.split(/[\s,;\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 8);
-  if (!skus.length) return toast('Enter a valid SKU code');
-
-  STATE.stockChecker.query = raw;
-  STATE.stockChecker.loading = true;
-  STATE.stockChecker.error = '';
-  render();
-
-  try {
-    const res = await apiPost({ action: 'lookupStockSkus', skus });
-    STATE.stockChecker.loading = false;
-    if (!res || !res.ok) {
-      STATE.stockChecker.error = (res && res.error) || 'Could not look up SKU';
-      render();
-      return;
-    }
-    const newItems = res.items || [];
-    // Prepend new results, deduplicating by normalized SKU
-    const existing = (STATE.stockChecker.items || []).filter(old => !newItems.some(n => scNormSku(n.sku) === scNormSku(old.sku)));
-    STATE.stockChecker.items = [...newItems, ...existing].slice(0, 12);
-    render();
-  } catch (err) {
-    STATE.stockChecker.loading = false;
-    STATE.stockChecker.error = 'Connection error — please try again.';
-    render();
-  }
-}
-
-function scClearResults() {
-  STATE.stockChecker.items = [];
-  STATE.stockChecker.query = '';
-  STATE.stockChecker.error = '';
-  STATE.stockChecker.selectedSkus = [];
-  STATE.stockChecker.discountPct = 0;
-  render();
-}
-
-function scToggleSelectSku(normSku) {
-  const sc = STATE.stockChecker;
-  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
-  const idx = sc.selectedSkus.indexOf(normSku);
-  if (idx >= 0) sc.selectedSkus.splice(idx, 1);
-  else sc.selectedSkus.push(normSku);
-  render();
-}
-
-function scToggleSelectAll() {
-  const sc = STATE.stockChecker;
-  const items = sc.items || [];
-  if (!Array.isArray(sc.selectedSkus)) sc.selectedSkus = [];
-  const allNorms = items.map(it => scNormSku(it.sku)).filter(Boolean);
-  const allSelected = allNorms.length > 0 && allNorms.every(n => sc.selectedSkus.includes(n));
-  sc.selectedSkus = allSelected ? [] : allNorms;
-  render();
-}
-
-function scGetSelectedItems_() {
-  const sc = STATE.stockChecker || {};
-  const sel = Array.isArray(sc.selectedSkus) ? sc.selectedSkus : [];
-  return (sc.items || []).filter(it => sel.includes(scNormSku(it.sku)));
-}
-
-function scOnDiscountInput(val) {
-  const sc = STATE.stockChecker;
-  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
-  let pct = Number(val);
-  if (!isFinite(pct) || pct < 0) pct = 0;
-  let capped = false;
-  if (pct > maxDisc) {
-    pct = maxDisc;
-    capped = true;
-    const inp = document.getElementById('scCalcDiscInput');
-    if (inp) inp.value = String(pct);
-  }
-  sc.discountPct = pct;
-  const selItems = scGetSelectedItems_();
-  const totalVatIncl = +selItems.reduce((s, it) => s + Number(it.catalogVatInclPrice || 0), 0).toFixed(2);
-  const discAmt = +(totalVatIncl * (pct / 100)).toFixed(2);
-  const finalAmt = Math.max(0, +(totalVatIncl - discAmt).toFixed(2));
-  const discEl = document.getElementById('scCalcDiscAmt');
-  const finEl = document.getElementById('scCalcFinalPrice');
-  const warnEl = document.getElementById('scCalcCapWarn');
-  if (discEl) discEl.textContent = (pct > 0 ? '-' : '') + fmtMoney(discAmt) + ' EGP';
-  if (finEl) finEl.textContent = fmtMoney(finalAmt) + ' EGP';
-  if (warnEl) warnEl.style.display = (capped && STATE.role === 'showroom') ? 'block' : 'none';
-}
-
-function scConvertSelectedToQuote() {
-  const selItems = scGetSelectedItems_();
-  if (!selItems.length) return toast('Select at least 1 rug first');
-  if (selItems.length > 7) {
-    toast('Stock Quotation supports max 7 SKUs per file — loading first 7 selected rugs');
-  }
-  const chosen = selItems.slice(0, 7);
-  const qs = STATE.quoteStock;
-  const rate = qs.currency === 'EGP' ? 1 : Math.max(0.01, Number(qs.exchangeRate || 1));
-  const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
-  const vatMult = 1 + (vatPct / 100);
-  const maxDisc = STATE.role === 'showroom' ? 15 : 100;
-  const discPct = Math.max(0, Math.min(maxDisc, Number(STATE.stockChecker.discountPct || 0)));
-
-  qs.items = chosen.map(item => {
-    const preVatEgp = Number(item.unitPrice || 0);
-    const vatInclEgp = Number(item.catalogVatInclPrice || 0) || (preVatEgp > 0 ? +(preVatEgp * vatMult).toFixed(2) : 0);
-    const chosenEgp = qs.vatInclusive ? vatInclEgp : preVatEgp;
-    const priceInCur = chosenEgp > 0 ? (qs.currency === 'EGP' ? chosenEgp : +(chosenEgp / rate).toFixed(2)) : '';
-    return {
-      sku: item.sku || '',
-      qty: 1,
-      unitPrice: priceInCur,
-      unitPriceEgp: chosenEgp || '',
-      unitPricePreVatEgp: preVatEgp || '',
-      unitPriceVatInclEgp: vatInclEgp || '',
-      description: item.description || '',
-      photoUrl: item.photoUrl || '',
-      photoThumbUrl: item.photoThumbUrl || '',
-      photoFileId: item.photoFileId || '',
-      photoFileName: item.photoFileName || '',
-      photoDriveUrl: item.photoDriveUrl || '',
-      catalogSource: item.catalogSource || '',
-      soldWarning: !!item.soldWarning
-    };
-  });
-  qs.discountPct = discPct;
-  qs.result = null;
-  qs.statusMsg = `Pre-filled ${chosen.length} selected rug(s)${discPct > 0 ? ' with ' + discPct + '% discount' : ''} from Stock Checker.`;
-  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
-  STATE.subTab.quotes = 'stock';
-  switchTab('quotes');
-  toast(`Loaded ${chosen.length} rug(s) into Stock Quotation${discPct > 0 ? ' (' + discPct + '% discount)' : ''}`);
-}
-
-function scAddToQuote(idx) {
-  const item = (STATE.stockChecker.items || [])[idx];
-  if (!item) return;
-  const qs = STATE.quoteStock;
-  const cleanSku = String(item.sku || '').trim();
-  const normTarget = scNormSku(cleanSku);
-  if (normTarget && (qs.items || []).some(x => scNormSku(x.sku) === normTarget)) {
-    const curCount = (qs.items || []).filter(x => String(x.sku || '').trim()).length;
-    toast(`${cleanSku} is already in Stock Quotation`, () => { STATE.subTab.quotes = 'stock'; switchTab('quotes'); }, `Go to Quote (${curCount}) →`);
-    return;
-  }
-  const rate = qs.currency === 'EGP' ? 1 : (Math.max(0.01, Number(qs.exchangeRate || 1)));
-  const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
-  const vatMult = 1 + (vatPct / 100);
-  const preVatEgp = Number(item.unitPrice || 0);
-  const vatInclEgp = Number(item.catalogVatInclPrice || 0) || (preVatEgp > 0 ? +(preVatEgp * vatMult).toFixed(2) : 0);
-  const chosenEgp = qs.vatInclusive ? vatInclEgp : preVatEgp;
-  const priceInCur = chosenEgp > 0 ? (qs.currency === 'EGP' ? chosenEgp : +(chosenEgp / rate).toFixed(2)) : '';
-  const newRow = {
-    sku: item.sku || '',
-    qty: 1,
-    unitPrice: priceInCur,
-    unitPriceEgp: chosenEgp || '',
-    unitPricePreVatEgp: preVatEgp || '',
-    unitPriceVatInclEgp: vatInclEgp || '',
-    description: item.description || '',
-    photoUrl: item.photoUrl || '',
-    photoThumbUrl: item.photoThumbUrl || '',
-    photoFileId: item.photoFileId || '',
-    photoFileName: item.photoFileName || '',
-    photoDriveUrl: item.photoDriveUrl || '',
-    catalogSource: item.catalogSource || '',
-    soldWarning: !!item.soldWarning
-  };
-  if (qs.items.length === 1 && !qs.items[0].sku && !qs.items[0].description) {
-    qs.items[0] = newRow;
-  } else if (qs.items.length < 7) {
-    qs.items.push(newRow);
-  } else {
-    return toast('Stock Quotation supports max 7 SKUs per file');
-  }
-  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
-  STATE.subTab.quotes = 'stock';
-  switchTab('quotes');
-  toast(`Added ${item.sku} to Stock Quotation`);
-}
-
-function scOpenPhoto(idx) {
-  const item = (STATE.stockChecker.items || [])[idx];
-  if (!item) return;
-  const src = item.photoUrl || item.photoThumbUrl || '';
-  if (!src && !item.photoFileId) return toast('No photo available for this SKU');
-  openModal(`Rug Photo — ${item.sku}`, `
-    <div style="text-align:center;">
-      ${src ? `<img id="scFullPhotoImg" src="${esc(src)}" onerror="this.onerror=null;this.style.display='none';const fb=document.getElementById('scFullPhotoFb');if(fb)fb.style.display='block';" style="max-width:100%;max-height:76vh;border-radius:12px;border:1px solid var(--border);object-fit:contain;" /><div id="scFullPhotoFb" class="empty" style="display:none;">Photo preview unavailable — try Open in Drive.</div>` : '<div class="empty">Loading photo...</div>'}
-      <div class="card-sub" style="margin-top:8px;">${esc(item.description || '')}</div>
-      <div class="btn-grid" style="margin-top:12px;">
-        <button class="act-btn primary" onclick="scDownloadPhoto(${idx})">Download Full JPG</button>
-        ${item.photoDriveUrl ? `<a class="act-btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHttpUrl(item.photoDriveUrl))}">Open in Drive</a>` : ''}
-      </div>
-    </div>
-  `, { lightbox: true });
-  if (item.photoFileId) {
-    apiPost({ action: 'getFullRugPhoto', fileId: item.photoFileId }).then(r => {
-      const img = document.getElementById('scFullPhotoImg');
-      if (r && r.ok && r.dataUrl && img) img.src = r.dataUrl;
-    }).catch(() => {});
-  }
-}
-
-async function scDownloadPhoto(idx) {
-  const item = (STATE.stockChecker.items || [])[idx];
-  if (!item || !item.photoFileId) {
-    if (item && item.photoDriveUrl) { const u = safeHttpUrl(item.photoDriveUrl); if (u !== '#') window.open(u, '_blank', 'noopener,noreferrer'); }
-    else toast('No photo file available');
-    return;
-  }
-  toast('Preparing full-res JPG...');
-  try {
-    const r = await apiPost({ action: 'getFullRugPhoto', fileId: item.photoFileId });
-    if (r && r.ok && r.dataUrl) {
-      const a = document.createElement('a');
-      a.href = r.dataUrl;
-      a.download = item.photoFileName || (item.sku + '.jpg');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast('Downloaded ' + (item.photoFileName || item.sku + '.jpg'));
-    } else if (item.photoDriveUrl) {
-      const u = safeHttpUrl(item.photoDriveUrl); if (u !== '#') window.open(u, '_blank', 'noopener,noreferrer');
-    }
-  } catch (e) {
-    if (item.photoDriveUrl) { const u = safeHttpUrl(item.photoDriveUrl); if (u !== '#') window.open(u, '_blank', 'noopener,noreferrer'); }
-  }
 }
 
 function formatRugSizeCm_(text) {
@@ -7112,7 +6729,7 @@ async function submitTrial(row) {
   const isActiveTarget = !['released', 'returned', 'done', 'cancelled', 'canceled'].includes(stLow);
   if (isActiveTarget && data.SKU_or_Branch) {
     const skuTokens = extractValidSkuTokensClient_(data.SKU_or_Branch);
-    const checkList = skuTokens.length ? skuTokens.map(t => t.display) : (scNormSku(data.SKU_or_Branch).length >= 5 ? [data.SKU_or_Branch] : []);
+    const checkList = skuTokens.length ? skuTokens.map(t => t.display) : (klNormSku_(data.SKU_or_Branch).length >= 5 ? [data.SKU_or_Branch] : []);
     const warnings = [];
     checkList.forEach(skuCode => {
       const conf = getSkuConflictStatus_(skuCode, row);
@@ -8056,12 +7673,12 @@ function buildStockTotalsHtml(q) {
 }
 
 function findQuoteStockDupRow_(rawSku, currentIdx) {
-  const key = klNormSkuKey_(rawSku);
+  const key = klNormSku_(rawSku);
   if (!key) return 0;
   const items = (STATE.quoteStock && Array.isArray(STATE.quoteStock.items)) ? STATE.quoteStock.items : [];
   for (let j = 0; j < items.length; j++) {
     if (j === currentIdx) continue;
-    if (klNormSkuKey_(items[j] && items[j].sku) === key) return j + 1;
+    if (klNormSku_(items[j] && items[j].sku) === key) return j + 1;
   }
   return 0;
 }
@@ -8380,7 +7997,7 @@ async function qtLookupStockSkus() {
   const lookupDups = [];
   STATE.quoteStock.items.forEach((it, idx) => {
     const skuCode = String(it.sku || '').trim();
-    const k = klNormSkuKey_(skuCode);
+    const k = klNormSku_(skuCode);
     if (!k) return;
     if (seenLookup.has(k)) {
       lookupDups.push(`• ${skuCode.toUpperCase()} (Rug #${idx + 1} مكرر مع Rug #${seenLookup.get(k)})`);
@@ -8497,7 +8114,7 @@ async function qtCreateStockExcel() {
   const quoteDupLines = [];
   q.items.forEach((it, idx) => {
     const skuCode = String(it.sku || '').trim();
-    const k = klNormSkuKey_(skuCode);
+    const k = klNormSku_(skuCode);
     if (!k) return;
     if (seenQuoteSkus.has(k)) {
       quoteDupLines.push(`• ${skuCode.toUpperCase()} (صف #${idx + 1} مكرر مع صف #${seenQuoteSkus.get(k)})`);
@@ -9621,30 +9238,6 @@ async function shareOrDownloadBlob(blob, filename, title, text) {
   return true;
 }
 
-async function scShareOrDownloadPhoto(idx) {
-  const item = (STATE.stockChecker.items || [])[idx];
-  if (!item) return;
-  try {
-    let dataUrl = item.fullPhotoDataUrl || '';
-    if (!dataUrl && item.photoFileId) {
-      toast('Loading HD photo...');
-      const res = await apiPost({ action: 'getFullRugPhoto', fileId: item.photoFileId });
-      if (res && res.ok && res.dataUrl) {
-        dataUrl = res.dataUrl;
-        item.fullPhotoDataUrl = dataUrl;
-      }
-    }
-    if (!dataUrl) dataUrl = item.photoUrl || item.photoThumbUrl || '';
-    if (!dataUrl) return toast('No photo available for this SKU');
-    const resp = await fetch(dataUrl);
-    const blob = await resp.blob();
-    const msg = scWhatsAppMsg(item);
-    await shareOrDownloadBlob(blob, `${item.sku || 'KAHHAL_LOOMS'}.jpg`, `KAHHAL LOOMS · ${item.sku}`, msg);
-  } catch (e) {
-    scDownloadPhoto(idx);
-  }
-}
-
 // Showroom Poster Card Generator (Client-Facing Luxury PNG — VAT-Inclusive Price ONLY)
 let _lastPosterBlob = null;
 let _lastPosterFilename = 'KAHHAL_LOOMS_Poster.png';
@@ -9732,9 +9325,8 @@ function _drawCanvasBronzeRugPlaceholder_(ctx, cx, cy, w, h) {
   ctx.restore();
 }
 
-async function openShowroomPoster(idx) {
-  const item = (STATE.stockChecker.items || [])[idx];
-  if (!item) return;
+async function openShowroomPoster(item) {
+  if (!item || typeof item !== 'object') return;
   toast('Building Showroom Poster...');
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
   let photoSrc = item.fullPhotoDataUrl || '';
@@ -11026,12 +10618,12 @@ async function nsLoadQueue() {
   }
 }
 function findNewStockDupDetail_(rawCode, currentIdx) {
-  const key = klNormSkuKey_(rawCode);
+  const key = klNormSku_(rawCode);
   if (!key) return null;
   const nsItems = (STATE.newStock && Array.isArray(STATE.newStock.items)) ? STATE.newStock.items : [];
   for (let idx = 0; idx < nsItems.length; idx++) {
     if (idx === currentIdx) continue;
-    if (klNormSkuKey_(nsItems[idx] && nsItems[idx].code) === key) {
+    if (klNormSku_(nsItems[idx] && nsItems[idx].code) === key) {
       return {
         source: 'batch',
         label: `مكرر في نفس الدفعة (صف #${idx + 1})`
@@ -11047,7 +10639,7 @@ function findNewStockDupDetail_(rawCode, currentIdx) {
     };
   }
   const recent = (STATE.newStock && Array.isArray(STATE.newStock.recentArrivals)) ? STATE.newStock.recentArrivals : [];
-  const arrHit = recent.find(q => q && klNormSkuKey_(q.Code) === key);
+  const arrHit = recent.find(q => q && klNormSku_(q.Code) === key);
   if (arrHit) {
     const st = String(arrHit.SyncStatus || 'Pending').trim();
     const cat = String(arrHit.Catalog || 'غير محدد').trim();
@@ -11234,22 +10826,6 @@ function renderNewStockIntake() {
 }
 
 // --- 2. ONE-TAP CLIENT SELECTION PDF ---
-function scAddToClientPdf(idx) {
-  const item = STATE.stockChecker && STATE.stockChecker.items && STATE.stockChecker.items[idx];
-  if (!item || !item.sku) return;
-  const cur = String(STATE.clientPdf.skusText || '').trim();
-  const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
-  const normSku = window.normalizeSkuKey(item.sku);
-  if (normSku && list.some(s => window.normalizeSkuKey(s) === normSku)) {
-    toast(item.sku + ' is already in Client PDF');
-    return;
-  }
-  list.push(item.sku);
-  STATE.clientPdf.skusText = list.join('\n');
-  if (typeof scheduleSaveFormDrafts === 'function') scheduleSaveFormDrafts();
-  toast('Added ' + item.sku + ' to Client PDF (' + list.length + ')');
-}
-
 async function openStockShowroomPoster_(code) {
   const nk = window.normalizeSkuKey(code);
   const it = (STATE.knottedStock && STATE.knottedStock.items || []).find(x => window.normalizeSkuKey(x.code) === nk);
@@ -11262,14 +10838,7 @@ async function openStockShowroomPoster_(code) {
     photoFileId: it.photoFileId || '',
     photoThumbUrl: it.photoFileId ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(it.photoFileId) + '&sz=w1600') : ''
   };
-  if (!STATE.stockChecker) STATE.stockChecker = { query: '', loading: false, items: [], error: '', selectedSkus: [], discountPct: 0 };
-  const idx = STATE.stockChecker.items.length;
-  STATE.stockChecker.items.push(posterItem);
-  try {
-    await openShowroomPoster(idx);
-  } finally {
-    STATE.stockChecker.items.splice(idx, 1);
-  }
+  await openShowroomPoster(posterItem);
 }
 
 async function cpGeneratePdf() {
@@ -11281,7 +10850,7 @@ async function cpGeneratePdf() {
   const seenPdf = new Map();
   const pdfDups = [];
   skus.forEach((s, idx) => {
-    const k = klNormSkuKey_(s);
+    const k = klNormSku_(s);
     if (!k) return;
     if (seenPdf.has(k)) {
       const stockHit = findExistingStockSku_(s);
@@ -14290,7 +13859,6 @@ const STOCK_GEM_LOCATIONS = ['GEM - MKC', 'GEM - KL'];
 const STOCK_FACTORY_LOCATIONS = ['Factory - Stock', 'Factory - Under Preparation'];
 const STOCK_BRANCHES = ['Downtown', ...STOCK_GEM_LOCATIONS, ...STOCK_FACTORY_LOCATIONS];
 const STOCK_PARTNERS = ['Shosha - Mivida', 'Shosha - Arkan', 'Shewekar', 'Eklego', 'C Reality'];
-const STOCK_LOCATIONS = [...STOCK_BRANCHES, ...STOCK_PARTNERS];
 const STOCK_SIZE_GROUPS = ['200×140', '240×170', '300×200', '350×250', '400×300', 'Runner'];
 
 function normalizeStockLocation_(loc) {
@@ -14614,15 +14182,6 @@ function toggleFactoryBothLocations_() {
     });
   }
   ks.locationFilter = ks.locationFilters.length === 1 ? ks.locationFilters[0] : (ks.locationFilters.length ? 'Multi' : 'All');
-  ks.pageLimit = 60;
-  render();
-}
-
-function toggleNotOnOdooFilter_() {
-  if (!requireAdmin_()) return;
-  const ks = STATE.knottedStock;
-  ks.notOnOdooFilter = !ks.notOnOdooFilter;
-  if (ks.statusFilter === 'notOnOdoo') ks.statusFilter = 'all';
   ks.pageLimit = 60;
   render();
 }
@@ -14965,10 +14524,6 @@ function _stripSkuBracketPrefix_(text) {
   return String(text || '').replace(/^\s*\[[^\]]+\]\s*/, '').trim();
 }
 
-function _notOnOdooBadgeHtml_() {
-  return '';
-}
-
 let _auditPublishPhotoDataUrl = '';
 
 function _stockSizeToCmPrefill_(rawSize) {
@@ -15005,7 +14560,6 @@ function openStockAuditModal(code) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:14px;">${esc(it.code)}</strong>
-            ${_notOnOdooBadgeHtml_(it)}
           </div>
           ${_stockCategoryBadgeHtml_(it)}
         </div>
@@ -15344,8 +14898,8 @@ async function submitAddStockAudit_() {
       return;
     }
     const items = STATE.knottedStock.items || [];
-    const normNew = klNormSkuKey_(rawSku);
-    const existing = items.find(x => klNormSkuKey_(x.code) === normNew);
+    const normNew = klNormSku_(rawSku);
+    const existing = items.find(x => klNormSku_(x.code) === normNew);
     const audDate = (res.audit && res.audit.lastAudited) ? res.audit.lastAudited : STATE.today;
     const updAt = (res.audit && res.audit.updatedAt) ? res.audit.updatedAt : new Date().toISOString();
     const savedDesc = (res.audit && res.audit.description !== undefined) ? String(res.audit.description || '') : _stripSkuBracketPrefix_(desc);
@@ -16761,393 +16315,6 @@ function exportKnottedStockExcel() {
   toast(meta.isFiltered ? `Filtered Stock Excel exported (${list.length} rugs)!` : `Full Stock Excel exported (${list.length} rugs)!`);
 }
 
-/* ==================== UNIFIED "EXPORT FOR ODOO" SYNC MODAL & AUTO-CLEAR BADGE ==================== */
-
-function _ensureOdooExportState_() {
-  const ks = STATE.knottedStock;
-  if (!ks.odooExport || typeof ks.odooExport !== 'object') {
-    ks.odooExport = { tab: 'products', scope: 'pending', autoMarkSynced: true, syncing: false };
-  }
-  if (!['products', 'inventory', 'locations'].includes(ks.odooExport.tab)) ks.odooExport.tab = 'products';
-  if (!['pending', 'all'].includes(ks.odooExport.scope)) ks.odooExport.scope = 'pending';
-  if (typeof ks.odooExport.autoMarkSynced !== 'boolean') ks.odooExport.autoMarkSynced = true;
-  return ks.odooExport;
-}
-
-function _formatOdooSyncTimestamp_(isoStr) {
-  const s = String(isoStr || '').trim();
-  if (!s) return '';
-  const d = new Date(s);
-  if (isNaN(d.getTime())) return s.slice(0, 16);
-  try {
-    return d.toLocaleString('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-  } catch (e) {
-    return s.slice(0, 16).replace('T', ' ');
-  }
-}
-
-function _isItemUpdatedSinceLastOdooSync_(it) {
-  if (!it) return false;
-  if (it.odooSynced === false) return true;
-  const lastIso = (STATE.knottedStock && STATE.knottedStock.summary && STATE.knottedStock.summary.lastOdooSyncIso) || '';
-  const lastMs = lastIso ? Date.parse(lastIso) : NaN;
-  if (!isNaN(lastMs) && lastMs > 0) {
-    const itemMs = it.updatedAt ? Date.parse(String(it.updatedAt)) : NaN;
-    if (!isNaN(itemMs) && itemMs > lastMs) return true;
-    return false;
-  }
-  return false;
-}
-
-function _getOdooSyncBadgeCount_() {
-  const items = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
-  let cnt = 0;
-  for (let i = 0; i < items.length; i++) {
-    if (_isItemUpdatedSinceLastOdooSync_(items[i])) cnt++;
-  }
-  return cnt;
-}
-
-function _toOdooProductLabel_(it) {
-  const code = String((it && it.code) || '').trim();
-  const desc = _stripSkuBracketPrefix_((it && it.description) || '');
-  if (!desc) return code ? `[${code}]` : '';
-  return `[${code}] ${desc}`;
-}
-
-function _getOdooModalItems_(tab, scope) {
-  const all = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
-  const lastIso = (STATE.knottedStock && STATE.knottedStock.summary && STATE.knottedStock.summary.lastOdooSyncIso) || '';
-  const hasLastSync = !!(lastIso && !isNaN(Date.parse(lastIso)));
-
-  if (tab === 'products') {
-    // 1. Products Import (New Stock for Odoo): Defaults to all items with odooSynced === false
-    if (scope === 'all') return all.slice();
-    return all.filter(x => x.odooSynced === false);
-  }
-
-  if (tab === 'inventory') {
-    // 2. Inventory Adjustment (Qty Sync)
-    if (scope === 'all') return all.slice();
-    return all.filter(x => {
-      if (x.odooSynced === false) return true;
-      if (hasLastSync) return _isItemUpdatedSinceLastOdooSync_(x);
-      return !!(x.isAudited || x.status === 'Sold' || x.status === 'Missing');
-    });
-  }
-
-  // 3. Locations / Transfers Update
-  if (scope === 'all') {
-    return all.filter(x => !!normalizeStockLocation_(x.location));
-  }
-  return all.filter(x => {
-    if (!normalizeStockLocation_(x.location)) return false;
-    if (x.odooSynced === false) return true;
-    if (hasLastSync) return _isItemUpdatedSinceLastOdooSync_(x);
-    return !!x.isAudited;
-  });
-}
-
-function openOdooSyncExportModal_(tabOpt, scopeOpt) {
-  if (!requireAdmin_()) return;
-  if (STATE.knottedStock) STATE.knottedStock.actionsMenuOpen = false;
-  const st = _ensureOdooExportState_();
-  if (tabOpt && ['products', 'inventory', 'locations'].includes(tabOpt)) st.tab = tabOpt;
-  if (scopeOpt && ['pending', 'all'].includes(scopeOpt)) st.scope = scopeOpt;
-  renderOdooSyncExportModal_();
-}
-
-function setOdooExportTab_(tab) {
-  const st = _ensureOdooExportState_();
-  st.tab = tab;
-  renderOdooSyncExportModal_();
-}
-
-function setOdooExportScope_(scope) {
-  const st = _ensureOdooExportState_();
-  st.scope = scope;
-  renderOdooSyncExportModal_();
-}
-
-function toggleOdooAutoMarkSynced_(checked) {
-  const st = _ensureOdooExportState_();
-  st.autoMarkSynced = !!checked;
-}
-
-function renderOdooSyncExportModal_() {
-  const st = _ensureOdooExportState_();
-  const allItems = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
-  const notOnOdooList = allItems.filter(x => x.odooSynced === false);
-  const updatedSinceSyncList = allItems.filter(x => x.odooSynced !== false && _isItemUpdatedSinceLastOdooSync_(x));
-  const sm = (STATE.knottedStock && STATE.knottedStock.summary) || {};
-  const lastSyncDisp = sm.lastOdooSyncIso ? _formatOdooSyncTimestamp_(sm.lastOdooSyncIso) : 'Never';
-
-  const pendingProductsCnt = _getOdooModalItems_('products', 'pending').length;
-  const pendingInvCnt = _getOdooModalItems_('inventory', 'pending').length;
-  const pendingLocCnt = _getOdooModalItems_('locations', 'pending').length;
-
-  const currentPendingCnt = _getOdooModalItems_(st.tab, 'pending').length;
-  const currentAllCnt = _getOdooModalItems_(st.tab, 'all').length;
-  const items = _getOdooModalItems_(st.tab, st.scope);
-  const previewRows = items.slice(0, 40);
-  const unsyncedInSelection = items.filter(x => x.odooSynced === false).length;
-
-  let tableHeadHtml = '';
-  let tableBodyHtml = '';
-  let exportBtnLabel = '';
-  let formatHint = '';
-
-  if (st.tab === 'products') {
-    formatHint = 'Odoo → Products → Favorites → Import records (Columns: Internal Reference, Name, Product Category, Location, Status)';
-    exportBtnLabel = `Download Products Import (${items.length}) (.xlsx)`;
-    tableHeadHtml = `<tr><th>Internal Reference</th><th>Name</th><th>Product Category</th><th>Location</th><th>Status</th><th>Odoo Badge</th></tr>`;
-    tableBodyHtml = previewRows.map(x => {
-      const cleanName = _stripSkuBracketPrefix_(x.description || '');
-      const l = normalizeStockLocation_(x.location);
-      return `<tr>
-        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-        <td style="max-width:240px;white-space:normal;">${esc(cleanName || '—')}</td>
-        <td style="white-space:nowrap;">${_stockCategoryBadgeHtml_(x)}</td>
-        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
-        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
-        <td style="white-space:nowrap;">${x.odooSynced === false ? '<span class="badge amber" style="font-size:10.5px;">Pending Sync</span>' : '<span class="badge green" style="font-size:10.5px;">Synced</span>'}</td>
-      </tr>`;
-    }).join('');
-  } else if (st.tab === 'inventory') {
-    formatHint = 'Odoo → Inventory → Operations → Physical Inventory → Import (Counted Quantity = 1 for Available/Reserved, 0 for Sold/Missing)';
-    exportBtnLabel = `Download Inventory Adjustment (${items.length}) (.xlsx)`;
-    tableHeadHtml = `<tr><th>Internal Reference</th><th>Product</th><th>Location</th><th style="text-align:right;">Counted Quantity</th><th>Status</th><th>Notes</th></tr>`;
-    tableBodyHtml = previewRows.map(x => {
-      const stVal = String(x.status || 'Available');
-      const qty = (stVal === 'Sold' || stVal === 'Missing') ? 0 : 1;
-      const l = normalizeStockLocation_(x.location);
-      return `<tr>
-        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-        <td style="max-width:220px;white-space:normal;">${esc(_toOdooProductLabel_(x))}</td>
-        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
-        <td style="text-align:right;font-weight:800;color:${qty === 0 ? '#ef4444' : '#4ade80'};">${qty}</td>
-        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(stVal)}</td>
-        <td style="max-width:180px;white-space:normal;font-size:11.5px;color:var(--muted);">${esc(_formatStockDisplayNote_(x) || '—')}</td>
-      </tr>`;
-    }).join('');
-  } else {
-    formatHint = 'Odoo → Branch / Partner Locations & Transfers Update (Columns: Internal Reference, Product, Location, Status, Last Audited, Notes)';
-    exportBtnLabel = `Download Locations Update (${items.length}) (.xlsx)`;
-    tableHeadHtml = `<tr><th>Internal Reference</th><th>Product</th><th>Location</th><th>Status</th><th>Last Audited</th><th>Notes</th></tr>`;
-    tableBodyHtml = previewRows.map(x => {
-      const l = normalizeStockLocation_(x.location);
-      return `<tr>
-        <td style="font-weight:800;white-space:nowrap;">${esc(x.code)}</td>
-        <td style="max-width:220px;white-space:normal;">${esc(_toOdooProductLabel_(x))}</td>
-        <td style="white-space:nowrap;">${l ? `<span class="badge ${_isPartnerLocation_(l) ? 'partner-badge gold' : 'blue'}">${esc(l)}</span>` : '—'}</td>
-        <td style="white-space:nowrap;">${_stockStatusBadgeHtml_(x.status)}</td>
-        <td style="white-space:nowrap;">${esc(x.lastAudited || '—')}</td>
-        <td style="max-width:180px;white-space:normal;font-size:11.5px;color:var(--muted);">${esc(_formatStockDisplayNote_(x) || '—')}</td>
-      </tr>`;
-    }).join('');
-  }
-
-  const html = `
-    <div style="display:flex;flex-direction:column;gap:12px;">
-      <div class="card dark-hero border-gold" style="padding:12px 14px;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div style="font-size:11px;font-weight:800;letter-spacing:0.6px;color:var(--gold);text-transform:uppercase;">ODOO SYNC EXPORT · SOURCE: STOCK_AUDIT</div>
-          <div style="font-size:11px;color:rgba(255,255,255,0.75);">Last Odoo Sync: <strong>${esc(lastSyncDisp)}</strong></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-          <span class="badge amber" style="font-size:11px;">Pending Sync: ${notOnOdooList.length}</span>
-          <span class="badge gold" style="font-size:11px;">Updated Since Sync: ${updatedSinceSyncList.length}</span>
-          <span class="badge blue" style="font-size:11px;">Total Stock_Audit: ${allItems.length}</span>
-        </div>
-      </div>
-
-      <!-- 3 Export Type Tabs -->
-      <div class="filter-chips" style="margin:0;">
-        <button type="button" class="f-chip ${st.tab === 'products' ? 'active' : ''}" onclick="setOdooExportTab_('products')">1. Products Import (${pendingProductsCnt})</button>
-        <button type="button" class="f-chip ${st.tab === 'inventory' ? 'active' : ''}" onclick="setOdooExportTab_('inventory')">2. Inventory Adjustment (${pendingInvCnt})</button>
-        <button type="button" class="f-chip ${st.tab === 'locations' ? 'active' : ''}" onclick="setOdooExportTab_('locations')">3. Locations / Transfers (${pendingLocCnt})</button>
-      </div>
-
-      <!-- Scope Filter Toggle -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);">
-        <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Filter Scope:</span>
-        <div class="filter-chips" style="margin:0;">
-          <button type="button" class="f-chip ${st.scope === 'pending' ? 'active' : ''}" onclick="setOdooExportScope_('pending')">${st.tab === 'products' ? `Pending Sync (${currentPendingCnt})` : `Pending Sync / Updated Since Last Sync (${currentPendingCnt})`}</button>
-          <button type="button" class="f-chip ${st.scope === 'all' ? 'active' : ''}" onclick="setOdooExportScope_('all')">All Stock (${currentAllCnt})</button>
-        </div>
-      </div>
-
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.4;">${esc(formatHint)}</div>
-
-      ${items.length ? `
-        <div class="v44-table-wrap" style="max-height:36vh;overflow:auto;">
-          <table class="v44-table">
-            <thead>${tableHeadHtml}</thead>
-            <tbody>${tableBodyHtml}</tbody>
-          </table>
-        </div>
-        ${items.length > previewRows.length ? `<div style="font-size:11px;color:var(--muted);text-align:center;">Showing first ${previewRows.length} of ${items.length} rugs — all ${items.length} will be included in the ready-to-import Excel file.</div>` : ''}
-      ` : `<div class="empty">${KL_SVG.check} All items in this view are already synced with Odoo! Switch to "All Stock" if you want a full export.</div>`}
-
-      <!-- Auto-Clear Checkbox -->
-      <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35);font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;">
-        <input id="odooAutoMarkSyncedChk" type="checkbox" ${st.autoMarkSynced ? 'checked' : ''} onchange="toggleOdooAutoMarkSynced_(this.checked)" />
-        <span>Mark exported items as Synced</span>
-      </label>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn-sm" onclick="markOdooSyncedManual_()" ${(st.syncing || (!items.length && !notOnOdooList.length)) ? 'disabled' : ''} title="Mark selected/pending items as Odoo_Synced = Yes in Stock_Audit without downloading">
-          ${st.syncing ? 'Syncing...' : `${KL_SVG.check} Mark as Synced to Odoo${unsyncedInSelection > 0 ? ' (' + unsyncedInSelection + ')' : (notOnOdooList.length > 0 ? ' (' + notOnOdooList.length + ')' : '')}`}
-        </button>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
-          <button type="button" class="btn-sm" onclick="closeModal()">Cancel</button>
-          <button type="button" class="btn-sm gold" onclick="downloadUnifiedOdooExcel_()" ${(st.syncing || !items.length) ? 'disabled' : ''}>${KL_SVG.download} ${esc(exportBtnLabel)}</button>
-        </div>
-      </div>
-    </div>
-  `;
-  openModal('Export for Odoo (Unified Sync)', html);
-}
-
-async function _applyMarkOdooSyncedBackend_(skusToSync, allPendingFlag) {
-  const st = _ensureOdooExportState_();
-  st.syncing = true;
-  try {
-    const payload = allPendingFlag
-      ? { action: 'markOdooSynced', allPending: true }
-      : { action: 'markOdooSynced', skus: skusToSync };
-    const res = await apiPost(payload, { silentToast: true });
-    if (!res || !res.ok) {
-      toast((res && res.error) ? res.error : 'Could not update Odoo sync status');
-      return false;
-    }
-    const syncedKeySet = new Set((Array.isArray(res.syncedSkus) ? res.syncedSkus : (skusToSync || [])).map(s => klNormSkuKey_(s)));
-    const allItems = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items)) ? STATE.knottedStock.items : [];
-    allItems.forEach(it => {
-      if (allPendingFlag || syncedKeySet.has(klNormSkuKey_(it.code))) {
-        it.odooSynced = true;
-      }
-    });
-    if (!STATE.knottedStock.summary) STATE.knottedStock.summary = {};
-    if (res.lastOdooSyncIso) STATE.knottedStock.summary.lastOdooSyncIso = res.lastOdooSyncIso;
-    STATE.knottedStock.summary.notOnOdooCount = allItems.filter(x => x.odooSynced === false).length;
-    _persistKnottedStockCache_();
-    return res;
-  } catch (e) {
-    toast(e.message || 'Network error marking items synced');
-    return false;
-  } finally {
-    st.syncing = false;
-  }
-}
-
-async function markOdooSyncedManual_() {
-  if (!requireAdmin_()) return;
-  const st = _ensureOdooExportState_();
-  if (st.syncing) return;
-  const modalItems = _getOdooModalItems_(st.tab, st.scope);
-  const skus = modalItems.length
-    ? modalItems.map(x => String(x.code || '').trim()).filter(Boolean)
-    : (STATE.knottedStock.items || []).filter(x => x.odooSynced === false).map(x => String(x.code || '').trim()).filter(Boolean);
-  const res = await _applyMarkOdooSyncedBackend_(skus, !skus.length);
-  if (res && res.ok) {
-    renderOdooSyncExportModal_();
-    render();
-    toast(`Marked ${res.updatedCount || skus.length} item(s) as Synced to Odoo`);
-  }
-}
-
-async function downloadUnifiedOdooExcel_() {
-  if (!requireAdmin_()) return;
-  const st = _ensureOdooExportState_();
-  const items = _getOdooModalItems_(st.tab, st.scope);
-  if (!items.length) { toast('No items to export in current selection'); return; }
-
-  let sheetSpec = null;
-  let fileName = '';
-  const scopeTag = st.scope === 'all' ? 'All' : 'Sync';
-
-  if (st.tab === 'products') {
-    sheetSpec = {
-      name: 'Odoo Products Import',
-      noBanner: true,
-      headers: ['Internal Reference', 'Name', 'Product Category', 'Location', 'Status'],
-      colWidths: [20, 44, 24, 22, 14],
-      rows: items.map(x => ({
-        cells: [
-          String(x.code || ''),
-          _stripSkuBracketPrefix_(x.description || ''),
-          getEffectiveStockCategory_(x),
-          normalizeStockLocation_(x.location) || '',
-          x.status || 'Available'
-        ]
-      })),
-      orientation: 'landscape'
-    };
-    fileName = `KAHHAL_Odoo_Products_Import_${scopeTag}_${STATE.today}.xlsx`;
-  } else if (st.tab === 'inventory') {
-    sheetSpec = {
-      name: 'Odoo Physical Inventory',
-      noBanner: true,
-      headers: ['Internal Reference', 'Product', 'Location', 'Counted Quantity', 'Status', 'Notes'],
-      colWidths: [20, 44, 22, 18, 14, 32],
-      rows: items.map(x => {
-        const stVal = String(x.status || 'Available');
-        const qty = (stVal === 'Sold' || stVal === 'Missing') ? 0 : 1;
-        return {
-          cells: [
-            String(x.code || ''),
-            _toOdooProductLabel_(x),
-            normalizeStockLocation_(x.location) || '',
-            qty,
-            stVal,
-            _formatStockDisplayNote_(x) || ''
-          ]
-        };
-      }),
-      orientation: 'landscape'
-    };
-    fileName = `KAHHAL_Odoo_Inventory_Adjustment_${scopeTag}_${STATE.today}.xlsx`;
-  } else {
-    sheetSpec = {
-      name: 'Odoo Locations Update',
-      noBanner: true,
-      headers: ['Internal Reference', 'Product', 'Location', 'Status', 'Last Audited', 'Notes'],
-      colWidths: [20, 44, 22, 14, 14, 32],
-      rows: items.map(x => ({
-        cells: [
-          String(x.code || ''),
-          _toOdooProductLabel_(x),
-          normalizeStockLocation_(x.location) || '',
-          x.status || 'Available',
-          x.lastAudited || '',
-          _formatStockDisplayNote_(x) || ''
-        ]
-      })),
-      orientation: 'landscape'
-    };
-    fileName = `KAHHAL_Odoo_Locations_Update_${scopeTag}_${STATE.today}.xlsx`;
-  }
-
-  const blob = buildA4PrintXlsxBlob([sheetSpec]);
-  shareOrDownloadBlob(blob, fileName, 'Odoo Sync Export');
-
-  if (st.autoMarkSynced) {
-    const skusToSync = items.map(x => String(x.code || '').trim()).filter(Boolean);
-    closeModal();
-    const res = await _applyMarkOdooSyncedBackend_(skusToSync, false);
-    render();
-    if (res && res.ok) {
-      toast(`Exported ${items.length} rug(s) & marked as Synced!`);
-    } else {
-      toast(`Exported ${items.length} rug(s) (.xlsx)`);
-    }
-  } else {
-    closeModal();
-    toast(`Exported ${items.length} rug(s) for Odoo (.xlsx)`);
-  }
-}
-
 /* ==================== v5.3.2 — MANUAL CATALOG PDF SYNC (WEBHOOK BRIDGE) ==================== */
 function _ensureCatalogPdfSyncState_() {
   if (!STATE.catalogPdfSync || typeof STATE.catalogPdfSync !== 'object') {
@@ -18240,7 +17407,7 @@ async function exportVatQuarterPdf() {
   toast(`VAT ${qKey} PDF Report exported!`);
 }
 
-/* ==================== SERVICE WORKER REGISTRATION (v5.3.14 · kl-command-center-v5.3.14) ==================== */
+/* ==================== SERVICE WORKER REGISTRATION (v5.3.15 · kl-command-center-v5.3.15) ==================== */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
   const _hadSwController = !!navigator.serviceWorker.controller;
   let _swReloading = false;
@@ -18275,7 +17442,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       return;
     }
     _swReloading = true;
-    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.3.14') + ' — refreshing...'); } catch (e) {}
+    try { toast('App updated to ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'v5.3.15') + ' — refreshing...'); } catch (e) {}
     setTimeout(() => window.location.reload(), 600);
   });
 
@@ -18908,7 +18075,7 @@ async function openTrialDeliveryPassModal(row) {
     try {
       const res = await apiPost({ action: 'lookupStockSkus', skus: tokens.map(x => x.display) });
       ((res && res.items) || []).forEach(m => {
-        if (m && m.sku) lookupMap[scNormSku(m.sku)] = m;
+        if (m && m.sku) lookupMap[klNormSku_(m.sku)] = m;
       });
     } catch (e) {}
   }
@@ -19024,7 +18191,7 @@ function openStockReserveOrTrial_(sku) {
   const cleanSku = String(sku || '').trim();
   if (!cleanSku) return;
   const stockItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
-    ? STATE.knottedStock.items.find(x => scNormSku(x.code) === scNormSku(cleanSku))
+    ? STATE.knottedStock.items.find(x => klNormSku_(x.code) === klNormSku_(cleanSku))
     : null;
   const detParts = [];
   if (stockItem && stockItem.description) detParts.push(String(stockItem.description).trim());
@@ -19041,7 +18208,7 @@ async function knottedQuickQuote(sku, desc, category) {
   const cleanSku = String(sku || '').trim();
   if (!cleanSku) return;
   const qs = STATE.quoteStock;
-  const existingIdx = (qs.items || []).findIndex(x => scNormSku(x.sku) === scNormSku(cleanSku));
+  const existingIdx = (qs.items || []).findIndex(x => klNormSku_(x.sku) === klNormSku_(cleanSku));
   const goToQuote_ = () => {
     STATE.subTab.quotes = 'stock';
     switchTab('quotes');
@@ -19062,7 +18229,7 @@ async function knottedQuickQuote(sku, desc, category) {
     if (!ok) return;
   }
   const stockItem = (STATE.knottedStock && Array.isArray(STATE.knottedStock.items))
-    ? STATE.knottedStock.items.find(x => scNormSku(x.code) === scNormSku(cleanSku))
+    ? STATE.knottedStock.items.find(x => klNormSku_(x.code) === klNormSku_(cleanSku))
     : null;
   const vatPct = Number(qs.vatPct !== undefined && qs.vatPct !== '' ? qs.vatPct : 14);
   const vatMult = 1 + (vatPct / 100);
@@ -19110,7 +18277,7 @@ function knottedQuickPdf(sku) {
   if (!cleanSku) return;
   const cur = String(STATE.clientPdf.skusText || '').trim();
   const list = cur ? cur.split(/[\s,;\n]+/).filter(Boolean) : [];
-  if (!list.some(s => scNormSku(s) === scNormSku(cleanSku))) list.push(cleanSku);
+  if (!list.some(s => klNormSku_(s) === klNormSku_(cleanSku))) list.push(cleanSku);
   STATE.clientPdf.skusText = list.join('\n');
   scheduleSaveFormDrafts();
   toast(`Added ${cleanSku} to Client PDF (${list.length} rug${list.length > 1 ? 's' : ''}) — open Sales › Client PDF to generate`);
