@@ -1,7 +1,7 @@
 /* ============================================================================
- * KAHHAL LOOMS Command Center — Service Worker (v5.3.8)
+ * KAHHAL LOOMS Command Center — Service Worker (v5.3.9)
  * Strategy:
- *  - Cache name: kl-command-center-v5.3.8 (auto-purges all older caches on activate)
+ *  - Cache name: kl-command-center-v5.3.9 (auto-purges all older caches on activate)
  *  - Immediate activation & control via skipWaiting() + clients.claim()
  *  - Strict cache & interception bypass (never cached, handled natively by browser):
  *      * Non-GET requests (all POST mutations, logins & offline queue flushes)
@@ -14,7 +14,7 @@
  *  - Stale-While-Revalidate for local brand assets (logos/icons) & static CDNs (Google Fonts)
  * ============================================================================ */
 
-const APP_VERSION = 'v5.3.8';
+const APP_VERSION = 'v5.3.9';
 const CACHE_NAME = 'kl-command-center-' + APP_VERSION;
 
 const SCOPE_ROOT_URL = new URL('./', self.location.href).href;
