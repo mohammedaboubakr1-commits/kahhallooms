@@ -5336,7 +5336,16 @@ body.theme-light .kl-gallery-sub {
 .kl-gallery-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  .kl-gallery-right {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 .kl-gallery-price {
   font-size: 16px;
@@ -5626,14 +5635,14 @@ body.theme-light #lockScreen .field-group input:focus {
   box-shadow: 0 0 0 3px rgba(177, 142, 102, 0.18) !important;
 }
 body.theme-light #lockScreen .btn-primary.btn-gold {
-  background: #B18E66 !important;
+  background: #82694F !important;
   color: #FFFFFF !important;
   border: none !important;
   font-weight: 700 !important;
-  box-shadow: 0 6px 18px rgba(177, 142, 102, 0.28) !important;
+  box-shadow: 0 6px 18px rgba(130, 105, 79, 0.28) !important;
 }
 body.theme-light #lockScreen .btn-primary.btn-gold:hover {
-  background: #9F7D56 !important;
+  background: #735C44 !important;
 }
 
 html:not(.theme-light) #lockScreen,

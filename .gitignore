@@ -10,6 +10,9 @@ config.local.js
 Code.gs
 Code_Modular/
 Index_Modular/
+build_all.py
 build_index.py
+*.py
 _backup*/
 _old_to_delete*/
+_public_dist/
